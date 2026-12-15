@@ -14,6 +14,7 @@ import ContextualMedSearch from '../ContextualMedSearch';
 import { makeSlug } from '@/lib/slug';
 import type { PublicSessionUser } from '@/lib/auth';
 import { registerMedView } from '@/lib/med-tracking';
+import SuministroNotice from '../SuministroNotice';
 
 interface Props {
   medicamento: Medicamento;
@@ -285,6 +286,8 @@ export default function DetailScreen({ medicamento, onBack, loading, onDAtcDetec
           <Info size={14} style={{ flexShrink: 0, marginTop: 2, color: '#FBBF24' }} />
           <span>Esta plataforma es un buscador informativo basado en datos oficiales de la AEMPS y <strong>no sustituye</strong> el consejo, diagnóstico o tratamiento médico profesional.</span>
         </div>
+
+        <SuministroNotice presentaciones={m.presentaciones || []} />
 
         {/* Guardar en mi espacio */}
         <div style={styles.saveBar}>

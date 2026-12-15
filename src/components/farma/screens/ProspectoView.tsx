@@ -10,6 +10,7 @@ import {
 import type { Medicamento, CimaPrincipioActivo } from '../types';
 import SaveMedButton from '../SaveMedButton';
 import ContextualMedSearch from '../ContextualMedSearch';
+import SuministroNotice from '../SuministroNotice';
 import { styles } from './styles';
 import { slugify } from '@/lib/slug';
 import { registerMedView } from '@/lib/med-tracking';
@@ -295,6 +296,8 @@ export default function ProspectoView({ medicamento, relatedPa, relatedAtc, cano
           <Info size={14} style={{ flexShrink: 0, marginTop: 2, color: '#FBBF24' }} />
           <span>Esta plataforma es un buscador informativo basado en datos oficiales de la AEMPS y <strong>no sustituye</strong> el consejo, diagnóstico o tratamiento médico profesional.</span>
         </div>
+
+        <SuministroNotice presentaciones={m.presentaciones || []} />
 
         {/* Guardar en mi espacio */}
         <SaveMedButton
