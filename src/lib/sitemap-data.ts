@@ -30,6 +30,7 @@ export function getCoreUrls(): string[] {
   return [
     SITE_URL,
     `${SITE_URL}/medicamentos`,
+    `${SITE_URL}/suministro`,
     `${SITE_URL}/preguntas-frecuentes`,
     `${SITE_URL}/acerca-de`,
     `${SITE_URL}/metodologia`,

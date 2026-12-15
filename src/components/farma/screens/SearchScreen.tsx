@@ -677,6 +677,12 @@ export default function SearchScreen({ onSearch, initialQuery = '', onPersonalSp
                   </Link>
                 </div>
               </div>
+              <div style={S.hubCol}>
+                <Link href="/suministro" style={S.hubLink}>Problemas de suministro</Link>
+                <div style={S.hubSubgroup}>
+                  <span style={S.hubSubLink}>Presentaciones afectadas según AEMPS/CIMA</span>
+                </div>
+              </div>
             </nav>
           </div>
 
