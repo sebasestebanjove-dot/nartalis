@@ -11,6 +11,7 @@ import {
   getVigilaPublicBaseUrl,
   hashForRateLimit,
   isLocalOrPreviewSendDisabled,
+  isVigilaRealProduction,
   isValidTokenFormat,
   validateSubscribeRequest,
 } from "../../../../lib/vigila-subscription";
@@ -78,8 +79,9 @@ export async function POST(request: NextRequest) {
   const sendEnabled = env.VIGILA_EMAIL_SEND_ENABLED === "1";
   const baseUrl = getVigilaPublicBaseUrl(env);
   const hasConfig = Boolean((env.RESEND_API_KEY || "").trim() && (env.EMAIL_FROM_VIGILA || "").trim() && baseUrl);
+  const isRealProduction = isVigilaRealProduction(env);
 
-  if (env.NODE_ENV === "production") {
+  if (isRealProduction) {
     if (!hasConfig || !sendEnabled || !canSendVigilaEmailInProduction(env)) {
       return json({ ok: false, error: "email_not_configured", message: "No se pueden enviar confirmaciones en este momento." }, 503);
     }
@@ -107,7 +109,7 @@ export async function POST(request: NextRequest) {
       cooldownActive: (createdAt) => getCooldownRemainingMs(createdAt, Date.now()) > 0,
     });
   } catch {
-    if (env.NODE_ENV !== "production" && isLocalOrPreviewSendDisabled(env)) return json(GENERIC_OK, 200);
+    if (!isRealProduction && isLocalOrPreviewSendDisabled(env)) return json(GENERIC_OK, 200);
     return json({ ok: false, error: "internal_error", message: "No se ha podido procesar la solicitud ahora mismo." }, 500);
   }
 

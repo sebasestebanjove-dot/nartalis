@@ -7,6 +7,7 @@ import {
   getVigilaPublicBaseUrl,
   hashForRateLimit,
   isLocalOrPreviewSendDisabled,
+  isVigilaRealProduction,
   isValidTokenFormat,
 } from "../../../../lib/vigila-subscription";
 import { unsubscribeByToken } from "../../../../lib/vigila-subscription-db";
@@ -71,7 +72,8 @@ export async function POST(request: NextRequest) {
     const baseUrl = getVigilaPublicBaseUrl(env);
     const from = (env.EMAIL_FROM_VIGILA || "").trim();
     const hasConfig = Boolean((env.RESEND_API_KEY || "").trim() && from && baseUrl);
-    const canSend = env.NODE_ENV === "production"
+    const isRealProduction = isVigilaRealProduction(env);
+    const canSend = isRealProduction
       ? (hasConfig && sendEnabled && canSendVigilaEmailInProduction(env))
       : (sendEnabled && hasConfig && !isLocalOrPreviewSendDisabled(env));
 

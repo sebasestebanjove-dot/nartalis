@@ -195,8 +195,16 @@ export function canSendVigilaEmailInProduction(env: NodeJS.ProcessEnv = process.
   return hasVigilaEmailConfig(env) && isVigilaEmailSendEnabled(env);
 }
 
+export function isVigilaPreviewOrDevelopment(env: NodeJS.ProcessEnv = process.env): boolean {
+  return env.VERCEL_ENV === "preview" || env.VERCEL_ENV === "development";
+}
+
+export function isVigilaRealProduction(env: NodeJS.ProcessEnv = process.env): boolean {
+  return env.NODE_ENV === "production" && !isVigilaPreviewOrDevelopment(env);
+}
+
 export function isLocalOrPreviewSendDisabled(env: NodeJS.ProcessEnv = process.env): boolean {
-  return env.NODE_ENV !== "production" && !isVigilaEmailSendEnabled(env);
+  return !isVigilaRealProduction(env) && !isVigilaEmailSendEnabled(env);
 }
 
 export function getCooldownRemainingMs(lastSentAt: Date | string | null, nowMs = Date.now()): number {

@@ -32,13 +32,14 @@ describe("POST /api/vigila/subscribe", () => {
     vi.clearAllMocks();
     _resetRateLimitForTests();
     process.env.NODE_ENV = "test";
+    delete process.env.VERCEL_ENV;
     delete process.env.VIGILA_EMAIL_SEND_ENABLED;
     delete process.env.RESEND_API_KEY;
     delete process.env.EMAIL_FROM_VIGILA;
     delete process.env.VIGILA_PUBLIC_BASE_URL;
   });
 
-  it("rechaza correo inválido", async () => {
+  it("rechaza correo invalido", async () => {
     const r = await POST(req({ ...validBody, email: "nope" }));
     expect(r.status).toBe(400);
   });
@@ -48,24 +49,67 @@ describe("POST /api/vigila/subscribe", () => {
     expect(r.status).toBe(400);
   });
 
-  it("honeypot devuelve 200 genérico sin DB ni envío", async () => {
+  it("honeypot devuelve 200 generico sin DB ni envio", async () => {
     const r = await POST(req({ ...validBody, website: "spam" }));
     expect(r.status).toBe(200);
     const body = await r.json();
-    expect(body.message).toContain("Si la solicitud es válida");
+    expect(body.message).toContain("Si la solicitud es v");
     expect(mockedUpsert).not.toHaveBeenCalled();
     expect(mockedSend).not.toHaveBeenCalled();
   });
 
-  it("producción: gate faltante devuelve 503 antes de DB", async () => {
+  it("produccion real sin VERCEL_ENV y envio apagado: 503 antes de DB/CIMA/Resend", async () => {
     process.env.NODE_ENV = "production";
+    delete process.env.VERCEL_ENV;
+    process.env.VIGILA_EMAIL_SEND_ENABLED = "0";
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
     const r = await POST(req(validBody));
     expect(r.status).toBe(503);
+    const body = await r.json();
+    expect(body.error).toBe("email_not_configured");
     expect(mockedUpsert).not.toHaveBeenCalled();
+    expect(mockedSend).not.toHaveBeenCalled();
+    expect(fetchSpy).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
   });
 
-  it("local/preview con envío deshabilitado: 200 genérico sin DB", async () => {
+  it("produccion real VERCEL_ENV=production y envio apagado: 503 antes de DB/CIMA/Resend", async () => {
+    process.env.NODE_ENV = "production";
+    process.env.VERCEL_ENV = "production";
+    process.env.VIGILA_EMAIL_SEND_ENABLED = "0";
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+    const r = await POST(req(validBody));
+    expect(r.status).toBe(503);
+    const body = await r.json();
+    expect(body.error).toBe("email_not_configured");
+    expect(mockedUpsert).not.toHaveBeenCalled();
+    expect(mockedSend).not.toHaveBeenCalled();
+    expect(fetchSpy).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
+  it("preview Vercel (NODE_ENV=production, VERCEL_ENV=preview) con envio apagado: 200 generico sin CIMA/DB/Resend", async () => {
+    process.env.NODE_ENV = "production";
+    process.env.VERCEL_ENV = "preview";
+    process.env.VIGILA_EMAIL_SEND_ENABLED = "0";
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+    const r = await POST(req(validBody));
+    expect(r.status).toBe(200);
+    const body = await r.json();
+    expect(body.ok).toBe(true);
+    expect(body.message).toContain("Si la solicitud es v");
+    expect(mockedUpsert).not.toHaveBeenCalled();
+    expect(mockedSend).not.toHaveBeenCalled();
+    expect(fetchSpy).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
+  it("local/development con envio deshabilitado: 200 generico sin DB", async () => {
     process.env.NODE_ENV = "development";
+    delete process.env.VERCEL_ENV;
     const r = await POST(req(validBody));
     expect(r.status).toBe(200);
     const body = await r.json();
@@ -99,7 +143,7 @@ describe("POST /api/vigila/subscribe", () => {
     vi.unstubAllGlobals();
   });
 
-  it("CIMA caída devuelve 503", async () => {
+  it("CIMA caida devuelve 503", async () => {
     process.env.NODE_ENV = "development";
     process.env.VIGILA_EMAIL_SEND_ENABLED = "1";
     process.env.VIGILA_PUBLIC_BASE_URL = "http://localhost:3011";
@@ -112,7 +156,7 @@ describe("POST /api/vigila/subscribe", () => {
     vi.unstubAllGlobals();
   });
 
-  it("envío habilitado + comerc true + Resend ok => 200 genérico", async () => {
+  it("envio habilitado + comerc true + Resend ok => 200 generico", async () => {
     process.env.NODE_ENV = "development";
     process.env.VIGILA_EMAIL_SEND_ENABLED = "1";
     process.env.VIGILA_PUBLIC_BASE_URL = "http://localhost:3011";
@@ -126,13 +170,13 @@ describe("POST /api/vigila/subscribe", () => {
     const r = await POST(req(validBody));
     expect(r.status).toBe(200);
     const body = await r.json();
-    expect(body.message).toContain("Si la solicitud es válida");
+    expect(body.message).toContain("Si la solicitud es v");
     expect(body.debugSent).toBeUndefined();
     expect(mockedSend).toHaveBeenCalledOnce();
     vi.unstubAllGlobals();
   });
 
-  it("Resend falla => 503 sin filtrar y NO invalida token confirmación", async () => {
+  it("Resend falla => 503 sin filtrar y NO invalida token confirmacion", async () => {
     process.env.NODE_ENV = "development";
     process.env.VIGILA_EMAIL_SEND_ENABLED = "1";
     process.env.VIGILA_PUBLIC_BASE_URL = "http://localhost:3011";
