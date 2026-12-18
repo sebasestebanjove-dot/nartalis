@@ -31,6 +31,7 @@ export function getCoreUrls(): string[] {
     SITE_URL,
     `${SITE_URL}/medicamentos`,
     `${SITE_URL}/suministro`,
+    `${SITE_URL}/vigila`,
     `${SITE_URL}/preguntas-frecuentes`,
     `${SITE_URL}/acerca-de`,
     `${SITE_URL}/metodologia`,

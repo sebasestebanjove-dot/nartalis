@@ -58,6 +58,11 @@ export default async function SuministroPage({ searchParams }: Props) {
         Información oficial sobre problemas de suministro comunicados por la AEMPS (CIMA). Este listado es orientativo
         y puede cambiar. Para la situación concreta de un medicamento, consulta con tu farmacéutico o profesional sanitario.
       </p>
+      <p style={{ ...S.subtitle, marginTop: '-0.5rem' }}>
+        <Link href="/vigila" style={{ color: '#A78BFA', textDecoration: 'underline', textUnderlineOffset: 2 }}>
+          Vigila una presentación concreta por CN
+        </Link>
+      </p>
 
       {!status.ok && (
         <div style={S.error} role="status">

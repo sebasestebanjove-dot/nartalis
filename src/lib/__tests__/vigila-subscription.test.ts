@@ -1,0 +1,82 @@
+import { describe, expect, it, beforeEach } from "vitest";
+import {
+  VIGILA_CONSENT_VERSION,
+  buildVigilaActionUrl,
+  checkRateLimit,
+  getVigilaPublicBaseUrl,
+  hashActionToken,
+  isBaselineFresh,
+  isCommercializedValue,
+  isValidTokenFormat,
+  normalizeEmail,
+  validateSubscribeRequest,
+  _resetRateLimitForTests,
+} from "../vigila-subscription";
+
+describe("vigila-subscription", () => {
+  beforeEach(() => _resetRateLimitForTests());
+
+  it("normaliza email válido y rechaza inválidos", () => {
+    expect(normalizeEmail("  USER@Example.com ")).toBe("user@example.com");
+    expect(normalizeEmail("bad")).toBeNull();
+    expect(normalizeEmail("")).toBeNull();
+  });
+
+  it("valida request y exige consentimiento true", () => {
+    const ok = validateSubscribeRequest({ cn: "712729", nregistro: "51347", email: "a@b.com", consent: true });
+    expect(ok.ok).toBe(true);
+    const bad = validateSubscribeRequest({ cn: "712729", nregistro: "51347", email: "a@b.com", consent: false });
+    expect(bad.ok).toBe(false);
+  });
+
+  it("fija versión de consentimiento en servidor (no se acepta del cliente)", () => {
+    const out = validateSubscribeRequest({ cn: "712729", nregistro: "51347", email: "a@b.com", consent: true, consentVersion: "otro" } as unknown as Parameters<typeof validateSubscribeRequest>[0]);
+    expect(out.ok).toBe(true);
+    expect(VIGILA_CONSENT_VERSION).toBe("vigila-v1");
+  });
+
+  it("comercialización solo true", () => {
+    expect(isCommercializedValue(true)).toBe(true);
+    expect(isCommercializedValue(false)).toBe(false);
+    expect(isCommercializedValue(null)).toBe(false);
+    expect(isCommercializedValue(undefined)).toBe(false);
+  });
+
+  it("token hash y formato", () => {
+    expect(isValidTokenFormat("bad")).toBe(false);
+    const token = Buffer.alloc(32, 7).toString("base64url");
+    expect(isValidTokenFormat(token)).toBe(true);
+    const h = hashActionToken(token);
+    expect(Buffer.isBuffer(h)).toBe(true);
+    expect(h.length).toBe(32);
+  });
+
+  it("base url segura por entorno", () => {
+    expect(getVigilaPublicBaseUrl({ VIGILA_PUBLIC_BASE_URL: "https://nartalis.com" } as unknown as NodeJS.ProcessEnv)).toBe("https://nartalis.com");
+    expect(getVigilaPublicBaseUrl({ VIGILA_PUBLIC_BASE_URL: "http://localhost:3011" } as unknown as NodeJS.ProcessEnv)).toBe("http://localhost:3011");
+    expect(getVigilaPublicBaseUrl({ VIGILA_PUBLIC_BASE_URL: "http://evil.com" } as unknown as NodeJS.ProcessEnv)).toBeNull();
+    expect(getVigilaPublicBaseUrl({ VIGILA_PUBLIC_BASE_URL: "https://nartalis.com/path" } as unknown as NodeJS.ProcessEnv)).toBeNull();
+  });
+
+  it("construye URL de acción con token", () => {
+    const url = buildVigilaActionUrl("https://nartalis.com", "/vigila/confirmar", "abc");
+    expect(url).toBe("https://nartalis.com/vigila/confirmar?token=abc");
+  });
+
+  it("baseline freshness: rechaza stale/viejo/no ok", () => {
+    const now = 1_000_000;
+    expect(isBaselineFresh(now - 60_000, false, true, now)).toBe(true);
+    expect(isBaselineFresh(now - 16 * 60_000, false, true, now)).toBe(false);
+    expect(isBaselineFresh(now - 60_000, true, true, now)).toBe(false);
+    expect(isBaselineFresh(now - 60_000, false, false, now)).toBe(false);
+  });
+
+  it("rate limit en memoria", () => {
+    const a = checkRateLimit("k", 2, 1000, 0);
+    const b = checkRateLimit("k", 2, 1000, 1);
+    const c = checkRateLimit("k", 2, 1000, 2);
+    expect(a.allowed).toBe(true);
+    expect(b.allowed).toBe(true);
+    expect(c.allowed).toBe(false);
+  });
+});

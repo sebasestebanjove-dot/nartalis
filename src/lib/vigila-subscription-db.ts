@@ -1,0 +1,531 @@
+import { sql } from "./db";
+import {
+  VIGILA_CONSENT_SOURCE,
+  VIGILA_CONSENT_VERSION,
+  generateActionToken,
+  getConfirmExpiresAt,
+  hashActionToken,
+  isConfirmTokenExpired,
+} from "./vigila-subscription";
+
+export type DbSubscriptionStatus = "pending_confirmation" | "active" | "unsubscribed";
+export type DbTokenPurpose = "confirm" | "unsubscribe";
+
+export type VigilaSubscriptionRow = {
+  id: string;
+  subscriber_id: string;
+  email_normalized: string;
+  cn: string;
+  nregistro: string;
+  med_name: string;
+  presentation_name: string;
+  lab_name: string | null;
+  is_commercialized: boolean;
+  status: DbSubscriptionStatus;
+  consent_at: string;
+  consent_text_version: string;
+  confirmed_at: string | null;
+  unsubscribed_at: string | null;
+  baseline_status: "problem_active" | "no_problem_known" | null;
+  baseline_checked_at: string | null;
+  baseline_synced_at: string | null;
+  baseline_stale: boolean | null;
+  baseline_source: string | null;
+  last_notified_state: string | null;
+  last_notified_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+function asRows<T>(value: unknown): T[] {
+  if (Array.isArray(value)) return value as T[];
+  if (value && typeof value === "object" && "rows" in value && Array.isArray((value as { rows?: unknown }).rows)) {
+    return (value as { rows: T[] }).rows;
+  }
+  return [];
+}
+
+export type UpsertPendingResult =
+  | { kind: "active"; subscriptionId: string }
+  | { kind: "pending_created"; subscriptionId: string; confirmToken: string; unsubscribeToken: string }
+  | { kind: "pending_resent"; subscriptionId: string; confirmToken: string; unsubscribeToken: string }
+  | { kind: "pending_cooldown"; subscriptionId: string }
+  | { kind: "reactivated_pending"; subscriptionId: string; confirmToken: string; unsubscribeToken: string };
+
+type ExistingSubRow = {
+  id: string;
+  status: DbSubscriptionStatus;
+  last_confirm_created_at: string | null;
+};
+
+export async function upsertPendingSubscription(input: {
+  emailNormalized: string;
+  cn: string;
+  nregistro: string;
+  medName: string;
+  presentationName: string;
+  labName: string | null;
+  now?: Date;
+  cooldownActive: (createdAt: string | null) => boolean;
+}): Promise<UpsertPendingResult> {
+  const now = input.now ?? new Date();
+
+  // 1) Upsert subscriber (single atomic statement)
+  const subscriberRows = asRows<{ id: string }>(await sql`
+    INSERT INTO vigila_subscribers (email_normalized, last_seen_at)
+    VALUES (${input.emailNormalized}, now())
+    ON CONFLICT (email_normalized)
+    DO UPDATE SET last_seen_at = now()
+    RETURNING id
+  `);
+  const subscriberId = subscriberRows[0]?.id;
+  if (!subscriberId) throw new Error("subscriber_upsert_failed");
+
+  // 2) Read existing subscription state (read-only)
+  const existingRows = asRows<ExistingSubRow>(await sql`
+    SELECT s.id, s.status,
+      (
+        SELECT t.created_at::text
+        FROM vigila_action_tokens t
+        WHERE t.subscription_id = s.id
+          AND t.purpose = 'confirm'
+          AND t.invalidated_at IS NULL
+        ORDER BY t.created_at DESC
+        LIMIT 1
+      ) AS last_confirm_created_at
+    FROM vigila_subscriptions s
+    WHERE s.subscriber_id = ${subscriberId} AND s.cn = ${input.cn}
+    LIMIT 1
+  `);
+  const existing = existingRows[0];
+
+  // 3) New subscription: single atomic CTE statement (insert subscription + both tokens)
+  if (!existing) {
+    const confirmToken = generateActionToken();
+    const unsubscribeToken = generateActionToken();
+    const confirmHash = hashActionToken(confirmToken);
+    const unsubscribeHash = hashActionToken(unsubscribeToken);
+    const confirmExpiresAt = getConfirmExpiresAt(now);
+
+    const inserted = asRows<{ id: string }>(await sql`
+      WITH ins_sub AS (
+        INSERT INTO vigila_subscriptions (
+          subscriber_id, cn, nregistro, med_name, presentation_name, lab_name,
+          is_commercialized, status, consent_at, consent_text_version, consent_source,
+          confirmed_at, unsubscribed_at, baseline_status, baseline_checked_at, baseline_synced_at, baseline_stale, baseline_source,
+          last_notified_state, last_notified_at, created_at, updated_at
+        ) VALUES (
+          ${subscriberId}, ${input.cn}, ${input.nregistro}, ${input.medName}, ${input.presentationName}, ${input.labName},
+          true, 'pending_confirmation', ${now}, ${VIGILA_CONSENT_VERSION}, ${VIGILA_CONSENT_SOURCE},
+          NULL, NULL, NULL, NULL, NULL, NULL, NULL,
+          NULL, NULL, ${now}, ${now}
+        )
+        ON CONFLICT (subscriber_id, cn) DO NOTHING
+        RETURNING id
+      ), ins_confirm AS (
+        INSERT INTO vigila_action_tokens (subscription_id, purpose, token_hash, expires_at)
+        SELECT id, 'confirm', ${confirmHash}, ${confirmExpiresAt}
+        FROM ins_sub
+        RETURNING subscription_id
+      ), ins_unsub AS (
+        INSERT INTO vigila_action_tokens (subscription_id, purpose, token_hash, expires_at)
+        SELECT id, 'unsubscribe', ${unsubscribeHash}, NULL
+        FROM ins_sub
+        RETURNING subscription_id
+      )
+      SELECT id FROM ins_sub
+    `);
+
+    if (inserted[0]?.id) {
+      return { kind: "pending_created", subscriptionId: inserted[0].id, confirmToken, unsubscribeToken };
+    }
+    // Race: row was created concurrently. Fall through to existing-state handling by re-reading.
+    const raced = asRows<ExistingSubRow>(await sql`
+      SELECT s.id, s.status,
+        (
+          SELECT t.created_at::text FROM vigila_action_tokens t
+          WHERE t.subscription_id = s.id AND t.purpose = 'confirm' AND t.invalidated_at IS NULL
+          ORDER BY t.created_at DESC LIMIT 1
+        ) AS last_confirm_created_at
+      FROM vigila_subscriptions s
+      WHERE s.subscriber_id = ${subscriberId} AND s.cn = ${input.cn}
+      LIMIT 1
+    `);
+    if (!raced[0]) throw new Error("subscription_race_not_found");
+    return handleExisting(raced[0], input, now);
+  }
+
+  return handleExisting(existing, input, now);
+}
+
+async function handleExisting(existing: ExistingSubRow, input: {
+  cn: string;
+  nregistro: string;
+  medName: string;
+  presentationName: string;
+  labName: string | null;
+  cooldownActive: (createdAt: string | null) => boolean;
+}, now: Date): Promise<UpsertPendingResult> {
+  // Refresh metadata (idempotent, no state change)
+  await sql`
+    UPDATE vigila_subscriptions
+    SET nregistro = ${input.nregistro},
+        med_name = ${input.medName},
+        presentation_name = ${input.presentationName},
+        lab_name = ${input.labName},
+        updated_at = ${now}
+    WHERE id = ${existing.id}
+  `;
+
+  if (existing.status === "active") {
+    return { kind: "active", subscriptionId: existing.id };
+  }
+
+  if (existing.status === "unsubscribed") {
+    // Reactivate: single atomic CTE conditional on status='unsubscribed'
+    const confirmToken = generateActionToken();
+    const unsubscribeToken = generateActionToken();
+    const confirmHash = hashActionToken(confirmToken);
+    const unsubscribeHash = hashActionToken(unsubscribeToken);
+    const confirmExpiresAt = getConfirmExpiresAt(now);
+
+    const updated = asRows<{ id: string }>(await sql`
+      WITH target AS (
+        SELECT id FROM vigila_subscriptions
+        WHERE id = ${existing.id} AND status = 'unsubscribed'
+      ), upd_sub AS (
+        UPDATE vigila_subscriptions
+        SET status = 'pending_confirmation',
+            consent_at = ${now},
+            consent_text_version = ${VIGILA_CONSENT_VERSION},
+            consent_source = ${VIGILA_CONSENT_SOURCE},
+            confirmed_at = NULL,
+            unsubscribed_at = NULL,
+            baseline_status = NULL,
+            baseline_checked_at = NULL,
+            baseline_synced_at = NULL,
+            baseline_stale = NULL,
+            baseline_source = NULL,
+            last_notified_state = NULL,
+            last_notified_at = NULL,
+            updated_at = ${now}
+        WHERE id IN (SELECT id FROM target)
+        RETURNING id
+      ), inv_confirm AS (
+        UPDATE vigila_action_tokens
+        SET invalidated_at = COALESCE(invalidated_at, now()),
+            expires_at = COALESCE(expires_at, now())
+        WHERE subscription_id IN (SELECT id FROM upd_sub)
+          AND purpose = 'confirm' AND used_at IS NULL AND invalidated_at IS NULL
+        RETURNING id
+      ), inv_unsub AS (
+        UPDATE vigila_action_tokens
+        SET invalidated_at = COALESCE(invalidated_at, now())
+        WHERE subscription_id IN (SELECT id FROM upd_sub)
+          AND purpose = 'unsubscribe' AND used_at IS NULL AND invalidated_at IS NULL
+        RETURNING id
+      ), ins_confirm AS (
+        INSERT INTO vigila_action_tokens (subscription_id, purpose, token_hash, expires_at)
+        SELECT id, 'confirm', ${confirmHash}, ${confirmExpiresAt}
+        FROM upd_sub
+        RETURNING id
+      ), ins_unsub AS (
+        INSERT INTO vigila_action_tokens (subscription_id, purpose, token_hash, expires_at)
+        SELECT id, 'unsubscribe', ${unsubscribeHash}, NULL
+        FROM upd_sub
+        RETURNING id
+      )
+      SELECT id FROM upd_sub
+    `);
+
+    if (updated[0]?.id) {
+      return { kind: "reactivated_pending", subscriptionId: updated[0].id, confirmToken, unsubscribeToken };
+    }
+    // Status changed concurrently; re-read and resolve safely.
+    return resolveCurrentState(existing.id);
+  }
+
+  // pending_confirmation
+  if (input.cooldownActive(existing.last_confirm_created_at)) {
+    return { kind: "pending_cooldown", subscriptionId: existing.id };
+  }
+
+  // Resend: invalidate previous confirm+unsubscribe tokens and create new ones atomically.
+  const confirmToken = generateActionToken();
+  const unsubscribeToken = generateActionToken();
+  const confirmHash = hashActionToken(confirmToken);
+  const unsubscribeHash = hashActionToken(unsubscribeToken);
+  const confirmExpiresAt = getConfirmExpiresAt(now);
+
+  const resent = asRows<{ id: string }>(await sql`
+    WITH target AS (
+      SELECT id FROM vigila_subscriptions
+      WHERE id = ${existing.id} AND status = 'pending_confirmation'
+    ), upd AS (
+      UPDATE vigila_subscriptions
+      SET consent_at = ${now},
+          consent_text_version = ${VIGILA_CONSENT_VERSION},
+          consent_source = ${VIGILA_CONSENT_SOURCE},
+          updated_at = ${now}
+      WHERE id IN (SELECT id FROM target)
+      RETURNING id
+    ), inv_confirm AS (
+      UPDATE vigila_action_tokens
+      SET invalidated_at = COALESCE(invalidated_at, now()),
+          expires_at = COALESCE(expires_at, now())
+      WHERE subscription_id IN (SELECT id FROM upd)
+        AND purpose = 'confirm' AND used_at IS NULL AND invalidated_at IS NULL
+      RETURNING id
+    ), inv_unsub AS (
+      UPDATE vigila_action_tokens
+      SET invalidated_at = COALESCE(invalidated_at, now())
+      WHERE subscription_id IN (SELECT id FROM upd)
+        AND purpose = 'unsubscribe' AND used_at IS NULL AND invalidated_at IS NULL
+      RETURNING id
+    ), ins_confirm AS (
+      INSERT INTO vigila_action_tokens (subscription_id, purpose, token_hash, expires_at)
+      SELECT id, 'confirm', ${confirmHash}, ${confirmExpiresAt}
+      FROM upd
+      RETURNING id
+    ), ins_unsub AS (
+      INSERT INTO vigila_action_tokens (subscription_id, purpose, token_hash, expires_at)
+      SELECT id, 'unsubscribe', ${unsubscribeHash}, NULL
+      FROM upd
+      RETURNING id
+    )
+    SELECT id FROM upd
+  `);
+
+  if (resent[0]?.id) {
+    return { kind: "pending_resent", subscriptionId: resent[0].id, confirmToken, unsubscribeToken };
+  }
+  return resolveCurrentState(existing.id);
+}
+
+async function resolveCurrentState(subscriptionId: string): Promise<UpsertPendingResult> {
+  const rows = asRows<{ id: string; status: DbSubscriptionStatus }>(await sql`
+    SELECT id, status FROM vigila_subscriptions WHERE id = ${subscriptionId} LIMIT 1
+  `);
+  const row = rows[0];
+  if (!row) throw new Error("subscription_not_found");
+  if (row.status === "active") return { kind: "active", subscriptionId: row.id };
+  // pending or unsubscribed changed concurrently: safest non-side-effect response.
+  return { kind: "pending_cooldown", subscriptionId: row.id };
+}
+export type ConfirmResult =
+  | { ok: true; status: "active"; idempotent: boolean }
+  | { ok: false; reason: "invalid_or_expired" | "not_pending_or_active" };
+
+export async function confirmSubscriptionByToken(token: string, baseline: {
+  status: "problem_active" | "no_problem_known";
+  checkedAt: Date;
+  syncedAt: string | null;
+  stale: boolean;
+}): Promise<ConfirmResult> {
+  const tokenHash = hashActionToken(token);
+
+  const rows = asRows<{
+    token_id: string;
+    subscription_id: string;
+    expires_at: string | null;
+    used_at: string | null;
+    invalidated_at: string | null;
+    sub_status: DbSubscriptionStatus;
+  }>(await sql`
+    SELECT t.id as token_id, t.subscription_id, t.expires_at::text as expires_at,
+           t.used_at::text as used_at, t.invalidated_at::text as invalidated_at,
+           s.status as sub_status
+    FROM vigila_action_tokens t
+    JOIN vigila_subscriptions s ON s.id = t.subscription_id
+    WHERE t.token_hash = ${tokenHash} AND t.purpose = 'confirm'
+    LIMIT 1
+  `);
+  const row = rows[0];
+  if (!row) return { ok: false, reason: "invalid_or_expired" };
+
+  const expired = isConfirmTokenExpired(row.expires_at, new Date());
+  const invalid = !!row.used_at || !!row.invalidated_at || expired;
+  if (invalid) {
+    if (row.sub_status === "active" && row.used_at && !row.invalidated_at) {
+      return { ok: true, status: "active", idempotent: true };
+    }
+    return { ok: false, reason: "invalid_or_expired" };
+  }
+
+  if (row.sub_status === "active") {
+    // Idempotent: consume this valid token but don't change baseline/confirmed_at.
+    await sql`
+      UPDATE vigila_action_tokens
+      SET used_at = now()
+      WHERE id = ${row.token_id} AND used_at IS NULL AND invalidated_at IS NULL
+    `;
+    return { ok: true, status: "active", idempotent: true };
+  }
+
+  if (row.sub_status !== "pending_confirmation") {
+    return { ok: false, reason: "not_pending_or_active" };
+  }
+
+  // Atomic confirm: only if token still valid and subscription still pending.
+  const confirmed = asRows<{ id: string }>(await sql`
+    WITH target_token AS (
+      SELECT t.id AS token_id, t.subscription_id
+      FROM vigila_action_tokens t
+      JOIN vigila_subscriptions s ON s.id = t.subscription_id
+      WHERE t.id = ${row.token_id}
+        AND t.purpose = 'confirm'
+        AND t.used_at IS NULL
+        AND t.invalidated_at IS NULL
+        AND t.expires_at > now()
+        AND s.status = 'pending_confirmation'
+    ), upd_sub AS (
+      UPDATE vigila_subscriptions
+      SET status = 'active',
+          confirmed_at = COALESCE(confirmed_at, now()),
+          baseline_status = ${baseline.status},
+          baseline_checked_at = ${baseline.checkedAt},
+          baseline_synced_at = ${baseline.syncedAt},
+          baseline_stale = ${baseline.stale},
+          baseline_source = 'cima_psuministro',
+          updated_at = now()
+      WHERE id IN (SELECT subscription_id FROM target_token)
+      RETURNING id
+    ), upd_token AS (
+      UPDATE vigila_action_tokens
+      SET used_at = now()
+      WHERE id IN (SELECT token_id FROM target_token)
+        AND used_at IS NULL
+      RETURNING id
+    ), inv_other_confirms AS (
+      UPDATE vigila_action_tokens
+      SET invalidated_at = COALESCE(invalidated_at, now()),
+          expires_at = COALESCE(expires_at, now())
+      WHERE subscription_id IN (SELECT id FROM upd_sub)
+        AND purpose = 'confirm'
+        AND id NOT IN (SELECT token_id FROM target_token)
+        AND used_at IS NULL
+        AND invalidated_at IS NULL
+      RETURNING id
+    )
+    SELECT id FROM upd_sub
+  `);
+
+  if (confirmed[0]?.id) {
+    return { ok: true, status: "active", idempotent: false };
+  }
+
+  // Race/retry: check final state.
+  const after = asRows<{ sub_status: DbSubscriptionStatus; used_at: string | null; invalidated_at: string | null }>(await sql`
+    SELECT s.status as sub_status, t.used_at::text as used_at, t.invalidated_at::text as invalidated_at
+    FROM vigila_action_tokens t
+    JOIN vigila_subscriptions s ON s.id = t.subscription_id
+    WHERE t.token_hash = ${tokenHash} AND t.purpose = 'confirm'
+    LIMIT 1
+  `);
+  const a = after[0];
+  if (a?.sub_status === "active" && a.used_at && !a.invalidated_at) {
+    return { ok: true, status: "active", idempotent: true };
+  }
+  if (a?.sub_status === "active") {
+    return { ok: true, status: "active", idempotent: true };
+  }
+  return { ok: false, reason: "invalid_or_expired" };
+}
+
+export async function getSubscriptionForConfirm(token: string): Promise<VigilaSubscriptionRow | null> {
+  const tokenHash = hashActionToken(token);
+  const rows = asRows<VigilaSubscriptionRow>(await sql`
+    SELECT s.*, sub.email_normalized
+    FROM vigila_action_tokens t
+    JOIN vigila_subscriptions s ON s.id = t.subscription_id
+    JOIN vigila_subscribers sub ON sub.id = s.subscriber_id
+    WHERE t.token_hash = ${tokenHash} AND t.purpose = 'confirm'
+    LIMIT 1
+  `);
+  return rows[0] ?? null;
+}
+
+export type UnsubscribeResult = {
+  ok: true;
+  found: boolean;
+  transitioned: boolean;
+  subscription?: {
+    emailNormalized: string;
+    medName: string;
+    presentationName: string;
+    cn: string;
+    labName: string | null;
+    unsubscribedAt: string;
+  };
+};
+
+export async function unsubscribeByToken(token: string): Promise<UnsubscribeResult> {
+  const tokenHash = hashActionToken(token);
+
+  const found = asRows<{ subscription_id: string; invalidated_at: string | null }>(await sql`
+    SELECT t.subscription_id, t.invalidated_at::text as invalidated_at
+    FROM vigila_action_tokens t
+    JOIN vigila_subscriptions s ON s.id = t.subscription_id
+    WHERE t.token_hash = ${tokenHash} AND t.purpose = 'unsubscribe'
+    LIMIT 1
+  `);
+  const row = found[0];
+  if (!row || row.invalidated_at) return { ok: true, found: false, transitioned: false };
+
+  // Atomic unsubscribe + invalidate pending confirm tokens. Idempotent if already unsubscribed.
+  const transitioned = asRows<{
+    email_normalized: string;
+    med_name: string;
+    presentation_name: string;
+    cn: string;
+    lab_name: string | null;
+    unsubscribed_at: string;
+  }>(await sql`
+    WITH target AS (
+      SELECT s.id
+      FROM vigila_subscriptions s
+      JOIN vigila_action_tokens t ON t.subscription_id = s.id
+      WHERE t.token_hash = ${tokenHash}
+        AND t.purpose = 'unsubscribe'
+        AND t.invalidated_at IS NULL
+    ), upd_sub AS (
+      UPDATE vigila_subscriptions
+      SET status = 'unsubscribed',
+          unsubscribed_at = COALESCE(unsubscribed_at, now()),
+          updated_at = now()
+      WHERE id IN (SELECT id FROM target)
+        AND status IN ('pending_confirmation', 'active')
+      RETURNING id, unsubscribed_at::text AS unsubscribed_at
+    ), inv_confirm AS (
+      UPDATE vigila_action_tokens
+      SET invalidated_at = COALESCE(invalidated_at, now()),
+          expires_at = COALESCE(expires_at, now())
+      WHERE subscription_id IN (SELECT id FROM upd_sub)
+        AND purpose = 'confirm'
+        AND used_at IS NULL
+        AND invalidated_at IS NULL
+      RETURNING id
+    )
+    SELECT sub.email_normalized, s.med_name, s.presentation_name, s.cn, s.lab_name, u.unsubscribed_at
+    FROM upd_sub u
+    JOIN vigila_subscriptions s ON s.id = u.id
+    JOIN vigila_subscribers sub ON sub.id = s.subscriber_id
+    LIMIT 1
+  `);
+
+  const t = transitioned[0];
+  if (!t) return { ok: true, found: true, transitioned: false };
+  return {
+    ok: true,
+    found: true,
+    transitioned: true,
+    subscription: {
+      emailNormalized: t.email_normalized,
+      medName: t.med_name,
+      presentationName: t.presentation_name,
+      cn: t.cn,
+      labName: t.lab_name,
+      unsubscribedAt: t.unsubscribed_at,
+    },
+  };
+}

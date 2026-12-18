@@ -11,6 +11,7 @@ import type { Medicamento, CimaPrincipioActivo } from '../types';
 import SaveMedButton from '../SaveMedButton';
 import ContextualMedSearch from '../ContextualMedSearch';
 import SuministroNotice from '../SuministroNotice';
+import { buildVigilaHref, normalizeCnValue } from '@/lib/vigila-cn';
 import { styles } from './styles';
 import { slugify } from '@/lib/slug';
 import { registerMedView } from '@/lib/med-tracking';
@@ -102,6 +103,7 @@ function PrincipiosActivos({ items }: { items: CimaPrincipioActivo[] }) {
 export default function ProspectoView({ medicamento, relatedPa, relatedAtc, canonicalPaLinks = [], initialSessionUser, initialIsSaved = false, initialIsFavorite = false }: Props) {
   const [speaking, setSpeaking] = useState(false);
   const [showLegend, setShowLegend] = useState(false);
+  const [selectedCn, setSelectedCn] = useState('');
   const legendRef = useRef<HTMLDivElement>(null);
   const lastHandledRegistro = useRef<string | null>(null);
   const m = medicamento;
@@ -298,6 +300,44 @@ export default function ProspectoView({ medicamento, relatedPa, relatedAtc, cano
         </div>
 
         <SuministroNotice presentaciones={m.presentaciones || []} />
+
+        {(() => {
+          const selectable = (m.presentaciones || []).filter((p) => normalizeCnValue(p.cn));
+          if (selectable.length === 0) return null;
+          const onlyCn = selectable.length === 1 ? (normalizeCnValue(selectable[0].cn) || '') : '';
+          const currentCn = selectedCn || onlyCn;
+          return (
+            <div style={{
+              marginBottom: '1rem', padding: '0.85rem 0.95rem', borderRadius: 12,
+              background: 'rgba(167,139,250,0.06)', border: '1px solid rgba(167,139,250,0.18)',
+            }}>
+              <div style={{ fontSize: 14, fontWeight: 700, color: '#E4E4E7', marginBottom: '0.25rem' }}>Avísame si cambia el suministro</div>
+              <p style={{ margin: 0, fontSize: 12, color: '#A1A1AA', lineHeight: 1.5 }}>
+                Elige la presentación exacta (CN) para consultar su estado y preparar un aviso.
+              </p>
+              {selectable.length > 1 && (
+                <div style={{ marginTop: '0.65rem', display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                  {selectable.map((p) => {
+                    const cn = normalizeCnValue(p.cn)!;
+                    return (
+                      <label key={cn} style={{ display: 'flex', gap: '0.55rem', alignItems: 'flex-start', fontSize: 12, color: '#D4D4D8', cursor: 'pointer' }}>
+                        <input type="radio" name="vigila-cn-prospecto" checked={currentCn === cn} onChange={() => setSelectedCn(cn)} style={{ marginTop: 2 }} />
+                        <span><span style={{ color: '#E4E4E7' }}>{p.nombre || 'Presentación'}</span> <span style={{ color: '#A1A1AA' }}>· CN {cn}</span></span>
+                      </label>
+                    );
+                  })}
+                </div>
+              )}
+              {currentCn && m.registro ? (
+                <Link href={buildVigilaHref({ cn: currentCn, nregistro: m.registro })} style={{ display: 'inline-block', marginTop: '0.75rem', fontSize: 13, color: '#C4B5FD', fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 2 }}>
+                  Avísame si cambia
+                </Link>
+              ) : (
+                <p style={{ margin: '0.65rem 0 0', fontSize: 12, color: '#71717A' }}>Selecciona una presentación para continuar.</p>
+              )}
+            </div>
+          );
+        })()}
 
         {/* Guardar en mi espacio */}
         <SaveMedButton

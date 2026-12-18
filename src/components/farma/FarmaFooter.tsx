@@ -50,6 +50,7 @@ export default function FarmaFooter() {
           <Link href="/principios-activos" style={linkStyle}>Principios activos</Link>
           <Link href="/atc" style={linkStyle}>Clasificación ATC</Link>
           <Link href="/suministro" style={linkStyle}>Problemas de suministro</Link>
+          <Link href="/vigila" style={linkStyle}>Vigila</Link>
           <Link href="/preguntas-frecuentes" style={linkStyle}>Preguntas Frecuentes</Link>
           <Link href="/metodologia" style={linkStyle}>Metodología</Link>
         </nav>

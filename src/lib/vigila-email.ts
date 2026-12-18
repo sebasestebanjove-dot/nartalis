@@ -1,0 +1,211 @@
+import { VIGILA_CONSENT_TEXT } from "./vigila-subscription";
+
+export type VigilaEmailContent = {
+  subject: string;
+  html: string;
+  text: string;
+  headers: Record<string, string>;
+};
+
+export type ConfirmEmailInput = {
+  confirmUrl: string;
+  unsubscribeUrl: string;
+  medName: string;
+  presentationName: string;
+  cn: string;
+  labName?: string | null;
+};
+
+export type UnsubscribeEmailInput = {
+  medName: string;
+  presentationName: string;
+  cn: string;
+  labName?: string | null;
+  unsubscribedAt: string;
+  vigilaUrl: string;
+};
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+export function buildVigilaConfirmEmail(input: ConfirmEmailInput): VigilaEmailContent {
+  const med = escapeHtml(input.medName);
+  const pres = escapeHtml(input.presentationName);
+  const cn = escapeHtml(input.cn);
+  const lab = input.labName ? escapeHtml(input.labName) : "";
+  const confirmUrl = escapeHtml(input.confirmUrl);
+  const unsubscribeUrl = escapeHtml(input.unsubscribeUrl);
+  const subject = "Confirma tu aviso de suministro en Nartalis";
+  const preheader = "Confirma tu correo para recibir avisos solo si cambia el estado oficial de suministro AEMPS/CIMA.";
+
+  const html = `<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="x-apple-disable-message-reformatting">
+  <title>${subject}</title>
+</head>
+<body style="margin:0;padding:0;background:#F6FAF9;color:#1F2937;font-family:Arial,Helvetica,sans-serif;">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;">${escapeHtml(preheader)}</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F6FAF9;padding:24px 12px;">
+    <tr><td align="center">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:620px;background:#FFFFFF;border:1px solid #DCEAE7;border-radius:16px;padding:24px;">
+        <tr><td style="font-size:14px;font-weight:700;color:#0F766E;padding-bottom:8px;">Nartalis</td></tr>
+        <tr><td style="font-size:24px;line-height:1.3;font-weight:700;color:#134E4A;padding-bottom:12px;">Confirma tu aviso de suministro</td></tr>
+        <tr><td style="font-size:15px;line-height:1.7;color:#374151;padding-bottom:16px;">
+          Has pedido recibir un aviso si cambia el estado oficial de suministro AEMPS/CIMA de esta presentación.
+        </td></tr>
+        <tr><td style="padding:14px 16px;background:#F7FBFA;border:1px solid #DCEAE7;border-radius:12px;font-size:14px;line-height:1.7;color:#1F2937;">
+          <strong>Medicamento:</strong> ${med}<br>
+          <strong>Presentación:</strong> ${pres}<br>
+          <strong>CN:</strong> ${cn}${lab ? `<br><strong>Laboratorio:</strong> ${lab}` : ""}
+        </td></tr>
+        <tr><td style="padding:20px 0 10px 0;">
+          <a href="${confirmUrl}" style="display:inline-block;background:#0F766E;color:#FFFFFF;text-decoration:none;padding:12px 18px;border-radius:10px;font-weight:700;font-size:14px;">Confirmar aviso</a>
+        </td></tr>
+        <tr><td style="font-size:13px;line-height:1.7;color:#6B7280;padding-bottom:16px;">
+          Si el botón no funciona, copia y pega este enlace en tu navegador:<br>
+          <a href="${confirmUrl}" style="color:#0F766E;word-break:break-all;">${confirmUrl}</a>
+        </td></tr>
+        <tr><td style="font-size:13px;line-height:1.7;color:#4B5563;padding-bottom:14px;">
+          Te avisaremos solo si cambia el estado oficial de suministro AEMPS/CIMA de esta presentación. No garantiza stock en farmacia ni recomienda sustituciones.
+        </td></tr>
+        <tr><td style="font-size:12px;line-height:1.7;color:#6B7280;padding-bottom:14px;">
+          Consentimiento solicitado: ${escapeHtml(VIGILA_CONSENT_TEXT)}
+        </td></tr>
+        <tr><td style="font-size:12px;line-height:1.7;color:#6B7280;border-top:1px solid #E5EFED;padding-top:14px;">
+          Si no has solicitado este aviso, puedes ignorar este correo o darte de baja aquí:
+          <a href="${unsubscribeUrl}" style="color:#0F766E;">Darme de baja</a>.
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`;
+
+  const text = [
+    "Nartalis",
+    "",
+    "Confirma tu aviso de suministro",
+    "",
+    "Has pedido recibir un aviso si cambia el estado oficial de suministro AEMPS/CIMA de esta presentación.",
+    "",
+    `Medicamento: ${input.medName}`,
+    `Presentación: ${input.presentationName}`,
+    `CN: ${input.cn}`,
+    ...(input.labName ? [`Laboratorio: ${input.labName}`] : []),
+    "",
+    `Confirmar aviso: ${input.confirmUrl}`,
+    "",
+    "Te avisaremos solo si cambia el estado oficial de suministro AEMPS/CIMA de esta presentación. No garantiza stock en farmacia ni recomienda sustituciones.",
+    "",
+    `Consentimiento solicitado: ${VIGILA_CONSENT_TEXT}`,
+    "",
+    `Darme de baja: ${input.unsubscribeUrl}`,
+  ].join("\n");
+
+  return {
+    subject,
+    html,
+    text,
+    headers: {
+      "List-Unsubscribe": `<${input.unsubscribeUrl}>`,
+      "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+    },
+  };
+}
+
+
+
+function formatMadridDateTime(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  try {
+    return new Intl.DateTimeFormat("es-ES", {
+      timeZone: "Europe/Madrid",
+      dateStyle: "long",
+      timeStyle: "short",
+    }).format(d);
+  } catch {
+    return d.toISOString();
+  }
+}
+
+export function buildVigilaUnsubscribeEmail(input: UnsubscribeEmailInput): VigilaEmailContent {
+  const med = escapeHtml(input.medName);
+  const pres = escapeHtml(input.presentationName);
+  const cn = escapeHtml(input.cn);
+  const lab = input.labName ? escapeHtml(input.labName) : "";
+  const vigilaUrl = escapeHtml(input.vigilaUrl);
+  const when = formatMadridDateTime(input.unsubscribedAt);
+  const whenEsc = escapeHtml(when);
+  const subject = "Baja confirmada de tu aviso en Nartalis";
+  const preheader = "Tu baja ha sido efectiva. Ya no recibirás avisos por correo sobre esta presentación.";
+
+  const html = `<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="x-apple-disable-message-reformatting">
+  <title>${subject}</title>
+</head>
+<body style="margin:0;padding:0;background:#F6FAF9;color:#1F2937;font-family:Arial,Helvetica,sans-serif;">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;">${escapeHtml(preheader)}</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F6FAF9;padding:24px 12px;">
+    <tr><td align="center">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:620px;background:#FFFFFF;border:1px solid #DCEAE7;border-radius:16px;padding:24px;">
+        <tr><td style="font-size:14px;font-weight:700;color:#0F766E;padding-bottom:8px;">Nartalis</td></tr>
+        <tr><td style="font-size:24px;line-height:1.3;font-weight:700;color:#134E4A;padding-bottom:12px;">Baja confirmada</td></tr>
+        <tr><td style="font-size:15px;line-height:1.7;color:#374151;padding-bottom:16px;">
+          Tu baja ha sido efectiva. Ya no recibirás avisos por correo sobre cambios de suministro de esta presentación.
+        </td></tr>
+        <tr><td style="padding:14px 16px;background:#F7FBFA;border:1px solid #DCEAE7;border-radius:12px;font-size:14px;line-height:1.7;color:#1F2937;">
+          <strong>Medicamento:</strong> ${med}<br>
+          <strong>Presentación:</strong> ${pres}<br>
+          <strong>CN:</strong> ${cn}${lab ? `<br><strong>Laboratorio:</strong> ${lab}` : ""}<br>
+          <strong>Fecha de baja:</strong> ${whenEsc} (hora peninsular)
+        </td></tr>
+        <tr><td style="font-size:13px;line-height:1.7;color:#4B5563;padding:16px 0 14px 0;">
+          Si quieres volver a activar un aviso para esta u otra presentación, puedes hacerlo desde Nartalis Vigila.
+        </td></tr>
+        <tr><td style="padding:4px 0 0 0;">
+          <a href="${vigilaUrl}" style="display:inline-block;background:#0F766E;color:#FFFFFF;text-decoration:none;padding:12px 18px;border-radius:10px;font-weight:700;font-size:14px;">Ir a Nartalis Vigila</a>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`;
+
+  const text = [
+    "Nartalis",
+    "",
+    "Baja confirmada de tu aviso",
+    "",
+    "Tu baja ha sido efectiva. Ya no recibirás avisos por correo sobre cambios de suministro de esta presentación.",
+    "",
+    `Medicamento: ${input.medName}`,
+    `Presentación: ${input.presentationName}`,
+    `CN: ${input.cn}`,
+    ...(input.labName ? [`Laboratorio: ${input.labName}`] : []),
+    `Fecha de baja: ${when} (hora peninsular)`,
+    "",
+    "Si quieres volver a activar un aviso, puedes hacerlo desde Nartalis Vigila:",
+    input.vigilaUrl,
+  ].join("\n");
+
+  return {
+    subject,
+    html,
+    text,
+    headers: {},
+  };
+}

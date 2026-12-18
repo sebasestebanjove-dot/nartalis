@@ -1,0 +1,211 @@
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { normalizeCnValue, normalizeNregistroValue } from "./vigila-cn";
+
+export const VIGILA_CONSENT_VERSION = "vigila-v1";
+export const VIGILA_CONSENT_TEXT =
+  "Quiero recibir un correo de Nartalis si cambia el estado oficial de suministro AEMPS/CIMA de esta presentación. Puedo darme de baja en cualquier momento.";
+export const VIGILA_CONSENT_SOURCE = "vigila_web";
+export const VIGILA_CONFIRM_TTL_MS = 48 * 60 * 60 * 1000;
+export const VIGILA_RESEND_COOLDOWN_MS = 120 * 1000;
+export const VIGILA_BASELINE_MAX_AGE_MS = 15 * 60 * 1000;
+export const VIGILA_TOKEN_BYTES = 32;
+
+export const VIGILA_RATE_LIMITS = {
+  subscribeIp: { limit: 5, windowMs: 10 * 60 * 1000 },
+  subscribeEmail: { limit: 3, windowMs: 10 * 60 * 1000 },
+  subscribeCnIp: { limit: 3, windowMs: 10 * 60 * 1000 },
+  confirmIp: { limit: 20, windowMs: 10 * 60 * 1000 },
+  unsubscribeIp: { limit: 20, windowMs: 10 * 60 * 1000 },
+} as const;
+
+export type VigilaSubscriptionStatus = "pending_confirmation" | "active" | "unsubscribed";
+export type VigilaTokenPurpose = "confirm" | "unsubscribe";
+
+export type SubscribeRequestInput = {
+  cn?: unknown;
+  nregistro?: unknown;
+  email?: unknown;
+  consent?: unknown;
+  website?: unknown;
+};
+
+export type NormalizedSubscribeInput = {
+  cn: string;
+  nregistro: string;
+  email: string;
+  consent: true;
+  website: string;
+};
+
+export type ValidationError = { ok: false; status: 400; error: string; message: string };
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export function normalizeEmail(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const email = value.trim().toLowerCase();
+  if (!email || email.length > 254) return null;
+  if (!EMAIL_RE.test(email)) return null;
+  return email;
+}
+
+export function validateSubscribeRequest(input: SubscribeRequestInput): { ok: true; data: NormalizedSubscribeInput } | ValidationError {
+  const cn = normalizeCnValue(input.cn);
+  const nregistro = normalizeNregistroValue(input.nregistro);
+  const email = normalizeEmail(input.email);
+  const consent = input.consent === true;
+  const website = typeof input.website === "string" ? input.website.trim() : "";
+
+  if (!cn || !nregistro) {
+    return { ok: false, status: 400, error: "invalid_request", message: "La presentación seleccionada no es válida." };
+  }
+  if (!email) {
+    return { ok: false, status: 400, error: "invalid_email", message: "Revisa el correo electrónico." };
+  }
+  if (!consent) {
+    return { ok: false, status: 400, error: "consent_required", message: "Necesitamos tu consentimiento para enviarte este aviso." };
+  }
+  return { ok: true, data: { cn, nregistro, email, consent: true, website } };
+}
+
+export function isCommercializedValue(comerc: unknown): boolean {
+  return comerc === true;
+}
+
+export function getCommercializationBlockReason(comerc: unknown): "not_commercialized" | "unknown" | null {
+  if (comerc === true) return null;
+  if (comerc === false) return "not_commercialized";
+  return "unknown";
+}
+
+export function generateActionToken(): string {
+  return randomBytes(VIGILA_TOKEN_BYTES).toString("base64url");
+}
+
+export function hashActionToken(token: string): Buffer {
+  return createHash("sha256").update(token, "utf8").digest();
+}
+
+export function tokenHashHex(token: string): string {
+  return hashActionToken(token).toString("hex");
+}
+
+export function isValidTokenFormat(token: unknown): token is string {
+  if (typeof token !== "string") return false;
+  if (!/^[A-Za-z0-9_-]{43,64}$/.test(token)) return false;
+  try {
+    const buf = Buffer.from(token, "base64url");
+    return buf.length === VIGILA_TOKEN_BYTES;
+  } catch {
+    return false;
+  }
+}
+
+export function safeEqualTokenHash(a: Buffer, b: Buffer): boolean {
+  if (a.length !== b.length) return false;
+  return timingSafeEqual(a, b);
+}
+
+export function getConfirmExpiresAt(now = new Date()): Date {
+  return new Date(now.getTime() + VIGILA_CONFIRM_TTL_MS);
+}
+
+export function isConfirmTokenExpired(expiresAt: Date | string | null, now = new Date()): boolean {
+  if (!expiresAt) return true;
+  const d = typeof expiresAt === "string" ? new Date(expiresAt) : expiresAt;
+  if (Number.isNaN(d.getTime())) return true;
+  return d.getTime() <= now.getTime();
+}
+
+export function isBaselineFresh(syncedAtMs: number | null | undefined, stale: boolean, ok: boolean, nowMs: number): boolean {
+  if (!ok || stale) return false;
+  if (typeof syncedAtMs !== "number" || !Number.isFinite(syncedAtMs)) return false;
+  return nowMs - syncedAtMs <= VIGILA_BASELINE_MAX_AGE_MS;
+}
+
+export function hashForRateLimit(value: string): string {
+  return createHash("sha256").update(value, "utf8").digest("hex").slice(0, 24);
+}
+
+export function getTrustedClientIp(headers: Headers): string {
+  const vercelFwd = headers.get("x-vercel-forwarded-for");
+  const realIp = headers.get("x-real-ip");
+  const raw = vercelFwd || realIp || "";
+  const first = raw.split(",")[0]?.trim() || "";
+  if (!first) return "unknown";
+  // Keep only safe chars to avoid key injection in memory map.
+  const safe = first.replace(/[^a-fA-F0-9:.\-]/g, "").slice(0, 80);
+  return safe || "unknown";
+}
+
+type Bucket = { count: number; resetAt: number };
+const rateBuckets = new Map<string, Bucket>();
+
+export function checkRateLimit(key: string, limit: number, windowMs: number, nowMs = Date.now()): { allowed: boolean; remaining: number } {
+  const existing = rateBuckets.get(key);
+  if (!existing || existing.resetAt <= nowMs) {
+    rateBuckets.set(key, { count: 1, resetAt: nowMs + windowMs });
+    return { allowed: true, remaining: limit - 1 };
+  }
+  if (existing.count >= limit) return { allowed: false, remaining: 0 };
+  existing.count += 1;
+  return { allowed: true, remaining: Math.max(0, limit - existing.count) };
+}
+
+export function _resetRateLimitForTests(): void {
+  rateBuckets.clear();
+}
+
+export function getVigilaPublicBaseUrl(env: NodeJS.ProcessEnv = process.env): string | null {
+  const raw = (env.VIGILA_PUBLIC_BASE_URL || "").trim();
+  if (!raw) return null;
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    return null;
+  }
+  const isLocal = url.protocol === "http:" && url.hostname === "localhost" && url.port === "3011";
+  const isHttps = url.protocol === "https:";
+  if (!isLocal && !isHttps) return null;
+  if (url.username || url.password || url.search || url.hash) return null;
+  // Allow only root base URL without path segments.
+  if (url.pathname !== "/" && url.pathname !== "") return null;
+  return url.origin;
+}
+
+export function buildVigilaActionUrl(baseUrl: string, path: "/vigila/confirmar" | "/vigila/baja", token: string): string {
+  const u = new URL(path, baseUrl);
+  u.searchParams.set("token", token);
+  return u.toString();
+}
+
+export function isVigilaEmailSendEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  return (env.VIGILA_EMAIL_SEND_ENABLED || "").trim() === "1";
+}
+
+export function hasVigilaEmailConfig(env: NodeJS.ProcessEnv = process.env): boolean {
+  const key = (env.RESEND_API_KEY || "").trim();
+  const from = (env.EMAIL_FROM_VIGILA || "").trim();
+  const base = getVigilaPublicBaseUrl(env);
+  return Boolean(key && from && base);
+}
+
+export function canSendVigilaEmailInProduction(env: NodeJS.ProcessEnv = process.env): boolean {
+  return hasVigilaEmailConfig(env) && isVigilaEmailSendEnabled(env);
+}
+
+export function isLocalOrPreviewSendDisabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  return env.NODE_ENV !== "production" && !isVigilaEmailSendEnabled(env);
+}
+
+export function getCooldownRemainingMs(lastSentAt: Date | string | null, nowMs = Date.now()): number {
+  if (!lastSentAt) return 0;
+  const d = typeof lastSentAt === "string" ? new Date(lastSentAt) : lastSentAt;
+  if (Number.isNaN(d.getTime())) return 0;
+  const remaining = d.getTime() + VIGILA_RESEND_COOLDOWN_MS - nowMs;
+  return remaining > 0 ? remaining : 0;
+}
+
+
+

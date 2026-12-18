@@ -130,12 +130,18 @@ export default function SuministroNotice({ presentaciones }: Props) {
               </div>
             ))}
           </div>
-          <div style={{ marginTop: '0.75rem', paddingTop: '0.55rem', borderTop: '1px solid rgba(248, 113, 113, 0.18)' }}>
+          <div style={{ marginTop: '0.75rem', paddingTop: '0.55rem', borderTop: '1px solid rgba(248, 113, 113, 0.18)', display: 'flex', gap: '0.9rem', flexWrap: 'wrap' }}>
             <Link
               href="/suministro"
               style={{ fontSize: 12, color: '#FECACA', textDecoration: 'underline', textUnderlineOffset: 2, fontWeight: 500 }}
             >
               Ver todos los problemas de suministro
+            </Link>
+            <Link
+              href="/vigila"
+              style={{ fontSize: 12, color: '#FECACA', textDecoration: 'underline', textUnderlineOffset: 2, fontWeight: 500 }}
+            >
+              Vigilar una presentación
             </Link>
           </div>
         </div>

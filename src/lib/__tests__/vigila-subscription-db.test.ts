@@ -1,0 +1,193 @@
+﻿import { describe, expect, it, vi, beforeEach } from "vitest";
+import { hashActionToken } from "../vigila-subscription";
+
+vi.mock("../db", () => {
+  const fn = vi.fn();
+  return { sql: Object.assign(fn, { query: vi.fn(), unsafe: vi.fn(), transaction: vi.fn() }) };
+});
+
+import { sql } from "../db";
+import {
+  upsertPendingSubscription,
+  confirmSubscriptionByToken,
+  unsubscribeByToken,
+  getSubscriptionForConfirm,
+} from "../vigila-subscription-db";
+
+const q = sql as unknown as ReturnType<typeof vi.fn>;
+const tx = (sql as unknown as { transaction: ReturnType<typeof vi.fn> }).transaction;
+
+describe("vigila-subscription-db", () => {
+  beforeEach(() => {
+    q.mockReset();
+    tx.mockReset();
+  });
+
+  it("upsertPendingSubscription: nueva suscripción usa CTE atómico y devuelve tokens", async () => {
+    q
+      .mockResolvedValueOnce([{ id: "subr-1" }])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ id: "sub-1" }]);
+
+    const res = await upsertPendingSubscription({
+      emailNormalized: "a@b.com",
+      cn: "712729",
+      nregistro: "51347",
+      medName: "Med",
+      presentationName: "Pres",
+      labName: "Lab",
+      now: new Date("2026-01-01T00:00:00Z"),
+      cooldownActive: () => false,
+    });
+
+    expect(res.kind).toBe("pending_created");
+    if (res.kind === "pending_created") {
+      expect(res.subscriptionId).toBe("sub-1");
+      expect(res.confirmToken).toBeTruthy();
+      expect(res.unsubscribeToken).toBeTruthy();
+      expect(res.confirmToken).not.toBe(res.unsubscribeToken);
+    }
+    expect(q).toHaveBeenCalledTimes(3);
+    const sqlText = String((q.mock.calls[2] as unknown[] | undefined)?.[0]);
+    expect(sqlText).toContain("WITH ins_sub AS");
+    expect(sqlText).toContain("ins_confirm");
+    expect(sqlText).toContain("ins_unsub");
+    expect(tx).not.toHaveBeenCalled();
+  });
+
+  it("pending + cooldown activo: no crea token nuevo", async () => {
+    q
+      .mockResolvedValueOnce([{ id: "subr-1" }])
+      .mockResolvedValueOnce([{ id: "sub-1", status: "pending_confirmation", last_confirm_created_at: "2026-01-01T00:00:30Z" }])
+      .mockResolvedValueOnce([]);
+
+    const res = await upsertPendingSubscription({
+      emailNormalized: "a@b.com",
+      cn: "712729",
+      nregistro: "51347",
+      medName: "Med",
+      presentationName: "Pres",
+      labName: "Lab",
+      cooldownActive: () => true,
+    });
+
+    expect(res).toEqual({ kind: "pending_cooldown", subscriptionId: "sub-1" });
+    expect(q).toHaveBeenCalledTimes(3);
+    expect(tx).not.toHaveBeenCalled();
+  });
+
+  it("pending reenviado tras cooldown: invalida confirm y unsubscribe anteriores y crea ambos nuevos", async () => {
+    q
+      .mockResolvedValueOnce([{ id: "subr-1" }])
+      .mockResolvedValueOnce([{ id: "sub-1", status: "pending_confirmation", last_confirm_created_at: "2026-01-01T00:00:00Z" }])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ id: "sub-1" }]);
+
+    const res = await upsertPendingSubscription({
+      emailNormalized: "a@b.com",
+      cn: "712729",
+      nregistro: "51347",
+      medName: "Med",
+      presentationName: "Pres",
+      labName: "Lab",
+      now: new Date("2026-01-01T00:10:00Z"),
+      cooldownActive: () => false,
+    });
+
+    expect(res.kind).toBe("pending_resent");
+    if (res.kind === "pending_resent") {
+      expect(res.confirmToken).toBeTruthy();
+      expect(res.unsubscribeToken).toBeTruthy();
+      expect(res.confirmToken).not.toBe(res.unsubscribeToken);
+      const call = q.mock.calls[3] as unknown[];
+      const allValues = call.slice(1).map((v) => (v instanceof Uint8Array ? Buffer.from(v).toString("hex") : String(v)));
+      expect(allValues).toContain(Buffer.from(hashActionToken(res.unsubscribeToken)).toString("hex"));
+      expect(allValues).toContain(Buffer.from(hashActionToken(res.confirmToken)).toString("hex"));
+    }
+    const sqlText = String((q.mock.calls[3] as unknown[] | undefined)?.[0]);
+    expect(sqlText).toContain("inv_confirm");
+    expect(sqlText).toContain("inv_unsub");
+    expect(sqlText).toContain("ins_confirm");
+    expect(sqlText).toContain("ins_unsub");
+    expect(sqlText).toContain("purpose = 'unsubscribe' AND used_at IS NULL AND invalidated_at IS NULL");
+  });
+
+  it("active: no reenvío ni cambio", async () => {
+    q
+      .mockResolvedValueOnce([{ id: "subr-1" }])
+      .mockResolvedValueOnce([{ id: "sub-1", status: "active", last_confirm_created_at: null }])
+      .mockResolvedValueOnce([]);
+
+    const res = await upsertPendingSubscription({
+      emailNormalized: "a@b.com",
+      cn: "712729",
+      nregistro: "51347",
+      medName: "Med",
+      presentationName: "Pres",
+      labName: "Lab",
+      cooldownActive: () => false,
+    });
+
+    expect(res).toEqual({ kind: "active", subscriptionId: "sub-1" });
+    expect(q).toHaveBeenCalledTimes(3);
+  });
+
+  it("confirmSubscriptionByToken: confirma pending con update condicional atómico", async () => {
+    const future = new Date(Date.now() + 60_000).toISOString();
+    q
+      .mockResolvedValueOnce([{ token_id: "t1", subscription_id: "s1", expires_at: future, used_at: null, invalidated_at: null, sub_status: "pending_confirmation" }])
+      .mockResolvedValueOnce([{ id: "s1" }]);
+
+    const res = await confirmSubscriptionByToken("token", {
+      status: "no_problem_known",
+      checkedAt: new Date("2026-01-01T00:00:00Z"),
+      syncedAt: "2026-01-01T00:00:00Z",
+      stale: false,
+    });
+
+    expect(res).toEqual({ ok: true, status: "active", idempotent: false });
+    const sqlText = String((q.mock.calls[1] as unknown[] | undefined)?.[0]);
+    expect(sqlText).toContain("WITH target_token AS");
+    expect(sqlText).toContain("s.status = 'pending_confirmation'");
+    expect(tx).not.toHaveBeenCalled();
+  });
+
+  it("confirmSubscriptionByToken: token usado en suscripción activa es idempotente", async () => {
+    q.mockResolvedValueOnce([{ token_id: "t1", subscription_id: "s1", expires_at: "2026-01-01T00:00:00Z", used_at: "2026-01-01T00:00:00Z", invalidated_at: null, sub_status: "active" }]);
+    const res = await confirmSubscriptionByToken("token", { status: "no_problem_known", checkedAt: new Date(), syncedAt: null, stale: false });
+    expect(res).toEqual({ ok: true, status: "active", idempotent: true });
+    expect(q).toHaveBeenCalledTimes(1);
+  });
+
+  it("unsubscribeByToken: token inválido/no encontrado => found false", async () => {
+    q.mockResolvedValueOnce([]);
+    const res = await unsubscribeByToken("token");
+    expect(res).toEqual({ ok: true, found: false, transitioned: false });
+    expect(q).toHaveBeenCalledTimes(1);
+  });
+
+  it("unsubscribeByToken: válido => aplica update atómico idempotente", async () => {
+    q
+      .mockResolvedValueOnce([{ subscription_id: "s1", invalidated_at: null }])
+      .mockResolvedValueOnce([{ email_normalized: "a@b.com", med_name: "Med", presentation_name: "Pres", cn: "712729", lab_name: "Lab", unsubscribed_at: "2026-01-01T00:00:00Z" }]);
+    const res = await unsubscribeByToken("token");
+    expect(res).toEqual({ ok: true, found: true, transitioned: true, subscription: { emailNormalized: "a@b.com", medName: "Med", presentationName: "Pres", cn: "712729", labName: "Lab", unsubscribedAt: "2026-01-01T00:00:00Z" } });
+    const sqlText = String((q.mock.calls[1] as unknown[] | undefined)?.[0]);
+    expect(sqlText).toContain("status = 'unsubscribed'");
+    expect(sqlText).toContain("unsubscribed_at = COALESCE(unsubscribed_at, now())");
+    expect(tx).not.toHaveBeenCalled();
+  });
+
+  it("unsubscribeByToken: ya unsubscribed (sin transición) no devuelve transitioned", async () => {
+    q
+      .mockResolvedValueOnce([{ subscription_id: "s1", invalidated_at: null }])
+      .mockResolvedValueOnce([]);
+    const res = await unsubscribeByToken("token");
+    expect(res).toEqual({ ok: true, found: true, transitioned: false });
+  });
+
+  it("getSubscriptionForConfirm devuelve fila o null", async () => {
+    q.mockResolvedValueOnce([]);
+    expect(await getSubscriptionForConfirm("token")).toBeNull();
+  });
+});

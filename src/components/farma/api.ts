@@ -30,6 +30,17 @@ export async function buscarMedicamento(
   return res.json();
 }
 
+export async function getSupplyStatusByCns(cns: string[]): Promise<{ ok: boolean; syncedAt: string | null; stale: boolean; results: Record<string, Array<{ cn: string; nombre: string; fini: number | null; ffin: number | null; finiFmt: string; ffinFmt: string; observ: string }>>; reason?: string }> {
+  const clean = Array.from(new Set((cns || []).map((c) => String(c || '').trim().replace(/\s+/g, '')).filter((c) => /^\d{4,10}$/.test(c)))).slice(0, 30);
+  if (clean.length === 0) return { ok: false, syncedAt: null, stale: false, results: {}, reason: 'missing_cns' };
+  const res = await fetch(`/api/farma/suministro?cns=${encodeURIComponent(clean.join(','))}`, {
+    headers: { accept: 'application/json' },
+    cache: 'no-store',
+  });
+  if (!res.ok) throw new Error(`supply_status_http_${res.status}`);
+  return res.json();
+}
+
 export async function getMedicamentoDetail(nregistro: string): Promise<Medicamento> {
   const res = await fetch(`/api/farma/medicamento?nregistro=${encodeURIComponent(nregistro)}`);
   if (!res.ok) {
