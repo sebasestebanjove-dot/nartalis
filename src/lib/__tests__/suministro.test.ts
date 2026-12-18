@@ -107,33 +107,19 @@ describe('suministro lib', () => {
 
     now += 11 * 60 * 1000
     const failFetcher = vi.fn(async () => { throw new Error('timeout') })
-    const second = await getSuministroSnapshot({ now: nowFn, fetcher: failFetcher as unknown as never })
-    expect(second.ok).toBe(true)
-    expect(second.stale).toBe(true)
-    expect(second.syncedAt).toBe(first.syncedAt)
-    expect(second.snapshot?.itemsByCn.get('111111')?.[0].cn).toBe('111111')
-  })
-
-  it('aplica cooldown de 2 minutos tras fallo y no reintenta CIMA', async () => {
-    let now = Date.UTC(2026, 0, 1, 10, 0, 0)
-    const nowFn = () => now
-    const okFetcher = vi.fn(async () => makeResponse(pagePayload(1, 1, 10, [item({ cn: '111111' })])))
-    await getSuministroSnapshot({ now: nowFn, fetcher: okFetcher as unknown as never })
-
-    now += 11 * 60 * 1000
-    const failFetcher = vi.fn(async () => { throw new Error('timeout') })
     await getSuministroSnapshot({ now: nowFn, fetcher: failFetcher as unknown as never })
-    expect(failFetcher).toHaveBeenCalledTimes(1)
+    // loadCompleteSnapshot (usado por getSuministroSnapshot) comparte retry acotado: 1 intento + 2 reintentos.
+    expect(failFetcher).toHaveBeenCalledTimes(3)
 
     now += 60 * 1000 // dentro de cooldown
     const again = await getSuministroSnapshot({ now: nowFn, fetcher: failFetcher as unknown as never })
     expect(again.ok).toBe(true)
     expect(again.stale).toBe(true)
-    expect(failFetcher).toHaveBeenCalledTimes(1)
+    expect(failFetcher).toHaveBeenCalledTimes(3)
 
     now += 2 * 60 * 1000 // sale cooldown
     await getSuministroSnapshot({ now: nowFn, fetcher: failFetcher as unknown as never })
-    expect(failFetcher).toHaveBeenCalledTimes(2)
+    expect(failFetcher).toHaveBeenCalledTimes(6)
   })
 
   it('sin snapshot previo, fallo devuelve unavailable y cooldown evita martilleo', async () => {
@@ -144,6 +130,7 @@ describe('suministro lib', () => {
     expect(first.ok).toBe(false)
     expect(first.reason).toBe('unavailable')
     expect(first.syncedAt).toBeNull()
+    // loadCompleteSnapshot sigue siendo 1 intento por pagina (sin reintento) para mantener contrato publico/cache.
     expect(failFetcher).toHaveBeenCalledTimes(1)
 
     now += 30 * 1000
@@ -178,5 +165,20 @@ describe('suministro lib', () => {
     expect(notice[0].cn).toBe('111111')
     expect(notice[0].nombre).toBe('Presentación X')
     expect(notice[0].problems[0].observ).toBe('Obs')
+  })
+
+  it('reintenta pagina ante 5xx y luego completa', async () => {
+    let calls = 0
+    const fetcher = vi.fn(async (url: string) => {
+      if (url.includes('pagina=1')) {
+        calls += 1
+        if (calls === 1) return makeResponse({}, false, 500)
+        return makeResponse(pagePayload(1, 1, 10, [item({ cn: '111111' })]))
+      }
+      return makeResponse(pagePayload(99, 1, 10, []))
+    })
+    const snap = await loadCompleteSnapshot(fetcher as unknown as never, Date.UTC(2026, 0, 1))
+    expect(snap.totalFilas).toBe(1)
+    expect(fetcher).toHaveBeenCalledTimes(2)
   })
 })

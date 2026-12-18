@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getProblemsForCns } from "../../../../lib/suministro";
 import {
   VIGILA_RATE_LIMITS,
+  buildVigilaBaselineFromProblems,
   checkRateLimit,
   getTrustedClientIp,
   hashForRateLimit,
@@ -48,11 +49,14 @@ export async function POST(request: NextRequest) {
       return json({ ok: false, error: "baseline_unavailable", message: "No hemos podido confirmar el estado actual. Inténtalo de nuevo en unos minutos." }, 503);
     }
     const problems = supply.results[sub.cn] || [];
+    const baseline = buildVigilaBaselineFromProblems(problems);
     const result = await confirmSubscriptionByToken(token, {
-      status: problems.length > 0 ? "problem_active" : "no_problem_known",
+      status: baseline.status,
       checkedAt: new Date(),
       syncedAt: snapshot.syncedAt,
       stale: false,
+      signature: baseline.signature,
+      problemPayload: baseline.payload,
     }).catch(() => null);
     if (!result) return json({ ok: false, error: "internal_error", message: "No se ha podido confirmar el aviso ahora mismo." }, 500);
     if (!result.ok) return json({ ok: false, error: "invalid_or_expired", message: "Este enlace no es válido o ha caducado. Solicita un nuevo aviso." }, 400);

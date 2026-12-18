@@ -1,5 +1,6 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { normalizeCnValue, normalizeNregistroValue } from "./vigila-cn";
+import { buildProblemState } from "./vigila-scan";
 
 export const VIGILA_CONSENT_VERSION = "vigila-v1";
 export const VIGILA_CONSENT_TEXT =
@@ -172,6 +173,17 @@ export function getVigilaPublicBaseUrl(env: NodeJS.ProcessEnv = process.env): st
   // Allow only root base URL without path segments.
   if (url.pathname !== "/" && url.pathname !== "") return null;
   return url.origin;
+}
+
+export function buildVigilaBaselineFromProblems(problems: Array<{ tipoProblemaSuministro?: number; fini: number | null; ffin: number | null; observ: string }>) {
+  return buildProblemState(problems);
+}
+
+export function timingSafeEqualString(a: string, b: string): boolean {
+  const ab = Buffer.from(a, "utf8");
+  const bb = Buffer.from(b, "utf8");
+  if (ab.length !== bb.length) return false;
+  return timingSafeEqual(ab, bb);
 }
 
 export function buildVigilaActionUrl(baseUrl: string, path: "/vigila/confirmar" | "/vigila/baja", token: string): string {

@@ -7,6 +7,7 @@ import {
   hashActionToken,
   isConfirmTokenExpired,
 } from "./vigila-subscription";
+import type { VigilaProblemPayload, VigilaProblemStatus } from "./vigila-scan";
 
 export type DbSubscriptionStatus = "pending_confirmation" | "active" | "unsubscribed";
 export type DbTokenPurpose = "confirm" | "unsubscribe";
@@ -317,10 +318,12 @@ export type ConfirmResult =
   | { ok: false; reason: "invalid_or_expired" | "not_pending_or_active" };
 
 export async function confirmSubscriptionByToken(token: string, baseline: {
-  status: "problem_active" | "no_problem_known";
+  status: VigilaProblemStatus;
   checkedAt: Date;
   syncedAt: string | null;
   stale: boolean;
+  signature?: string | null;
+  problemPayload?: VigilaProblemPayload | null;
 }): Promise<ConfirmResult> {
   const tokenHash = hashActionToken(token);
 
@@ -367,6 +370,8 @@ export async function confirmSubscriptionByToken(token: string, baseline: {
   }
 
   // Atomic confirm: only if token still valid and subscription still pending.
+  const signature = baseline.signature ?? null;
+  const payloadJson = baseline.problemPayload ? JSON.stringify(baseline.problemPayload) : null;
   const confirmed = asRows<{ id: string }>(await sql`
     WITH target_token AS (
       SELECT t.id AS token_id, t.subscription_id
@@ -387,6 +392,12 @@ export async function confirmSubscriptionByToken(token: string, baseline: {
           baseline_synced_at = ${baseline.syncedAt},
           baseline_stale = ${baseline.stale},
           baseline_source = 'cima_psuministro',
+          baseline_signature = ${signature},
+          baseline_problem_payload = ${payloadJson}::jsonb,
+          last_known_status = ${baseline.status},
+          last_known_signature = ${signature},
+          last_known_problem_payload = ${payloadJson}::jsonb,
+          last_known_checked_at = ${baseline.checkedAt},
           updated_at = now()
       WHERE id IN (SELECT subscription_id FROM target_token)
       RETURNING id

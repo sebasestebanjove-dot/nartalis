@@ -31,7 +31,7 @@ const token = Buffer.alloc(32, 7).toString("base64url");
 describe("POST /api/vigila/confirm", () => {
   beforeEach(() => { vi.clearAllMocks(); _resetRateLimitForTests(); });
 
-  it("rechaza token inválido", async () => {
+  it("rechaza token invalido", async () => {
     const r = await POST(req({ token: "bad" }));
     expect(r.status).toBe(400);
   });
@@ -50,13 +50,18 @@ describe("POST /api/vigila/confirm", () => {
     expect(mockedConfirm).not.toHaveBeenCalled();
   });
 
-  it("confirma cuando baseline fresco", async () => {
+  it("confirma cuando baseline fresco y guarda firma/payload", async () => {
     mockedGetSub.mockResolvedValue({ id: "s1", status: "pending_confirmation", cn: "712729" } as unknown as Awaited<ReturnType<typeof getSubscriptionForConfirm>>);
-    mockedSupply.mockResolvedValue({ status: { ok: true, stale: false, syncedAt: "2026-01-01T00:00:00Z", snapshot: { syncedAtMs: Date.now() - 1000 } }, results: { "712729": [] } } as unknown as Awaited<ReturnType<typeof getProblemsForCns>>);
+    mockedSupply.mockResolvedValue({ status: { ok: true, stale: false, syncedAt: "2026-01-01T00:00:00Z", snapshot: { syncedAtMs: Date.now() - 1000 } }, results: { "712729": [{ cn: "712729", nombre: "X", tipoProblemaSuministro: 1, fini: null, ffin: null, finiFmt: "x", ffinFmt: "y", observ: "Obs" }] } } as unknown as Awaited<ReturnType<typeof getProblemsForCns>>);
     mockedConfirm.mockResolvedValue({ ok: true, status: "active", idempotent: false } as unknown as Awaited<ReturnType<typeof confirmSubscriptionByToken>>);
     const r = await POST(req({ token }));
     expect(r.status).toBe(200);
     const body = await r.json();
     expect(body.ok).toBe(true);
+    expect(mockedConfirm).toHaveBeenCalledTimes(1);
+    const args = mockedConfirm.mock.calls[0][1] as { status: string; signature?: string | null; problemPayload?: { kind: string } };
+    expect(args.status).toBe("problem_active");
+    expect(typeof args.signature).toBe("string");
+    expect(args.problemPayload?.kind).toBe("problem_active");
   });
 });

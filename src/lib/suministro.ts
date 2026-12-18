@@ -52,6 +52,8 @@ const TTL_MS = 10 * 60 * 1000
 const FAILED_COOLDOWN_MS = 2 * 60 * 1000
 const PAGE_TIMEOUT_MS = 10_000
 const MAX_PAGES = 20
+const MAX_PAGE_RETRIES = 2
+const RETRY_BACKOFF_MS = 250
 const CN_RE = /^\d{4,10}$/
 const NO_DATE = 'sin fecha prevista'
 const NO_START_DATE = 'Fecha inicio no disponible'
@@ -189,15 +191,58 @@ export async function fetchCimaPsuministroPage(page: number, fetcher: typeof fet
   return (await res.json()) as CimaPsuministroResponse
 }
 
-export async function loadCompleteSnapshot(fetcher: typeof fetch = fetch, nowMs = Date.now()): Promise<SupplySnapshot> {
+function isRetryablePageError(err: unknown): boolean {
+  if (!(err instanceof Error)) return false
+  const msg = err.message
+  if (msg.startsWith('psuministro_http_')) {
+    const status = Number(msg.slice('psuministro_http_'.length))
+    return status >= 500 && status <= 599
+  }
+  // Network/timeout/abort errors from fetch.
+  return err.name === 'AbortError' || err.name === 'TimeoutError' || msg.includes('fetch failed') || msg.includes('network') || msg.includes('timeout')
+}
+
+async function sleepMs(ms: number): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+export async function fetchCimaPsuministroPageWithRetry(page: number, fetcher: typeof fetch = fetch): Promise<CimaPsuministroResponse> {
+  let lastErr: unknown
+  for (let attempt = 0; attempt <= MAX_PAGE_RETRIES; attempt += 1) {
+    try {
+      return await fetchCimaPsuministroPage(page, fetcher)
+    } catch (err) {
+      lastErr = err
+      if (attempt >= MAX_PAGE_RETRIES || !isRetryablePageError(err)) throw err
+      await sleepMs(RETRY_BACKOFF_MS * (attempt + 1))
+    }
+  }
+  throw lastErr instanceof Error ? lastErr : new Error('psuministro_fetch_failed')
+}
+
+export type FreshSupplyDataset = {
+  snapshot: SupplySnapshot
+  totalFilas: number
+  activeRows: number
+  pagesFetched: number
+}
+
+async function loadCompleteSnapshotInternal(
+  fetcher: typeof fetch,
+  nowMs: number,
+  pageFetcher: (page: number, fetcher: typeof fetch) => Promise<CimaPsuministroResponse>,
+): Promise<FreshSupplyDataset> {
   const collected: SupplyProblem[] = []
   const seen = new Set<string>()
   let expectedTotal: number | null = null
   let pageSize: number | null = null
   let page = 1
+  let pagesFetched = 0
+  let activeRows = 0
 
   while (page <= MAX_PAGES) {
-    const data = await fetchCimaPsuministroPage(page, fetcher)
+    const data = await pageFetcher(page, fetcher)
+    pagesFetched += 1
     const totalFilas = asPositiveInt(data.totalFilas)
     const pagina = asPositiveInt(data.pagina)
     const tamanioPagina = asPositiveInt(data.tamanioPagina)
@@ -212,6 +257,7 @@ export async function loadCompleteSnapshot(fetcher: typeof fetch = fetch, nowMs 
       const parsed = parseProblem(raw)
       if (!parsed.ok) throw new Error('psuministro_unexpected_item')
       if (parsed.value.activo !== true) continue
+      activeRows += 1
       const item = buildProblem(parsed.value)
       const key = dedupeKey(item)
       if (seen.has(key)) continue
@@ -236,9 +282,20 @@ export async function loadCompleteSnapshot(fetcher: typeof fetch = fetch, nowMs 
   const maxPages = Math.ceil(expectedTotal / pageSize)
   if (page > MAX_PAGES) throw new Error('psuministro_max_pages')
   if (page < maxPages) throw new Error('psuministro_incomplete')
-  // totalFilas is the reported total; active filtered count can be lower.
-  void maxPages
-  return buildSnapshot(collected, expectedTotal, nowMs)
+  return {
+    snapshot: buildSnapshot(collected, expectedTotal, nowMs),
+    totalFilas: expectedTotal,
+    activeRows,
+    pagesFetched,
+  }
+}
+
+export async function loadFreshSupplyDataset(fetcher: typeof fetch = fetch, nowMs = Date.now()): Promise<FreshSupplyDataset> {
+  return loadCompleteSnapshotInternal(fetcher, nowMs, fetchCimaPsuministroPageWithRetry)
+}
+
+export async function loadCompleteSnapshot(fetcher: typeof fetch = fetch, nowMs = Date.now()): Promise<SupplySnapshot> {
+  return (await loadCompleteSnapshotInternal(fetcher, nowMs, fetchCimaPsuministroPageWithRetry)).snapshot
 }
 
 export async function getSuministroSnapshot(options?: { forceRefresh?: boolean; now?: () => number; fetcher?: typeof fetch }): Promise<SuministroStatus> {

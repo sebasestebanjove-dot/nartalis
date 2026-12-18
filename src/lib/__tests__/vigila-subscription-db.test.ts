@@ -1,4 +1,4 @@
-﻿import { describe, expect, it, vi, beforeEach } from "vitest";
+import { describe, expect, it, vi, beforeEach } from "vitest";
 import { hashActionToken } from "../vigila-subscription";
 
 vi.mock("../db", () => {
@@ -132,23 +132,26 @@ describe("vigila-subscription-db", () => {
     expect(q).toHaveBeenCalledTimes(3);
   });
 
-  it("confirmSubscriptionByToken: confirma pending con update condicional atómico", async () => {
+  it("confirmSubscriptionByToken: confirma pending con update condicional atomico y guarda baseline signature/payload", async () => {
     const future = new Date(Date.now() + 60_000).toISOString();
     q
       .mockResolvedValueOnce([{ token_id: "t1", subscription_id: "s1", expires_at: future, used_at: null, invalidated_at: null, sub_status: "pending_confirmation" }])
       .mockResolvedValueOnce([{ id: "s1" }]);
 
     const res = await confirmSubscriptionByToken("token", {
-      status: "no_problem_known",
+      status: "problem_active",
       checkedAt: new Date("2026-01-01T00:00:00Z"),
       syncedAt: "2026-01-01T00:00:00Z",
       stale: false,
+      signature: "sig123",
+      problemPayload: { kind: "problem_active", count: 1, items: [{ t: 1, ini: 1, fin: 2, obs: "x" }] },
     });
 
     expect(res).toEqual({ ok: true, status: "active", idempotent: false });
     const sqlText = String((q.mock.calls[1] as unknown[] | undefined)?.[0]);
     expect(sqlText).toContain("WITH target_token AS");
-    expect(sqlText).toContain("s.status = 'pending_confirmation'");
+    expect(sqlText).toContain("baseline_signature");
+    expect(sqlText).toContain("last_known_signature");
     expect(tx).not.toHaveBeenCalled();
   });
 
@@ -191,3 +194,4 @@ describe("vigila-subscription-db", () => {
     expect(await getSubscriptionForConfirm("token")).toBeNull();
   });
 });
+
