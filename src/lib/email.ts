@@ -2,7 +2,7 @@ import { Resend } from 'resend'
 
 const resend = new Resend(process.env.RESEND_API_KEY!)
 
-const ALERTS_FROM = `Nartalis <${process.env.EMAIL_FROM_ALERTS || 'notificaciones@nartalis.com'}>`
+const ALERTS_FROM = `Nartalis <${process.env.EMAIL_FROM_ALERTS || 'avisos@nartalis.com'}>`
 const MARKETING_FROM = `Equipo Nartalis <${process.env.EMAIL_FROM || 'info@nartalis.com'}>`
 
 export async function sendAlert(params: {

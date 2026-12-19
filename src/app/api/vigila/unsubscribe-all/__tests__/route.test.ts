@@ -35,7 +35,7 @@ describe("POST /api/vigila/unsubscribe-all", () => {
     process.env.NODE_ENV = "development";
     process.env.VIGILA_PUBLIC_BASE_URL = "https://nartalis.com";
     process.env.RESEND_API_KEY = "re_test";
-    process.env.EMAIL_FROM_VIGILA = "Nartalis <no-reply@nartalis.com>";
+    process.env.EMAIL_FROM_VIGILA = "Nartalis <avisos@nartalis.com>";
     delete process.env.VERCEL_ENV;
     delete process.env.VIGILA_EMAIL_SEND_ENABLED;
   });
