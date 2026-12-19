@@ -78,6 +78,51 @@ export const VIGILA_SLOTS_MADRID = ["08:30", "18:30"] as const;
 export type VigilaSlotLocalTime = (typeof VIGILA_SLOTS_MADRID)[number];
 export const VIGILA_SLOT_WINDOW_MINUTES = 45;
 
+export const VIGILA_DRAIN_LIMIT_DEFAULT = 10;
+export const VIGILA_DRAIN_LIMIT_HARD_CAP = 25;
+export const VIGILA_DRAIN_LEASE_MINUTES = 5;
+export const VIGILA_ALERT_BACKOFF_MS = [5 * 60_000, 30 * 60_000, 2 * 60 * 60_000] as const;
+export const VIGILA_ALERT_MAX_ATTEMPTS_DEFAULT = 3;
+
+export type AlertSendErrorClass = "temporary" | "permanent";
+
+export function normalizeDrainLimit(value: unknown): { ok: true; limit: number } | { ok: false } {
+  if (value === undefined || value === null || value === "") return { ok: true, limit: VIGILA_DRAIN_LIMIT_DEFAULT };
+  if (typeof value !== "number" || !Number.isInteger(value)) return { ok: false };
+  if (value < 1 || value > VIGILA_DRAIN_LIMIT_HARD_CAP) return { ok: false };
+  return { ok: true, limit: value };
+}
+
+export function classifyAlertSendFailure(input: {
+  reason: string;
+  statusCode?: number | null;
+  errorName?: string | null;
+  errorMessage?: string | null;
+}): AlertSendErrorClass {
+  if (input.reason === "config_missing") return "permanent";
+  const code = input.statusCode;
+  if (code === 429) return "temporary";
+  if (typeof code === "number" && code >= 500) return "temporary";
+  if (typeof code === "number" && [400, 401, 403, 404, 422].includes(code)) return "permanent";
+  const name = (input.errorName || "").toLowerCase();
+  const msg = (input.errorMessage || "").toLowerCase();
+  if (name.includes("validation") || msg.includes("invalid") || msg.includes("required") || msg.includes("missing")) return "permanent";
+  return "temporary";
+}
+
+export function computeNextAlertAttempt(input: {
+  attemptCount: number;
+  maxAttempts: number;
+  errorClass: AlertSendErrorClass;
+  nowMs: number;
+}): { terminal: boolean; nextAttemptAtIso: string | null; reason: string } {
+  if (input.errorClass === "permanent" || input.attemptCount >= input.maxAttempts) {
+    return { terminal: true, nextAttemptAtIso: null, reason: input.errorClass === "permanent" ? "permanent_failure" : "max_attempts_exceeded" };
+  }
+  const idx = Math.min(Math.max(input.attemptCount - 1, 0), VIGILA_ALERT_BACKOFF_MS.length - 1);
+  return { terminal: false, nextAttemptAtIso: new Date(input.nowMs + VIGILA_ALERT_BACKOFF_MS[idx]).toISOString(), reason: "temporary_failure" };
+}
+
 export function getMadridDateTimeParts(date: Date): { year: string; month: string; day: string; hour: string; minute: string } {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Europe/Madrid",
@@ -243,4 +288,37 @@ export function isSuspiciousTotalDrop(input: { totalFilas: number; previousCompa
     return input.totalFilas < input.previousComparableTotal * 0.5;
   }
   return false;
+}
+
+export type AlertEmailPayloadLike = {
+  eventType?: string;
+  current?: { status?: VigilaProblemStatus; payload?: VigilaProblemPayload | null } | null;
+  oldSignature?: string | null;
+  newSignature?: string | null;
+};
+
+export function getAlertEmailStatusLabels(eventType: string): { previous: string; current: string } {
+  switch (eventType) {
+    case "problem_appeared": return { previous: "Sin problema activo conocido", current: "Problema activo de suministro" };
+    case "problem_changed": return { previous: "Problema activo (detalle anterior)", current: "Problema activo (detalle actualizado)" };
+    case "problem_resolved": return { previous: "Problema activo de suministro", current: "Sin problema activo conocido" };
+    case "baseline_catchup": return { previous: "Sin problema activo conocido", current: "Problema activo de suministro" };
+    default: return { previous: "Estado anterior no disponible", current: "Estado actual no disponible" };
+  }
+}
+
+function fmtEpochMs(value: unknown): string | null {
+  if (typeof value !== "number" || !Number.isFinite(value)) return null;
+  try {
+    return new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid", dateStyle: "medium" }).format(new Date(value));
+  } catch { return null; }
+}
+
+export function extractAlertEmailDetails(payload: unknown): { expectedStart: string | null; expectedEnd: string | null; observation: string | null } {
+  const p = payload as AlertEmailPayloadLike | null;
+  const items = (p?.current?.payload && p.current.payload.kind === "problem_active") ? p.current.payload.items : [];
+  if (!items.length) return { expectedStart: null, expectedEnd: null, observation: null };
+  const first = items[0];
+  const obs = typeof first.obs === "string" && first.obs.trim() ? first.obs.trim() : null;
+  return { expectedStart: fmtEpochMs(first.ini), expectedEnd: fmtEpochMs(first.fin), observation: obs };
 }

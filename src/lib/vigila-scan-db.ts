@@ -57,6 +57,28 @@ export type ActiveSubscriptionRow = {
   last_notified_signature: string | null;
 };
 
+export type ClaimedAlertNotificationRow = {
+  id: string;
+  subscription_id: string;
+  run_id: string;
+  cn: string;
+  dedupe_key: string;
+  event_type: "problem_appeared" | "problem_changed" | "problem_resolved" | "baseline_catchup";
+  old_signature: string | null;
+  new_signature: string | null;
+  payload: unknown;
+  status: "sending";
+  attempt_count: number;
+  max_attempts: number;
+  idempotency_key: string;
+  subscription_status: string;
+  email_normalized: string;
+  med_name: string;
+  presentation_name: string;
+  lab_name: string | null;
+  nregistro: string;
+};
+
 export async function getLatestCompletedRealRun(): Promise<{ id: string; cima_total_filas: number | null } | null> {
   const rows = asRows<{ id: string; cima_total_filas: number | null }>(await sql`
     SELECT id, cima_total_filas
@@ -139,6 +161,138 @@ export async function expireStaleRunningRuns(): Promise<number> {
     RETURNING id
   `);
   return rows.length;
+}
+
+export async function recoverExpiredSendingAlertNotifications(nowMs = Date.now()): Promise<number> {
+  const nowIso = new Date(nowMs).toISOString();
+  const rows = asRows<{ id: string }>(await sql`
+    UPDATE vigila_alert_notifications
+    SET status = CASE WHEN attempt_count >= max_attempts THEN 'failed' ELSE 'failed' END,
+        reason = CASE WHEN attempt_count >= max_attempts THEN 'max_attempts_exceeded' ELSE 'lease_expired' END,
+        next_attempt_at = CASE
+          WHEN attempt_count >= max_attempts THEN NULL
+          WHEN attempt_count <= 1 THEN (${nowIso}::timestamptz + interval '5 minutes')
+          WHEN attempt_count = 2 THEN (${nowIso}::timestamptz + interval '30 minutes')
+          ELSE (${nowIso}::timestamptz + interval '2 hours')
+        END,
+        lease_expires_at = NULL,
+        updated_at = now()
+    WHERE status = 'sending' AND lease_expires_at IS NOT NULL AND lease_expires_at < now()
+    RETURNING id
+  `);
+  return rows.length;
+}
+
+export async function countEligiblePendingAlertNotifications(allowlistEmails: string[], nowMs = Date.now()): Promise<number> {
+  if (allowlistEmails.length === 0) return 0;
+  const nowIso = new Date(nowMs).toISOString();
+  const rows = asRows<{ n: number }>(await sql`
+    SELECT COUNT(*)::int AS n
+    FROM vigila_alert_notifications n
+    JOIN vigila_subscriptions s ON s.id = n.subscription_id
+    JOIN vigila_subscribers sub ON sub.id = s.subscriber_id
+    WHERE n.status IN ('pending','failed')
+      AND n.attempt_count < n.max_attempts
+      AND (n.next_attempt_at IS NULL OR n.next_attempt_at <= ${nowIso}::timestamptz)
+      AND s.status = 'active'
+      AND lower(sub.email_normalized) = ANY(${allowlistEmails}::text[])
+  `);
+  return rows[0]?.n ?? 0;
+}
+
+export async function claimPendingAlertNotifications(input: { limit: number; allowlistEmails: string[]; leaseMinutes: number; nowMs?: number }): Promise<ClaimedAlertNotificationRow[]> {
+  if (input.allowlistEmails.length === 0 || input.limit <= 0) return [];
+  const nowIso = new Date(input.nowMs ?? Date.now()).toISOString();
+  const rows = asRows<ClaimedAlertNotificationRow>(await sql`
+    WITH candidates AS (
+      SELECT n.id
+      FROM vigila_alert_notifications n
+      JOIN vigila_subscriptions s ON s.id = n.subscription_id
+      JOIN vigila_subscribers sub ON sub.id = s.subscriber_id
+      WHERE n.status IN ('pending','failed')
+        AND n.attempt_count < n.max_attempts
+        AND (n.next_attempt_at IS NULL OR n.next_attempt_at <= ${nowIso}::timestamptz)
+        AND s.status = 'active'
+        AND lower(sub.email_normalized) = ANY(${input.allowlistEmails}::text[])
+      ORDER BY n.created_at ASC, n.id ASC
+      FOR UPDATE SKIP LOCKED
+      LIMIT ${input.limit}
+    ), upd AS (
+      UPDATE vigila_alert_notifications n
+      SET status = 'sending',
+          claimed_at = now(),
+          lease_expires_at = now() + (${input.leaseMinutes} * interval '1 minute'),
+          last_attempt_at = now(),
+          attempt_count = n.attempt_count + 1,
+          updated_at = now()
+      WHERE n.id IN (SELECT id FROM candidates)
+      RETURNING n.id, n.subscription_id, n.run_id, n.cn, n.dedupe_key, n.event_type, n.old_signature, n.new_signature, n.payload,
+                n.status, n.attempt_count, n.max_attempts, n.idempotency_key
+    )
+    SELECT u.id, u.subscription_id::text as subscription_id, u.run_id::text as run_id, u.cn, u.dedupe_key, u.event_type, u.old_signature, u.new_signature, u.payload,
+           u.status, u.attempt_count, u.max_attempts, u.idempotency_key,
+           s.status as subscription_status,
+           lower(sub.email_normalized) as email_normalized,
+           s.med_name, s.presentation_name, s.lab_name, s.nregistro
+    FROM upd u
+    JOIN vigila_subscriptions s ON s.id = u.subscription_id
+    JOIN vigila_subscribers sub ON sub.id = s.subscriber_id
+    ORDER BY u.id
+  `);
+  return rows;
+}
+
+export async function getAlertNotificationStateForSend(notificationId: string): Promise<{ subscription_status: string; email_normalized: string; attempt_count: number; max_attempts: number; run_id: string; subscription_id: string; event_type: string; new_signature: string | null } | null> {
+  const rows = asRows<{ subscription_status: string; email_normalized: string; attempt_count: number; max_attempts: number; run_id: string; subscription_id: string; event_type: string; new_signature: string | null }>(await sql`
+    SELECT s.status as subscription_status, lower(sub.email_normalized) as email_normalized, n.attempt_count, n.max_attempts, n.run_id::text as run_id, n.subscription_id::text as subscription_id, n.event_type, n.new_signature
+    FROM vigila_alert_notifications n
+    JOIN vigila_subscriptions s ON s.id = n.subscription_id
+    JOIN vigila_subscribers sub ON sub.id = s.subscriber_id
+    WHERE n.id = ${notificationId}
+    LIMIT 1
+  `);
+  return rows[0] ?? null;
+}
+
+export async function setAlertNotificationUnsubscribeToken(notificationId: string, tokenId: string): Promise<void> {
+  await sql`UPDATE vigila_alert_notifications SET unsubscribe_token_id = ${tokenId}::uuid, updated_at = now() WHERE id = ${notificationId}::uuid`;
+}
+
+export async function markAlertNotificationSent(input: { notificationId: string; subscriptionId: string; runId: string; eventType: string; newSignature: string | null }): Promise<void> {
+  await sql`
+    UPDATE vigila_alert_notifications
+    SET status = 'sent', reason = NULL, sent_at = now(), lease_expires_at = NULL, next_attempt_at = NULL, updated_at = now()
+    WHERE id = ${input.notificationId}::uuid AND status = 'sending'
+  `;
+  await sql`
+    UPDATE vigila_subscriptions
+    SET last_notified_state = ${input.eventType},
+        last_notified_signature = ${input.newSignature},
+        last_notified_at = now(),
+        last_notified_run_id = ${input.runId}::uuid,
+        updated_at = now()
+    WHERE id = ${input.subscriptionId}::uuid
+  `;
+}
+
+export async function markAlertNotificationFailed(input: { notificationId: string; reason: string; terminal: boolean; nextAttemptAtIso: string | null }): Promise<void> {
+  await sql`
+    UPDATE vigila_alert_notifications
+    SET status = 'failed',
+        reason = ${input.reason},
+        lease_expires_at = NULL,
+        next_attempt_at = ${input.nextAttemptAtIso}::timestamptz,
+        updated_at = now()
+    WHERE id = ${input.notificationId}::uuid AND status = 'sending'
+  `;
+}
+
+export async function suppressAlertNotification(input: { notificationId: string; reason: string }): Promise<void> {
+  await sql`
+    UPDATE vigila_alert_notifications
+    SET status = 'suppressed', reason = ${input.reason}, lease_expires_at = NULL, next_attempt_at = NULL, updated_at = now()
+    WHERE id = ${input.notificationId}::uuid AND status = 'sending'
+  `;
 }
 
 export async function getActiveSubscriptionsByCns(cns: string[]): Promise<ActiveSubscriptionRow[]> {

@@ -470,6 +470,21 @@ export type UnsubscribeResult = {
   };
 };
 
+export type CreatedUnsubscribeToken = { tokenId: string; token: string };
+
+export async function createUnsubscribeTokenForSubscription(subscriptionId: string): Promise<CreatedUnsubscribeToken> {
+  const token = generateActionToken();
+  const tokenHash = hashActionToken(token);
+  const rows = asRows<{ id: string }>(await sql`
+    INSERT INTO vigila_action_tokens (subscription_id, purpose, token_hash, expires_at)
+    VALUES (${subscriptionId}, 'unsubscribe', ${tokenHash}, NULL)
+    RETURNING id
+  `);
+  const tokenId = rows[0]?.id;
+  if (!tokenId) throw new Error("unsubscribe_token_insert_failed");
+  return { tokenId, token };
+}
+
 export async function unsubscribeByToken(token: string): Promise<UnsubscribeResult> {
   const tokenHash = hashActionToken(token);
 

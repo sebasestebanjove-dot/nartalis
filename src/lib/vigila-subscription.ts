@@ -207,6 +207,62 @@ export function canSendVigilaEmailInProduction(env: NodeJS.ProcessEnv = process.
   return hasVigilaEmailConfig(env) && isVigilaEmailSendEnabled(env);
 }
 
+export function isVigilaAlertSendEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  return (env.VIGILA_ALERT_SEND_ENABLED || "").trim() === "1";
+}
+
+export function isVigilaAlertTestMode(env: NodeJS.ProcessEnv = process.env): boolean {
+  return (env.VIGILA_ALERT_TEST_MODE || "").trim() === "1";
+}
+
+export function parseVigilaAlertTestAllowlist(env: NodeJS.ProcessEnv = process.env): string[] {
+  const raw = (env.VIGILA_ALERT_TEST_TO || "").trim();
+  if (!raw) return [];
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const part of raw.split(/[\s,;]+/)) {
+    const email = normalizeEmail(part);
+    if (!email || seen.has(email)) continue;
+    seen.add(email);
+    out.push(email);
+  }
+  return out;
+}
+
+export function isVigilaLocalDevRuntime(env: NodeJS.ProcessEnv = process.env): boolean {
+  const vercelEnv = (env.VERCEL_ENV || "").trim();
+  if (vercelEnv) return false;
+  if ((env.CI || "").trim() === "1" || (env.CI || "").trim().toLowerCase() === "true") return false;
+  return env.NODE_ENV !== "production";
+}
+
+export function canRunVigilaAlertDrainInEnvironment(env: NodeJS.ProcessEnv = process.env): boolean {
+  if (isVigilaRealProduction(env)) return false;
+  if (isVigilaPreviewOrDevelopment(env)) return false;
+  return isVigilaLocalDevRuntime(env);
+}
+
+export function getVigilaAlertBaseUrl(env: NodeJS.ProcessEnv = process.env): string | null {
+  const raw = (env.VIGILA_PUBLIC_BASE_URL || "").trim();
+  if (!raw) return null;
+  let url: URL;
+  try { url = new URL(raw); } catch { return null; }
+  const isLocal = url.protocol === "http:" && url.hostname === "localhost" && url.port === "3011";
+  if (!isLocal) return null;
+  if (url.username || url.password || url.search || url.hash) return null;
+  if (url.pathname !== "/" && url.pathname !== "") return null;
+  if (!isVigilaAlertTestMode(env)) return null;
+  if (!canRunVigilaAlertDrainInEnvironment(env)) return null;
+  return url.origin;
+}
+
+export function hasVigilaAlertSendConfig(env: NodeJS.ProcessEnv = process.env): boolean {
+  const key = (env.RESEND_API_KEY || "").trim();
+  const from = (env.EMAIL_FROM_VIGILA || "").trim();
+  const base = getVigilaAlertBaseUrl(env);
+  return Boolean(key && from && base);
+}
+
 export function isVigilaPreviewOrDevelopment(env: NodeJS.ProcessEnv = process.env): boolean {
   return env.VERCEL_ENV === "preview" || env.VERCEL_ENV === "development";
 }

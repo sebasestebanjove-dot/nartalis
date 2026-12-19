@@ -80,3 +80,26 @@ describe("vigila-subscription", () => {
     expect(c.allowed).toBe(false);
   });
 });
+describe("vigila-alert 4B gates", () => {
+  it("parsea allowlist normalizada y dedupe", async () => {
+    const { parseVigilaAlertTestAllowlist } = await import("../vigila-subscription");
+    expect(parseVigilaAlertTestAllowlist({ VIGILA_ALERT_TEST_TO: " A@B.com, a@b.com; C@D.com " } as unknown as NodeJS.ProcessEnv)).toEqual(["a@b.com", "c@d.com"]);
+    expect(parseVigilaAlertTestAllowlist({} as NodeJS.ProcessEnv)).toEqual([]);
+  });
+
+  it("bloquea entorno no local y permite local dev", async () => {
+    const { canRunVigilaAlertDrainInEnvironment } = await import("../vigila-subscription");
+    expect(canRunVigilaAlertDrainInEnvironment({ NODE_ENV: "development" } as unknown as NodeJS.ProcessEnv)).toBe(true);
+    expect(canRunVigilaAlertDrainInEnvironment({ NODE_ENV: "development", VERCEL_ENV: "preview" } as unknown as NodeJS.ProcessEnv)).toBe(false);
+    expect(canRunVigilaAlertDrainInEnvironment({ NODE_ENV: "production" } as unknown as NodeJS.ProcessEnv)).toBe(false);
+  });
+
+  it("base URL alerta solo localhost:3011 en test mode local", async () => {
+    const { getVigilaAlertBaseUrl } = await import("../vigila-subscription");
+    const local = { NODE_ENV: "development", VIGILA_ALERT_TEST_MODE: "1", VIGILA_PUBLIC_BASE_URL: "http://localhost:3011" } as unknown as NodeJS.ProcessEnv;
+    expect(getVigilaAlertBaseUrl(local)).toBe("http://localhost:3011");
+    expect(getVigilaAlertBaseUrl({ ...local, VIGILA_ALERT_TEST_MODE: "0" } as unknown as NodeJS.ProcessEnv)).toBeNull();
+    expect(getVigilaAlertBaseUrl({ ...local, VIGILA_PUBLIC_BASE_URL: "https://nartalis.com" } as unknown as NodeJS.ProcessEnv)).toBeNull();
+    expect(getVigilaAlertBaseUrl({ ...local, VERCEL_ENV: "preview" } as unknown as NodeJS.ProcessEnv)).toBeNull();
+  });
+});

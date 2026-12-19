@@ -195,3 +195,22 @@ describe("vigila-subscription-db", () => {
   });
 });
 
+describe("vigila-alert 4B", () => {
+  it("crea token unsubscribe por intento sin invalidar anteriores y devuelve plaintext+id", async () => {
+    q.mockResolvedValueOnce([{ id: "tok-new" }]);
+    const { createUnsubscribeTokenForSubscription } = await import("../vigila-subscription-db");
+    const res = await createUnsubscribeTokenForSubscription("sub-1");
+    expect(res.tokenId).toBe("tok-new");
+    expect(typeof res.token).toBe("string");
+    expect(res.token.length).toBeGreaterThan(20);
+    const sqlText = String((q.mock.calls[q.mock.calls.length - 1] as unknown[] | undefined)?.[0]);
+    expect(sqlText).toContain("INSERT INTO vigila_action_tokens");
+    expect(sqlText).toContain("'unsubscribe'");
+  });
+
+  it("falla si no puede insertar token", async () => {
+    q.mockResolvedValueOnce([]);
+    const { createUnsubscribeTokenForSubscription } = await import("../vigila-subscription-db");
+    await expect(createUnsubscribeTokenForSubscription("sub-1")).rejects.toThrow("unsubscribe_token_insert_failed");
+  });
+});

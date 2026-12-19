@@ -14,7 +14,7 @@ describe("vigila-mailer", () => {
     const prev = process.env.RESEND_API_KEY;
     delete process.env.RESEND_API_KEY;
     const r = await sendVigilaEmail({ to: "a@b.com", from: "", content });
-    expect(r.ok).toBe(false);
+    expect(r).toEqual({ ok: false, reason: "config_missing", errorClass: "permanent", statusCode: null });
     if (prev) process.env.RESEND_API_KEY = prev;
   });
 
@@ -30,20 +30,20 @@ describe("vigila-mailer", () => {
   });
 
   it("mapea error de proveedor a send_failed", async () => {
-    const send = vi.fn(async () => ({ data: null, error: { message: "boom" } }));
+    const send = vi.fn(async () => ({ data: null, error: { message: "boom", name: "validation_error", statusCode: 400 } }));
     const r = await sendVigilaEmail(
       { to: "a@b.com", from: "Nartalis <avisos@nartalis.com>", content },
       { resendClient: { emails: { send } } }
     );
-    expect(r).toEqual({ ok: false, reason: "send_failed" });
+    expect(r).toEqual({ ok: false, reason: "send_failed", statusCode: 400, errorClass: "permanent" });
   });
 
-  it("timeout devuelve send_failed", async () => {
+  it("timeout devuelve send_failed temporal", async () => {
     const send: ResendLike["emails"]["send"] = vi.fn(() => new Promise(() => ({ data: null, error: null })) as never);
     const r = await sendVigilaEmail(
       { to: "a@b.com", from: "Nartalis <avisos@nartalis.com>", content },
       { resendClient: { emails: { send } }, timeoutMs: 5 }
     );
-    expect(r).toEqual({ ok: false, reason: "send_failed" });
+    expect(r).toEqual({ ok: false, reason: "send_failed", statusCode: null, errorClass: "temporary" });
   });
 });

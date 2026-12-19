@@ -6,6 +6,9 @@ import {
   computeGlobalCnTransition,
   getCurrentMadridSlotKey,
   isSuspiciousTotalDrop,
+  classifyAlertSendFailure,
+  computeNextAlertAttempt,
+  normalizeDrainLimit,
 } from "../vigila-scan";
 
 describe("vigila-scan", () => {
@@ -31,14 +34,11 @@ describe("vigila-scan", () => {
   });
 
   it("slot Madrid ventana cerrada y rechaza fuera", () => {
-    // 2026-03-17T07:40:00Z is 08:40 CET (+01) in winter -> inside 08:30 window
     const inside = getCurrentMadridSlotKey(new Date("2026-03-17T07:40:00Z"));
     expect(inside?.slotLocalTime).toBe("08:30");
     expect(inside?.slotKey).toBe("2026-03-17|08:30|Europe/Madrid");
-    // 2026-07-01T06:40:00Z is 08:40 CEST (+02) in summer -> inside
     const summer = getCurrentMadridSlotKey(new Date("2026-07-01T06:40:00Z"));
     expect(summer?.slotLocalTime).toBe("08:30");
-    // 09:20 CET outside (+50 min)
     const outside = getCurrentMadridSlotKey(new Date("2026-03-17T08:20:00Z"));
     expect(outside).toBeNull();
   });
@@ -129,14 +129,36 @@ describe("vigila-scan", () => {
     expect(isSuspiciousTotalDrop({ totalFilas: 150, previousComparableTotal: null, acceptTotalDrop: false })).toBe(false);
   });
 
-
   it("slot Madrid dentro/fuera de ventana cerrada", () => {
-    // dentro ventana 08:30 CET
     expect(getCurrentMadridSlotKey(new Date("2026-03-17T07:31:00Z"))?.slotLocalTime).toBe("08:30");
-    // dentro ventana 18:30 CET
     expect(getCurrentMadridSlotKey(new Date("2026-03-17T17:45:00Z"))?.slotLocalTime).toBe("18:30");
-    // fuera (09:16 CET)
     expect(getCurrentMadridSlotKey(new Date("2026-03-17T08:16:00Z"))).toBeNull();
   });
+});
 
+describe("vigila-scan 4B helpers", () => {
+  it("normalizeDrainLimit default/cap/invalid", () => {
+    expect(normalizeDrainLimit(undefined)).toEqual({ ok: true, limit: 10 });
+    expect(normalizeDrainLimit(10)).toEqual({ ok: true, limit: 10 });
+    expect(normalizeDrainLimit(25)).toEqual({ ok: true, limit: 25 });
+    expect(normalizeDrainLimit(0)).toEqual({ ok: false });
+    expect(normalizeDrainLimit(26)).toEqual({ ok: false });
+    expect(normalizeDrainLimit("10")).toEqual({ ok: false });
+  });
+
+  it("classifyAlertSendFailure temporary/permanent", () => {
+    expect(classifyAlertSendFailure({ reason: "send_failed", statusCode: 429 })).toBe("temporary");
+    expect(classifyAlertSendFailure({ reason: "send_failed", statusCode: 503 })).toBe("temporary");
+    expect(classifyAlertSendFailure({ reason: "send_failed", errorName: "TimeoutError" })).toBe("temporary");
+    expect(classifyAlertSendFailure({ reason: "send_failed", statusCode: 400 })).toBe("permanent");
+    expect(classifyAlertSendFailure({ reason: "config_missing" })).toBe("permanent");
+  });
+
+  it("computeNextAlertAttempt backoff 5m/30m/2h then terminal", () => {
+    const now = Date.parse("2026-03-17T10:00:00Z");
+    expect(computeNextAlertAttempt({ attemptCount: 1, maxAttempts: 3, errorClass: "temporary", nowMs: now })).toEqual({ terminal: false, nextAttemptAtIso: "2026-03-17T10:05:00.000Z", reason: "temporary_failure" });
+    expect(computeNextAlertAttempt({ attemptCount: 2, maxAttempts: 3, errorClass: "temporary", nowMs: now })).toEqual({ terminal: false, nextAttemptAtIso: "2026-03-17T10:30:00.000Z", reason: "temporary_failure" });
+    expect(computeNextAlertAttempt({ attemptCount: 3, maxAttempts: 3, errorClass: "temporary", nowMs: now })).toEqual({ terminal: true, nextAttemptAtIso: null, reason: "max_attempts_exceeded" });
+    expect(computeNextAlertAttempt({ attemptCount: 1, maxAttempts: 3, errorClass: "permanent", nowMs: now })).toEqual({ terminal: true, nextAttemptAtIso: null, reason: "permanent_failure" });
+  });
 });
