@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildVigilaAlertEmail, buildVigilaConfirmEmail, buildVigilaUnsubscribeEmail } from "../vigila-email";
+import { buildVigilaAlertEmail, buildVigilaConfirmEmail, buildVigilaUnsubscribeAllEmail, buildVigilaUnsubscribeEmail } from "../vigila-email";
 import { VIGILA_CONSENT_TEXT } from "../vigila-subscription";
 
 describe("vigila-email", () => {
@@ -22,6 +22,9 @@ describe("vigila-email", () => {
     expect(out.html).toContain(VIGILA_CONSENT_TEXT);
     expect(out.headers["List-Unsubscribe"]).toBe("<https://nartalis.com/vigila/baja?token=def>");
     expect(out.headers["List-Unsubscribe-Post"]).toBe("List-Unsubscribe=One-Click");
+    expect(out.html).toContain("/vigila/baja-total?token=def");
+    expect(out.html).toContain("Darte de baja de todos los avisos de este correo");
+    expect(out.text).toContain("Darte de baja de todos los avisos de este correo: https://nartalis.com/vigila/baja-total?token=def");
     expect(out.text).toContain("Presentación: Nolotil 575 mg cápsulas");
     expect(out.text).toContain("CN: 712729");
     expect(out.text).toContain("Has pedido recibir un aviso si cambia el estado oficial de suministro AEMPS/CIMA de esta presentación.");
@@ -54,6 +57,21 @@ describe("vigila-email", () => {
     expect(out.headers).toEqual({});
   });
 });
+
+  it("construye correo de baja total sin token y con contacto de privacidad", () => {
+    const out = buildVigilaUnsubscribeAllEmail({
+      unsubscribedAt: "2026-12-18T10:00:00.000Z",
+      vigilaUrl: "https://nartalis.com/vigila",
+    });
+    expect(out.subject).toBe("Baja total confirmada de tus avisos en Nartalis");
+    expect(out.html).toContain("Se han dado de baja todos los avisos de Vigila asociados a este correo.");
+    expect(out.html).toContain("privacidad@nartalis.com");
+    expect(out.html).toContain("https://nartalis.com/vigila");
+    expect(out.html).not.toContain("token=");
+    expect(out.text).toContain("Contacto de privacidad: privacidad@nartalis.com");
+    expect(out.text).not.toContain("token=");
+    expect(out.headers).toEqual({});
+  });
 
 describe("vigila-alert-email 4B", () => {
   const base = {
@@ -89,6 +107,9 @@ describe("vigila-alert-email 4B", () => {
     expect(out.text).toContain("Última comprobación: ");
     expect(out.text).toContain("Este aviso es informativo y se basa en datos oficiales de AEMPS/CIMA. No garantiza stock en farmacia ni recomienda sustituciones. Consulta con tu farmacéutico o profesional sanitario.");
     expect(out.text).toContain("Darme de baja: http://localhost:3011/vigila/baja?token=abc");
+    expect(out.text).toContain("Darte de baja de todos los avisos de este correo: http://localhost:3011/vigila/baja-total?token=abc");
+    expect(out.html).toContain("/vigila/baja-total?token=abc");
+    expect(out.html).toContain("Darte de baja de todos los avisos de este correo");
     expect(out.headers["List-Unsubscribe"]).toBe("<http://localhost:3011/vigila/baja?token=abc>");
     expect(out.headers["List-Unsubscribe-Post"]).toBe("List-Unsubscribe=One-Click");
   });

@@ -470,6 +470,15 @@ export type UnsubscribeResult = {
   };
 };
 
+export type UnsubscribeAllResult = {
+  ok: true;
+  found: boolean;
+  transitionedCount: number;
+  subscriberId?: string;
+  emailNormalized?: string;
+  maxUnsubscribedAt?: string;
+};
+
 export type CreatedUnsubscribeToken = { tokenId: string; token: string };
 
 export async function createUnsubscribeTokenForSubscription(subscriptionId: string): Promise<CreatedUnsubscribeToken> {
@@ -483,6 +492,86 @@ export async function createUnsubscribeTokenForSubscription(subscriptionId: stri
   const tokenId = rows[0]?.id;
   if (!tokenId) throw new Error("unsubscribe_token_insert_failed");
   return { tokenId, token };
+}
+
+
+export async function unsubscribeAllByToken(token: string): Promise<UnsubscribeAllResult> {
+  const tokenHash = hashActionToken(token);
+
+  const rows = asRows<{
+    subscriber_id: string;
+    email_normalized: string;
+    transitioned_count: number | string;
+    max_unsubscribed_at: string | null;
+  }>(await sql`
+    WITH token_row AS (
+      SELECT t.subscription_id, s.subscriber_id
+      FROM vigila_action_tokens t
+      JOIN vigila_subscriptions s ON s.id = t.subscription_id
+      WHERE t.token_hash = ${tokenHash}
+        AND t.purpose = 'unsubscribe'
+        AND t.invalidated_at IS NULL
+      LIMIT 1
+    ), target_subs AS (
+      SELECT s.id, s.subscriber_id
+      FROM vigila_subscriptions s
+      JOIN token_row tr ON tr.subscriber_id = s.subscriber_id
+      WHERE s.status IN ('pending_confirmation', 'active')
+    ), upd_sub AS (
+      UPDATE vigila_subscriptions s
+      SET status = 'unsubscribed',
+          unsubscribed_at = COALESCE(s.unsubscribed_at, now()),
+          updated_at = now()
+      WHERE s.id IN (SELECT id FROM target_subs)
+      RETURNING s.id, s.subscriber_id, s.unsubscribed_at::text AS unsubscribed_at
+    ), inv_confirm AS (
+      UPDATE vigila_action_tokens t
+      SET invalidated_at = COALESCE(t.invalidated_at, now()),
+          expires_at = COALESCE(t.expires_at, now())
+      WHERE t.subscription_id IN (SELECT id FROM upd_sub)
+        AND t.purpose = 'confirm'
+        AND t.used_at IS NULL
+        AND t.invalidated_at IS NULL
+      RETURNING t.id
+    ), suppr_alerts AS (
+      UPDATE vigila_alert_notifications n
+      SET status = 'suppressed',
+          reason = 'unsubscribed_all',
+          updated_at = now()
+      WHERE n.subscription_id IN (SELECT id FROM upd_sub)
+        AND n.status IN ('pending', 'failed')
+      RETURNING n.id
+    ), stats AS (
+      SELECT COUNT(*)::int AS transitioned_count,
+             MAX(unsubscribed_at) AS max_unsubscribed_at
+      FROM upd_sub
+    )
+    SELECT tr.subscriber_id,
+           sub.email_normalized,
+           COALESCE(st.transitioned_count, 0) AS transitioned_count,
+           st.max_unsubscribed_at::text AS max_unsubscribed_at
+    FROM token_row tr
+    JOIN vigila_subscribers sub ON sub.id = tr.subscriber_id
+    LEFT JOIN stats st ON true
+    LIMIT 1
+  `);
+
+  const row = rows[0];
+  if (!row) return { ok: true, found: false, transitionedCount: 0 };
+
+  const transitionedCount = Number(row.transitioned_count || 0);
+  if (transitionedCount <= 0) {
+    return { ok: true, found: true, transitionedCount: 0, subscriberId: row.subscriber_id };
+  }
+
+  return {
+    ok: true,
+    found: true,
+    transitionedCount,
+    subscriberId: row.subscriber_id,
+    emailNormalized: row.email_normalized,
+    maxUnsubscribedAt: row.max_unsubscribed_at ?? undefined,
+  };
 }
 
 export async function unsubscribeByToken(token: string): Promise<UnsubscribeResult> {

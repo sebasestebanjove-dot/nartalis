@@ -11,6 +11,7 @@ import {
   upsertPendingSubscription,
   confirmSubscriptionByToken,
   unsubscribeByToken,
+  unsubscribeAllByToken,
   getSubscriptionForConfirm,
 } from "../vigila-subscription-db";
 
@@ -192,6 +193,44 @@ describe("vigila-subscription-db", () => {
   it("getSubscriptionForConfirm devuelve fila o null", async () => {
     q.mockResolvedValueOnce([]);
     expect(await getSubscriptionForConfirm("token")).toBeNull();
+  });
+});
+
+describe("vigila-unsubscribe-all", () => {
+  it("token válido con varias suscripciones: actualiza pending/active y devuelve transitionedCount", async () => {
+    q.mockResolvedValueOnce([{
+      subscriber_id: "subr-1",
+      email_normalized: "a@b.com",
+      transitioned_count: 2,
+      max_unsubscribed_at: "2026-01-01T00:00:00Z",
+    }]);
+    const res = await unsubscribeAllByToken("token");
+    expect(res).toEqual({
+      ok: true,
+      found: true,
+      transitionedCount: 2,
+      subscriberId: "subr-1",
+      emailNormalized: "a@b.com",
+      maxUnsubscribedAt: "2026-01-01T00:00:00Z",
+    });
+    const sqlText = String((q.mock.calls[0] as unknown[] | undefined)?.[0]);
+    expect(sqlText).toContain("status IN ('pending_confirmation', 'active')");
+    expect(sqlText).toContain("SET status = 'unsubscribed'");
+    expect(sqlText).toContain("purpose = 'confirm'");
+    expect(sqlText).toContain("vigila_alert_notifications");
+    expect(sqlText).toContain("reason = 'unsubscribed_all'");
+  });
+
+  it("token válido pero sin suscripciones activas/pending: no transición y no correo", async () => {
+    q.mockResolvedValueOnce([{ subscriber_id: "subr-1", email_normalized: "a@b.com", transitioned_count: 0, max_unsubscribed_at: null }]);
+    const res = await unsubscribeAllByToken("token");
+    expect(res).toEqual({ ok: true, found: true, transitionedCount: 0, subscriberId: "subr-1" });
+  });
+
+  it("token inválido/invalidado/no encontrado: found false", async () => {
+    q.mockResolvedValueOnce([]);
+    const res = await unsubscribeAllByToken("token");
+    expect(res).toEqual({ ok: true, found: false, transitionedCount: 0 });
   });
 });
 

@@ -10,6 +10,7 @@ export type VigilaEmailContent = {
 export type ConfirmEmailInput = {
   confirmUrl: string;
   unsubscribeUrl: string;
+  unsubscribeAllUrl?: string;
   medName: string;
   presentationName: string;
   cn: string;
@@ -39,6 +40,12 @@ export type AlertEmailInput = {
   lastCheckedAt: string;
   vigilaUrl: string;
   unsubscribeUrl: string;
+  unsubscribeAllUrl?: string;
+};
+
+export type UnsubscribeAllEmailInput = {
+  unsubscribedAt: string;
+  vigilaUrl: string;
 };
 
 function escapeHtml(value: string): string {
@@ -57,6 +64,8 @@ export function buildVigilaConfirmEmail(input: ConfirmEmailInput): VigilaEmailCo
   const lab = input.labName ? escapeHtml(input.labName) : "";
   const confirmUrl = escapeHtml(input.confirmUrl);
   const unsubscribeUrl = escapeHtml(input.unsubscribeUrl);
+  const unsubscribeAllUrlRaw = input.unsubscribeAllUrl || deriveUnsubscribeAllUrl(input.unsubscribeUrl);
+  const unsubscribeAllUrl = unsubscribeAllUrlRaw ? escapeHtml(unsubscribeAllUrlRaw) : "";
   const subject = "Confirma tu aviso de suministro en Nartalis";
   const preheader = "Confirma tu correo para recibir avisos solo si cambia el estado oficial de suministro AEMPS/CIMA.";
 
@@ -98,7 +107,7 @@ export function buildVigilaConfirmEmail(input: ConfirmEmailInput): VigilaEmailCo
         </td></tr>
         <tr><td style="font-size:12px;line-height:1.7;color:#6B7280;border-top:1px solid #E5EFED;padding-top:14px;">
           Si no has solicitado este aviso, puedes ignorar este correo o darte de baja aquí:
-          <a href="${unsubscribeUrl}" style="color:#0F766E;">Darme de baja</a>.
+          <a href="${unsubscribeUrl}" style="color:#0F766E;">Darme de baja</a>.${unsubscribeAllUrl ? `<br>Darte de baja de todos los avisos de este correo: <a href="${unsubscribeAllUrl}" style="color:#0F766E;">Baja total de Vigila</a>.` : ""}
         </td></tr>
       </table>
     </td></tr>
@@ -125,6 +134,7 @@ export function buildVigilaConfirmEmail(input: ConfirmEmailInput): VigilaEmailCo
     `Consentimiento solicitado: ${VIGILA_CONSENT_TEXT}`,
     "",
     `Darme de baja: ${input.unsubscribeUrl}`,
+    ...(unsubscribeAllUrlRaw ? [`Darte de baja de todos los avisos de este correo: ${unsubscribeAllUrlRaw}`] : []),
   ].join("\n");
 
   return {
@@ -139,6 +149,20 @@ export function buildVigilaConfirmEmail(input: ConfirmEmailInput): VigilaEmailCo
 }
 
 
+
+function deriveUnsubscribeAllUrl(unsubscribeUrl: string): string | null {
+  try {
+    const u = new URL(unsubscribeUrl);
+    const token = u.searchParams.get("token");
+    if (!token) return null;
+    u.pathname = "/vigila/baja-total";
+    u.search = "";
+    u.searchParams.set("token", token);
+    return u.toString();
+  } catch {
+    return null;
+  }
+}
 
 function formatMadridDateTime(iso: string): string {
   const d = new Date(iso);
@@ -179,6 +203,8 @@ export function buildVigilaAlertEmail(input: AlertEmailInput): VigilaEmailConten
   const lab = input.labName ? escapeHtml(input.labName) : "";
   const vigilaUrl = escapeHtml(input.vigilaUrl);
   const unsubscribeUrl = escapeHtml(input.unsubscribeUrl);
+  const unsubscribeAllUrlRaw = input.unsubscribeAllUrl || deriveUnsubscribeAllUrl(input.unsubscribeUrl);
+  const unsubscribeAllUrl = unsubscribeAllUrlRaw ? escapeHtml(unsubscribeAllUrlRaw) : "";
   const lastChecked = escapeHtml(formatMadridDateTime(input.lastCheckedAt));
   const expectedStart = input.expectedStart ? escapeHtml(input.expectedStart) : "No indicada";
   const expectedEnd = input.expectedEnd ? escapeHtml(input.expectedEnd) : "No indicada";
@@ -224,7 +250,7 @@ export function buildVigilaAlertEmail(input: AlertEmailInput): VigilaEmailConten
         </td></tr>
         <tr><td style="font-size:12px;line-height:1.7;color:#6B7280;border-top:1px solid #E5EFED;padding-top:14px;">
           Si ya no quieres recibir este aviso, puedes darte de baja aquí:
-          <a href="${unsubscribeUrl}" style="color:#0F766E;">Darme de baja</a>.
+          <a href="${unsubscribeUrl}" style="color:#0F766E;">Darme de baja</a>.${unsubscribeAllUrl ? `<br>Darte de baja de todos los avisos de este correo: <a href="${unsubscribeAllUrl}" style="color:#0F766E;">Baja total de Vigila</a>.` : ""}
         </td></tr>
       </table>
     </td></tr>
@@ -254,6 +280,7 @@ export function buildVigilaAlertEmail(input: AlertEmailInput): VigilaEmailConten
     "",
     `Ver en Nartalis Vigila: ${input.vigilaUrl}`,
     `Darme de baja: ${input.unsubscribeUrl}`,
+    ...(unsubscribeAllUrlRaw ? [`Darte de baja de todos los avisos de este correo: ${unsubscribeAllUrlRaw}`] : []),
   ].join("\n");
 
   return {
@@ -265,6 +292,67 @@ export function buildVigilaAlertEmail(input: AlertEmailInput): VigilaEmailConten
       "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
     },
   };
+}
+
+export function buildVigilaUnsubscribeAllEmail(input: UnsubscribeAllEmailInput): VigilaEmailContent {
+  const vigilaUrl = escapeHtml(input.vigilaUrl);
+  const when = formatMadridDateTime(input.unsubscribedAt);
+  const whenEsc = escapeHtml(when);
+  const subject = "Baja total confirmada de tus avisos en Nartalis";
+  const preheader = "Se han dado de baja todos los avisos de Vigila asociados a este correo.";
+
+  const html = `<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="x-apple-disable-message-reformatting">
+  <title>${subject}</title>
+</head>
+<body style="margin:0;padding:0;background:#F6FAF9;color:#1F2937;font-family:Arial,Helvetica,sans-serif;">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;">${escapeHtml(preheader)}</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F6FAF9;padding:24px 12px;">
+    <tr><td align="center">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:620px;background:#FFFFFF;border:1px solid #DCEAE7;border-radius:16px;padding:24px;">
+        <tr><td style="font-size:14px;font-weight:700;color:#0F766E;padding-bottom:8px;">Nartalis</td></tr>
+        <tr><td style="font-size:24px;line-height:1.3;font-weight:700;color:#134E4A;padding-bottom:12px;">Baja total confirmada</td></tr>
+        <tr><td style="font-size:15px;line-height:1.7;color:#374151;padding-bottom:16px;">
+          Tu baja ha sido efectiva. Se han dado de baja todos los avisos de Vigila asociados a este correo.
+        </td></tr>
+        <tr><td style="padding:14px 16px;background:#F7FBFA;border:1px solid #DCEAE7;border-radius:12px;font-size:14px;line-height:1.7;color:#1F2937;">
+          <strong>Fecha de baja:</strong> ${whenEsc} (hora peninsular)
+        </td></tr>
+        <tr><td style="font-size:13px;line-height:1.7;color:#4B5563;padding:16px 0 14px 0;">
+          Si quieres volver a activar un aviso, puedes hacerlo desde Nartalis Vigila.
+        </td></tr>
+        <tr><td style="padding:4px 0 10px 0;">
+          <a href="${vigilaUrl}" style="display:inline-block;background:#0F766E;color:#FFFFFF;text-decoration:none;padding:12px 18px;border-radius:10px;font-weight:700;font-size:14px;">Ir a Nartalis Vigila</a>
+        </td></tr>
+        <tr><td style="font-size:12px;line-height:1.7;color:#6B7280;border-top:1px solid #E5EFED;padding-top:14px;">
+          Si necesitas ejercer tus derechos de privacidad, puedes escribir a <a href="mailto:privacidad@nartalis.com" style="color:#0F766E;">privacidad@nartalis.com</a>.
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`;
+
+  const text = [
+    "Nartalis",
+    "",
+    "Baja total confirmada de tus avisos en Nartalis",
+    "",
+    "Tu baja ha sido efectiva. Se han dado de baja todos los avisos de Vigila asociados a este correo.",
+    "",
+    `Fecha de baja: ${when} (hora peninsular)`,
+    "",
+    "Si quieres volver a activar un aviso, puedes hacerlo desde Nartalis Vigila:",
+    input.vigilaUrl,
+    "",
+    "Contacto de privacidad: privacidad@nartalis.com",
+  ].join("\n");
+
+  return { subject, html, text, headers: {} };
 }
 
 export function buildVigilaUnsubscribeEmail(input: UnsubscribeEmailInput): VigilaEmailContent {

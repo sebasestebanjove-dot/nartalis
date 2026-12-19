@@ -1,6 +1,7 @@
 import { describe, expect, it, beforeEach } from "vitest";
 import {
   VIGILA_CONSENT_VERSION,
+  VIGILA_RATE_LIMITS,
   buildVigilaActionUrl,
   checkRateLimit,
   getVigilaPublicBaseUrl,
@@ -79,7 +80,12 @@ describe("vigila-subscription", () => {
     expect(b.allowed).toBe(true);
     expect(c.allowed).toBe(false);
   });
+
+  it("incluye rate limit para baja total por IP", () => {
+    expect(VIGILA_RATE_LIMITS.unsubscribeAllIp).toEqual({ limit: 10, windowMs: 10 * 60 * 1000 });
+  });
 });
+
 describe("vigila-alert 4B gates", () => {
   it("parsea allowlist normalizada y dedupe", async () => {
     const { parseVigilaAlertTestAllowlist } = await import("../vigila-subscription");

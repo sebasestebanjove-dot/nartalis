@@ -44,6 +44,7 @@ export default function FarmaFooter() {
           justifyContent: 'center', marginBottom: '1rem',
         }}>
           <Link href="/politica-de-privacidad" style={linkStyle}>Política de Privacidad</Link>
+          <Link href="/privacidad/derechos" style={linkStyle}>Privacidad y derechos</Link>
           <Link href="/terminos-y-condiciones" style={linkStyle}>Términos y Condiciones</Link>
           <Link href="/aviso-legal" style={linkStyle}>Aviso Legal</Link>
           <Link href="/medicamentos" style={linkStyle}>Medicamentos</Link>
