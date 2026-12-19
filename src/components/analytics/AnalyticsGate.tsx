@@ -3,12 +3,23 @@
 import { usePathname } from 'next/navigation';
 import Script from 'next/script';
 import { Analytics } from '@vercel/analytics/next';
-import AnalyticsUserId from '@/components/auth/AnalyticsUserId';
-import ProductViewEvents from '@/components/ProductViewEvents';
+import AnalyticsUserId from '../auth/AnalyticsUserId';
+import ProductViewEvents from '../ProductViewEvents';
+
+const EXCLUDED_EXACT = new Set(['/vigila', '/login', '/registro', '/espacio', '/admin']);
+
+export function isAnalyticsExcludedPath(pathname: string | null | undefined): boolean {
+  if (!pathname) return false;
+  if (EXCLUDED_EXACT.has(pathname)) return true;
+  for (const base of EXCLUDED_EXACT) {
+    if (pathname.startsWith(base + '/')) return true;
+  }
+  return false;
+}
 
 export default function AnalyticsGate() {
   const pathname = usePathname() || '';
-  if (pathname === '/vigila' || pathname.startsWith('/vigila/')) return null;
+  if (isAnalyticsExcludedPath(pathname)) return null;
   return (
     <>
       {process.env.NEXT_PUBLIC_GA_ID && (

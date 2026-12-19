@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { catalogMetadata } from '@/lib/medicamentos';
 
 export const metadata: Metadata = catalogMetadata(
-  'Metodología — Cómo obtenemos los datos de medicamentos | Nartalis',
+  'Metodología · Cómo obtenemos los datos de medicamentos | Nartalis',
   'Conoce cómo Nartalis obtiene, estructura y actualiza la información de medicamentos desde CIMA, la base de datos oficial de la AEMPS.',
   'https://nartalis.com/metodologia',
 );
@@ -30,10 +30,10 @@ export default function MetodologiaPage() {
 
       <h2 style={S.h2}>Cómo obtenemos los datos</h2>
       <p style={S.p}>
-        Cuando un usuario visita la ficha de un medicamento en Nartalis, nuestro servidor consulta
-        la API pública de CIMA en tiempo real para obtener los datos más recientes disponibles sobre
-        ese medicamento. La consulta se realiza mediante el número de registro oficial (nregistro),
-        que es el identificador único asignado por la AEMPS a cada medicamento.
+        Cuando un usuario consulta la ficha de un medicamento en Nartalis, nuestro servidor obtiene
+        la información disponible desde la API pública de CIMA. La consulta se realiza mediante el
+        número de registro oficial (nregistro), que es el identificador único asignado por la AEMPS
+        a cada medicamento.
       </p>
       <p style={S.p}>
         Los datos que mostramos incluyen: nombre del medicamento, principio activo, laboratorio,
@@ -51,7 +51,8 @@ export default function MetodologiaPage() {
       <p style={S.p}>
         En concreto: los datos de cada medicamento se consultan a CIMA y se conservan en caché
         durante un máximo de 24 horas. Por tanto, si un medicamento es actualizado en CIMA, la
-        nueva información podrá reflejarse en Nartalis cuando caduque ese período de caché.
+        nueva información podrá reflejarse en Nartalis cuando caduque ese período de caché o en la
+        siguiente actualización correspondiente.
       </p>
 
       <h2 style={S.h2}>Qué es el nregistro</h2>

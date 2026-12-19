@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { catalogMetadata } from '@/lib/medicamentos';
 
 export const metadata: Metadata = catalogMetadata(
-  'Sobre Nartalis — Fuentes, metodología y transparencia | Nartalis',
+  'Sobre Nartalis · Fuentes, metodología y transparencia | Nartalis',
   'Nartalis es un portal de consulta de medicamentos basado en datos oficiales de la AEMPS (CIMA). Conoce nuestras fuentes, metodología y compromiso con la transparencia.',
   'https://nartalis.com/acerca-de',
 );
@@ -48,22 +48,24 @@ export default function AcercaDePage() {
 
       <h2 style={S.h2}>Cómo obtenemos y estructuramos los datos</h2>
       <p style={S.p}>
-        Nartalis consulta la API pública de CIMA en tiempo real cuando un usuario visita
-        la ficha de un medicamento. Los datos se obtienen directamente de la fuente oficial
-        y se presentan de forma estructurada para facilitar su consulta.
+        Nartalis obtiene la información disponible desde la API pública de CIMA cuando un
+        usuario consulta la ficha de un medicamento. Los datos se presentan de forma
+        estructurada para facilitar su consulta.
       </p>
       <p style={S.p}>
         No alteramos, interpretamos ni añadimos información que no esté presente en los
         datos oficiales. Cada ficha muestra exclusivamente los datos disponibles en CIMA
-        para ese medicamento en el momento de la consulta.
+        para ese medicamento en el momento de la consulta o, cuando aplica, la última versión
+        conservada temporalmente en caché.
       </p>
 
       <h2 style={S.h2}>Actualización de la información</h2>
       <p style={S.p}>
-        Los datos de cada medicamento se obtienen de CIMA en el momento en que se consulta
-        la ficha. Para optimizar el rendimiento, las respuestas se almacenan en caché
-        durante un máximo de 24 horas. Si un medicamento ha sido actualizado recientemente
-        en CIMA, la información se reflejará en Nartalis en la siguiente consulta.
+        Los datos de cada medicamento se obtienen de CIMA al consultar la ficha. Para
+        optimizar el rendimiento, las respuestas se almacenan en caché durante un máximo
+        de 24 horas. Si un medicamento ha sido actualizado recientemente en CIMA, la
+        información podrá reflejarse en Nartalis en la siguiente consulta o cuando caduque
+        ese período de caché.
       </p>
 
       <h2 style={S.h2}>Transparencia y limitaciones</h2>

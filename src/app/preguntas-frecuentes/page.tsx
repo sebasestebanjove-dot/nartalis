@@ -1,12 +1,12 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Preguntas Frecuentes — Nartalis',
+  title: 'Preguntas Frecuentes · Nartalis',
   description: 'Respuestas a las preguntas más frecuentes sobre Nartalis: cómo funciona el buscador, qué datos mostramos, cómo se actualiza la información y más.',
   robots: { index: true, follow: true },
   alternates: { canonical: 'https://nartalis.com/preguntas-frecuentes' },
   openGraph: {
-    title: 'Preguntas Frecuentes — Nartalis',
+    title: 'Preguntas Frecuentes · Nartalis',
     description: 'Respuestas a las preguntas más frecuentes sobre Nartalis: cómo funciona el buscador, qué datos mostramos, cómo se actualiza la información y más.',
     url: 'https://nartalis.com/preguntas-frecuentes',
     siteName: 'Nartalis',
@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Preguntas Frecuentes — Nartalis',
+    title: 'Preguntas Frecuentes · Nartalis',
     description: 'Respuestas a las preguntas más frecuentes sobre Nartalis: cómo funciona el buscador, qué datos mostramos, cómo se actualiza la información y más.',
   },
 };
@@ -40,7 +40,7 @@ const S = {
 const faqs = [
   {
     q: '¿Qué es Nartalis?',
-    a: 'Nartalis es un buscador informativo de medicamentos que te permite consultar prospectos, fichas técnicas y datos actualizados de miles de medicamentos autorizados en España. Toda la información procede de la Agencia Española de Medicamentos y Productos Sanitarios (AEMPS) a través de su portal CIMA.',
+    a: 'Nartalis es un buscador informativo de medicamentos que te permite consultar prospectos, fichas técnicas y datos disponibles de medicamentos autorizados en España. La información procede de la Agencia Española de Medicamentos y Productos Sanitarios (AEMPS) a través de su portal CIMA.',
   },
   {
     q: '¿Los datos que mostráis son oficiales?',
@@ -52,11 +52,11 @@ const faqs = [
   },
   {
     q: '¿Guardáis mis búsquedas?',
-    a: 'Las búsquedas que realizas no se asocian a tu identidad. Podemos almacenar datos anonimizados con fines estadísticos (términos de búsqueda agregados, frecuencia de consultas) para mejorar el servicio. Consulta nuestra Política de Privacidad para más detalle.',
+    a: 'Cuando usas el buscador podemos registrar datos técnicos y de uso necesarios para prestar y mejorar el servicio (por ejemplo, términos de búsqueda, fecha/hora, identificadores técnicos o de sesión y, si has iniciado sesión, la relación con tu cuenta). El tratamiento concreto y tus opciones se detallan en la Política de Privacidad.',
   },
   {
     q: '¿Se actualiza la información automáticamente?',
-    a: 'Sí. Cada vez que consultas un medicamento, Nartalis obtiene los datos más recientes desde la AEMPS en tiempo real. Además, mantenemos una caché para acelerar las búsquedas, que se actualiza periódicamente.',
+    a: 'Nartalis obtiene la información desde fuentes oficiales de la AEMPS (CIMA). Para mejorar el rendimiento, algunos datos pueden consultarse en el momento y otros conservarse temporalmente en caché. Por eso, la información puede no reflejar un cambio reciente de CIMA hasta la siguiente actualización o consulta.',
   },
   {
     q: '¿Qué medicamentos puedo buscar?',
@@ -87,7 +87,7 @@ function FaqItem({ question, answer, index }: { question: string; answer: string
       <details id={id}>
         <summary style={S.question}>
           <span>{question}</span>
-          <span style={{ fontSize: '0.8rem', color: '#66748A', flexShrink: 0 }}>▼</span>
+          <span style={{ fontSize: '0.8rem', color: '#66748A', flexShrink: 0 }}>▾</span>
         </summary>
         <div style={S.answer} dangerouslySetInnerHTML={{ __html: answer }} />
       </details>
