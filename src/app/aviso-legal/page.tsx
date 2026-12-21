@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Aviso Legal — Nartalis',
-  description: 'Aviso legal de Nartalis. Información sobre el titular del sitio web, propiedad intelectual y condiciones de uso.',
+  title: 'Aviso Legal - Nartalis',
+  description: 'Aviso legal de Nartalis. Información sobre el titular del sitio web, condiciones de uso y contacto.',
   robots: { index: false, follow: true },
 };
 
@@ -23,7 +23,7 @@ export default function AvisoLegalPage() {
   return (
     <div style={S.page}>
       <h1 style={S.h1}>Aviso Legal</h1>
-      <p style={S.lastUpdate}>Última actualización: 30 de julio de 2026</p>
+      <p style={S.lastUpdate}>Última actualización: pendiente de revisión legal</p>
 
       <h2 style={S.h2}>1. Identificación del titular</h2>
       <p style={S.p}>
@@ -35,7 +35,9 @@ export default function AvisoLegalPage() {
       </p>
       <ul style={S.ul}>
         <li style={S.li}><strong style={S.strong}>Denominación comercial:</strong> Nartalis</li>
-        <li style={S.li}><strong style={S.strong}>Correo electrónico de contacto:</strong> info@nartalis.com</li>
+        <li style={S.li}><strong style={S.strong}>Titular / razón social / NIF-CIF / domicilio:</strong> [Pendiente de completar y revisión legal antes de publicar]</li>
+        <li style={S.li}><strong style={S.strong}>Correo electrónico de contacto general:</strong> info@nartalis.com</li>
+        <li style={S.li}><strong style={S.strong}>Correo de privacidad y derechos:</strong> privacidad@nartalis.com</li>
       </ul>
       <p style={S.p}>
         El presente Aviso Legal regula el acceso y uso del sitio web que Nartalis pone
@@ -49,12 +51,21 @@ export default function AvisoLegalPage() {
         medicamentos, basado en datos oficiales proporcionados por la Agencia Española
         de Medicamentos y Productos Sanitarios (AEMPS) a través de su portal CIMA.
       </p>
+      <p style={S.p}>
+        El sitio también puede ofrecer funcionalidades adicionales, como un espacio
+        personal de usuario y avisos de suministro (Nartalis Vigila), sujetas a sus
+        condiciones específicas y a la información de privacidad aplicable.
+      </p>
 
       <h2 style={S.h2}>3. Condiciones de acceso y uso</h2>
       <p style={S.p}>
-        El acceso al sitio web es gratuito y no requiere registro previo. El usuario
-        se compromete a hacer un uso adecuado y lícito del sitio web, de acuerdo con
-        la legislación aplicable y el presente Aviso Legal.
+        El acceso a la información pública del sitio web es gratuito. Algunas
+        funcionalidades, como guardar medicamentos en un espacio personal, pueden
+        requerir la creación de una cuenta.
+      </p>
+      <p style={S.p}>
+        El usuario se compromete a hacer un uso adecuado y lícito del sitio web, de
+        acuerdo con la legislación aplicable y el presente Aviso Legal.
       </p>
       <p style={S.p}>
         Queda prohibido:
@@ -100,26 +111,21 @@ export default function AvisoLegalPage() {
         portal CIMA de la AEMPS. Nartalis no tiene control sobre el contenido de dichos
         sitios y no asume responsabilidad alguna por su contenido o funcionamiento.
       </p>
-      <p style={S.p}>
-        Cualquier persona que desee establecer un enlace desde su sitio web a
-        nartalis.com deberá solicitar autorización previa. El establecimiento del
-        enlace no implica la existencia de relación alguna entre Nartalis y el titular
-        del sitio enlazante.
-      </p>
 
       <h2 style={S.h2}>7. Legislación aplicable y jurisdicción</h2>
       <p style={S.p}>
         El presente Aviso Legal se rige por la legislación española. Para cualquier
         controversia que pudiera derivarse del acceso o uso del sitio web, las partes
-        se someten a los juzgados y tribunales de Madrid (España), renunciando
-        expresamente a cualquier otro fuero que pudiera corresponderles.
+        se someten a los juzgados y tribunales que resulten legalmente competentes.
+        [Pendiente de completar y revisión legal antes de publicar]
       </p>
 
       <hr style={S.hr} />
 
       <p style={S.p}>
         Si tienes cualquier duda sobre este Aviso Legal, puedes contactarnos en{' '}
-        <strong style={S.strong}>info@nartalis.com</strong>.
+        <strong style={S.strong}>info@nartalis.com</strong>. Para solicitudes de privacidad
+        o derechos, escribe a <strong style={S.strong}>privacidad@nartalis.com</strong>.
       </p>
     </div>
   );

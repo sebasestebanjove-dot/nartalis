@@ -38,7 +38,7 @@ export default function PrivacidadDerechosPage() {
 
         <H2>Canal de contacto</H2>
         <P>
-          Puedes escribir a <a href="mailto:privacidad@nartalis.com" style={linkStyle}>privacidad@nartalis.com</a>.
+          Puedes escribir a <a href="mailto:privacidad@nartalis.com" style={linkStyle}>privacidad@nartalis.com</a> para solicitudes de privacidad o derechos.
         </P>
         <P>
           Si tu solicitud se refiere a avisos de Nartalis Vigila, te recomendamos escribir desde el correo afectado para poder localizar la suscripción.
@@ -57,12 +57,23 @@ export default function PrivacidadDerechosPage() {
           Cuando recibamos una solicitud, podremos pedir la información mínima necesaria para verificar la identidad y proteger frente a solicitudes abusivas o no autorizadas.
         </P>
 
+        <H2>Cuenta de Nartalis y espacio personal</H2>
+        <P>
+          Si tienes cuenta de Nartalis, desde tu espacio personal puedes descargar una copia de tus datos de cuenta y eliminar tu cuenta. Estas acciones requieren haber iniciado sesión y confirmar tu contraseña de Nartalis.
+        </P>
+        <P>
+          Si tu cuenta se creó con un proveedor externo y no tienes contraseña de Nartalis, escribe a <a href="mailto:privacidad@nartalis.com" style={linkStyle}>privacidad@nartalis.com</a> para ejercer tus derechos.
+        </P>
+        <P>
+          La cuenta/espacio de Nartalis y los avisos de Nartalis Vigila se gestionan por separado. Eliminar tu cuenta de Nartalis no da de baja automáticamente los avisos de Vigila.
+        </P>
+
         <H2>Baja de avisos de Nartalis Vigila</H2>
         <P>
           Si solo quieres dejar de recibir avisos, la vía más rápida es usar el enlace de baja incluido en cualquier correo de Vigila.
         </P>
         <P>
-          Si quieres dar de baja <strong>todos</strong> los avisos asociados a un mismo correo, usa el enlace ?Darte de baja de todos los avisos de este correo? incluido en los correos de Vigila. También puedes solicitarlo escribiendo a <a href="mailto:privacidad@nartalis.com" style={linkStyle}>privacidad@nartalis.com</a> desde el correo afectado.
+          Si quieres dar de baja <strong>todos</strong> los avisos asociados a un mismo correo, usa el enlace &quot;Darte de baja de todos los avisos de este correo&quot; incluido en los correos de Vigila. También puedes solicitarlo escribiendo a <a href="mailto:privacidad@nartalis.com" style={linkStyle}>privacidad@nartalis.com</a> desde el correo afectado.
         </P>
 
         <H2>Información adicional</H2>
@@ -70,7 +81,7 @@ export default function PrivacidadDerechosPage() {
           Para más detalles sobre tratamientos, finalidades y conservación, consulta la <Link href="/politica-de-privacidad" style={linkStyle}>Política de Privacidad</Link>.
         </P>
         <p style={{ marginBottom: "0.75rem", fontSize: "0.9rem", color: "#526160" }}>
-          Esta página tiene carácter informativo y no sustituye el asesoramiento legal. La información legal completa del responsable y los plazos de respuesta aplicables se publicará en la documentación legal correspondiente.
+          Esta página tiene carácter informativo y no sustituye el asesoramiento legal. La información legal completa del responsable y los plazos de respuesta aplicables se publicarán en la documentación legal correspondiente. [Pendiente de completar y revisión legal antes de publicar]
         </p>
       </div>
     </main>

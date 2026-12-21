@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Términos y Condiciones — Nartalis',
+  title: 'Términos y Condiciones - Nartalis',
   description: 'Términos y condiciones de uso de Nartalis. Información sobre el servicio, limitaciones de responsabilidad y condiciones generales.',
   robots: { index: false, follow: true },
 };
@@ -23,7 +23,7 @@ export default function TerminosPage() {
   return (
     <div style={S.page}>
       <h1 style={S.h1}>Términos y Condiciones</h1>
-      <p style={S.lastUpdate}>Última actualización: 30 de julio de 2026</p>
+      <p style={S.lastUpdate}>Última actualización: pendiente de revisión legal</p>
 
       <h2 style={S.h2}>1. Aceptación de los términos</h2>
       <p style={S.p}>
@@ -35,19 +35,25 @@ export default function TerminosPage() {
 
       <h2 style={S.h2}>2. Descripción del servicio</h2>
       <p style={S.p}>
-        Nartalis es un buscador informativo que permite a los usuarios consultar
-        información sobre medicamentos basada en los datos oficiales proporcionados por
-        la Agencia Española de Medicamentos y Productos Sanitarios (AEMPS) a través de
-        su portal CIMA (Centro de Información online de Medicamentos de la AEMPS).
+        Nartalis es un buscador informativo que permite consultar información sobre
+        medicamentos basada en los datos oficiales proporcionados por la Agencia Española
+        de Medicamentos y Productos Sanitarios (AEMPS) a través de su portal CIMA
+        (Centro de Información online de Medicamentos de la AEMPS).
       </p>
       <p style={S.p}>
         La plataforma ofrece:
       </p>
       <ul style={S.ul}>
         <li style={S.li}>Búsqueda de medicamentos por nombre comercial o principio activo.</li>
-        <li style={S.li}>Visualización de prospectos, fichas técnicas y datos asociados.</li>
-        <li style={S.li}>Enlaces a las fuentes oficiales de la AEMPS para información detallada.</li>
+        <li style={S.li}>Visualización de información, prospectos, fichas técnicas y datos asociados disponibles en CIMA.</li>
+        <li style={S.li}>Funcionalidades opcionales de cuenta/espacio personal para guardar medicamentos y consultar historial personal.</li>
+        <li style={S.li}>Nartalis Vigila: avisos por correo sobre cambios de estado oficial de suministro AEMPS/CIMA, cuando el usuario solicita y confirma la suscripción.</li>
       </ul>
+      <p style={S.p}>
+        La cuenta/espacio personal de Nartalis y los avisos de Nartalis Vigila son
+        funcionalidades separadas. La eliminación de la cuenta de Nartalis no da de baja
+        automáticamente los avisos de Vigila.
+      </p>
 
       <h2 style={S.h2}>3. Naturaleza informativa del servicio</h2>
       <p style={S.p}>
@@ -74,7 +80,21 @@ export default function TerminosPage() {
         <li style={S.li}>No interferir con el funcionamiento técnico de la plataforma.</li>
       </ul>
 
-      <h2 style={S.h2}>5. Propiedad intelectual</h2>
+      <h2 style={S.h2}>5. Cuentas y avisos</h2>
+      <p style={S.p}>
+        Si creas una cuenta, eres responsable de mantener la confidencialidad de tus
+        credenciales y del uso de tu cuenta. Algunas acciones de privacidad (como exportar
+        o eliminar la cuenta) pueden requerir haber iniciado sesión y confirmar la contraseña.
+      </p>
+      <p style={S.p}>
+        Si usas Nartalis Vigila, recibirás comunicaciones relacionadas con la suscripción
+        solicitada (por ejemplo, confirmación, avisos y gestión de baja) a través del
+        correo que hayas indicado. Las condiciones legales completas aplicables a cuentas,
+        avisos y tratamiento de datos están pendientes de completar y revisión legal.
+        [Pendiente de completar y revisión legal antes de publicar]
+      </p>
+
+      <h2 style={S.h2}>6. Propiedad intelectual</h2>
       <p style={S.p}>
         Todos los derechos de propiedad intelectual sobre la plataforma Nartalis,
         incluyendo su diseño, código, logotipos y marca, pertenecen al titular del
@@ -86,7 +106,7 @@ export default function TerminosPage() {
         bajo los términos de reutilización de datos del sector público.
       </p>
 
-      <h2 style={S.h2}>6. Limitación de responsabilidad</h2>
+      <h2 style={S.h2}>7. Limitación de responsabilidad</h2>
       <p style={S.p}>
         Nartalis no será responsable por:
       </p>
@@ -98,7 +118,7 @@ export default function TerminosPage() {
         <li style={S.li}>Contenido de sitios web externos enlazados desde la plataforma, incluido el portal CIMA de la AEMPS.</li>
       </ul>
 
-      <h2 style={S.h2}>7. Enlaces a terceros</h2>
+      <h2 style={S.h2}>8. Enlaces a terceros</h2>
       <p style={S.p}>
         La plataforma contiene enlaces a sitios web de terceros, principalmente al
         portal CIMA de la AEMPS. No tenemos control sobre el contenido, políticas de
@@ -106,15 +126,15 @@ export default function TerminosPage() {
         por ellos.
       </p>
 
-      <h2 style={S.h2}>8. Disponibilidad del servicio</h2>
+      <h2 style={S.h2}>9. Disponibilidad del servicio</h2>
       <p style={S.p}>
-        Nos esforzamos por mantener la plataforma operativa 24/7, pero no garantizamos
+        Nos esforzamos por mantener la plataforma operativa, pero no garantizamos
         la disponibilidad ininterrumpida del servicio. Podemos suspender el acceso de
         forma temporal para realizar tareas de mantenimiento, actualizaciones o por
         causas técnicas.
       </p>
 
-      <h2 style={S.h2}>9. Modificaciones de los términos</h2>
+      <h2 style={S.h2}>10. Modificaciones de los términos</h2>
       <p style={S.p}>
         Nos reservamos el derecho de modificar estos Términos y Condiciones en cualquier
         momento. Las modificaciones entrarán en vigor desde su publicación en esta página.
@@ -122,18 +142,19 @@ export default function TerminosPage() {
         aceptación de los nuevos términos.
       </p>
 
-      <h2 style={S.h2}>10. Legislación aplicable y jurisdicción</h2>
+      <h2 style={S.h2}>11. Legislación aplicable y jurisdicción</h2>
       <p style={S.p}>
-        Estos Términos y Condiciones se rigen por la legislación española. Cualquier
-        controversia que pudiera derivarse del uso de la plataforma será sometida a los
-        juzgados y tribunales de la ciudad de Madrid (España).
+        Estos Términos y Condiciones se rigen por la legislación española. La jurisdicción
+        competente aplicable está pendiente de completar y revisión legal.
+        [Pendiente de completar y revisión legal antes de publicar]
       </p>
 
       <hr style={S.hr} />
 
       <p style={S.p}>
         Si tienes preguntas sobre estos Términos y Condiciones, puedes contactarnos en{' '}
-        <strong style={S.strong}>info@nartalis.com</strong>.
+        <strong style={S.strong}>info@nartalis.com</strong>. Para solicitudes de privacidad
+        o derechos, escribe a <strong style={S.strong}>privacidad@nartalis.com</strong>.
       </p>
     </div>
   );

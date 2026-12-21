@@ -1,21 +1,21 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Preguntas Frecuentes · Nartalis',
-  description: 'Respuestas a las preguntas más frecuentes sobre Nartalis: cómo funciona el buscador, qué datos mostramos, cómo se actualiza la información y más.',
+  title: 'Preguntas Frecuentes - Nartalis',
+  description: 'Respuestas a las preguntas más frecuentes sobre Nartalis: cómo funciona el buscador, cuenta, Vigila, privacidad y más.',
   robots: { index: true, follow: true },
   alternates: { canonical: 'https://nartalis.com/preguntas-frecuentes' },
   openGraph: {
-    title: 'Preguntas Frecuentes · Nartalis',
-    description: 'Respuestas a las preguntas más frecuentes sobre Nartalis: cómo funciona el buscador, qué datos mostramos, cómo se actualiza la información y más.',
+    title: 'Preguntas Frecuentes - Nartalis',
+    description: 'Respuestas a las preguntas más frecuentes sobre Nartalis: cómo funciona el buscador, cuenta, Vigila, privacidad y más.',
     url: 'https://nartalis.com/preguntas-frecuentes',
     siteName: 'Nartalis',
     locale: 'es_ES',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Preguntas Frecuentes · Nartalis',
-    description: 'Respuestas a las preguntas más frecuentes sobre Nartalis: cómo funciona el buscador, qué datos mostramos, cómo se actualiza la información y más.',
+    title: 'Preguntas Frecuentes - Nartalis',
+    description: 'Respuestas a las preguntas más frecuentes sobre Nartalis: cómo funciona el buscador, cuenta, Vigila, privacidad y más.',
   },
 };
 
@@ -40,43 +40,39 @@ const S = {
 const faqs = [
   {
     q: '¿Qué es Nartalis?',
-    a: 'Nartalis es un buscador informativo de medicamentos que te permite consultar prospectos, fichas técnicas y datos disponibles de medicamentos autorizados en España. La información procede de la Agencia Española de Medicamentos y Productos Sanitarios (AEMPS) a través de su portal CIMA.',
+    a: 'Nartalis es un buscador informativo de medicamentos que te permite consultar información sobre medicamentos autorizados en España. La información procede de la Agencia Española de Medicamentos y Productos Sanitarios (AEMPS) a través de su portal CIMA.',
   },
   {
     q: '¿Los datos que mostráis son oficiales?',
-    a: 'Sí. Todos los datos que mostramos provienen directamente de la AEMPS (CIMA), que es la fuente oficial de información sobre medicamentos en España. No modificamos ni alteramos la información. No obstante, te recomendamos consultar siempre el prospecto oficial en la web de la AEMPS para obtener la información más actualizada.',
+    a: 'Sí. La información mostrada procede de AEMPS/CIMA. No obstante, te recomendamos consultar siempre el prospecto oficial y la información oficial de la AEMPS para la información más actualizada.',
   },
   {
     q: '¿Sustituye Nartalis a un médico o farmacéutico?',
     a: 'No. Nartalis es una herramienta informativa y divulgativa. En ningún caso sustituye el consejo, diagnóstico o tratamiento de un profesional sanitario. Si tienes dudas sobre tu medicación, consulta siempre con tu médico o farmacéutico.',
   },
   {
-    q: '¿Guardáis mis búsquedas?',
-    a: 'Cuando usas el buscador podemos registrar datos técnicos y de uso necesarios para prestar y mejorar el servicio (por ejemplo, términos de búsqueda, fecha/hora, identificadores técnicos o de sesión y, si has iniciado sesión, la relación con tu cuenta). El tratamiento concreto y tus opciones se detallan en la Política de Privacidad.',
+    q: '¿Necesito registrarme para usar Nartalis?',
+    a: 'No es necesario para consultar. El buscador y la información pública pueden consultarse sin registro. Si creas una cuenta, podrás usar tu espacio personal para guardar medicamentos y consultar tu historial personal.',
   },
   {
-    q: '¿Se actualiza la información automáticamente?',
-    a: 'Nartalis obtiene la información desde fuentes oficiales de la AEMPS (CIMA). Para mejorar el rendimiento, algunos datos pueden consultarse en el momento y otros conservarse temporalmente en caché. Por eso, la información puede no reflejar un cambio reciente de CIMA hasta la siguiente actualización o consulta.',
+    q: '¿Qué pasa si uso la búsqueda o mi espacio personal?',
+    a: 'Cuando usas la búsqueda o el espacio personal, Nartalis puede registrar datos técnicos y de uso necesarios para el funcionamiento y la mejora del servicio (por ejemplo, consultas, resultado, identificadores técnicos y, si has iniciado sesión, la relación con tu cuenta). El detalle y opciones disponibles están en la <a href="/politica-de-privacidad" style="color:#A1D6C8;text-decoration:underline">Política de Privacidad</a> y en <a href="/privacidad/derechos" style="color:#A1D6C8;text-decoration:underline">Privacidad y derechos</a>.',
   },
   {
-    q: '¿Qué medicamentos puedo buscar?',
-    a: 'Puedes buscar cualquier medicamento autorizado en España que esté registrado en la base de datos de la AEMPS. Esto incluye medicamentos con receta, sin receta, genéricos y de diagnóstico hospitalario. La búsqueda funciona tanto por nombre comercial como por principio activo.',
+    q: '¿Puedo exportar o eliminar mi cuenta?',
+    a: 'Sí. Si tienes cuenta de Nartalis, desde tu espacio personal puedes exportar tus datos y eliminar tu cuenta. Estas acciones requieren haber iniciado sesión y confirmar tu contraseña de Nartalis. Si tu cuenta no tiene contraseña de Nartalis, escribe a <strong style="color:#EDEDED">privacidad@nartalis.com</strong>.',
   },
   {
-    q: '¿Nartalis tiene aplicación móvil?',
-    a: 'Actualmente Nartalis es una aplicación web responsive que funciona en cualquier navegador moderno, tanto en ordenador como en móvil y tablet. No disponemos de aplicación nativa, pero la versión web está optimizada para todo tipo de dispositivos.',
+    q: '¿Qué es Nartalis Vigila?',
+    a: 'Nartalis Vigila es una funcionalidad para solicitar avisos por correo sobre cambios del estado oficial de suministro AEMPS/CIMA de una presentación concreta. La cuenta de Nartalis y Vigila se gestionan por separado.',
   },
   {
-    q: '¿Es necesario registrarse para usar Nartalis?',
-    a: 'No es necesario para consultar. El buscador y los prospectos son gratuitos y puedes consultarlos sin registro ni inicio de sesión. Si creas tu <strong style={S.strong}>botiquín gratuito</strong>, podrás guardar los medicamentos que consultas para tenerlos siempre a mano en tu Espacio Personal.',
-  },
-  {
-    q: '¿Qué navegadores y dispositivos son compatibles?',
-    a: 'Nartalis funciona en las versiones actuales de Chrome, Firefox, Safari y Edge, tanto en ordenadores como en dispositivos móviles y tablets. Es necesario tener JavaScript activado.',
+    q: '¿Cómo me doy de baja de los avisos de Vigila?',
+    a: 'Puedes usar el enlace de baja incluido en los correos de Vigila. Si quieres dar de baja todos los avisos asociados a un mismo correo, usa el enlace de baja total incluido en esos correos o escribe a <strong style="color:#EDEDED">privacidad@nartalis.com</strong> desde el correo afectado.',
   },
   {
     q: '¿Cómo puedo contactar con vosotros?',
-    a: 'Puedes escribirnos a <strong style={S.strong}>info@nartalis.com</strong>. Estaremos encantados de resolver cualquier duda, sugerencia o incidencia que tengas.',
+    a: 'Para contacto general, escribe a <strong style="color:#EDEDED">info@nartalis.com</strong>. Para privacidad y derechos, escribe a <strong style="color:#EDEDED">privacidad@nartalis.com</strong>.',
   },
 ];
 
@@ -87,7 +83,7 @@ function FaqItem({ question, answer, index }: { question: string; answer: string
       <details id={id}>
         <summary style={S.question}>
           <span>{question}</span>
-          <span style={{ fontSize: '0.8rem', color: '#66748A', flexShrink: 0 }}>▾</span>
+          <span style={{ fontSize: '0.8rem', color: '#66748A', flexShrink: 0 }}>+</span>
         </summary>
         <div style={S.answer} dangerouslySetInnerHTML={{ __html: answer }} />
       </details>
@@ -119,7 +115,8 @@ export default function FAQPage() {
       <h1 style={S.h1}>Preguntas Frecuentes</h1>
       <p style={S.p}>
         Respuestas a las dudas más comunes sobre Nartalis. Si no encuentras lo que buscas,
-        escríbenos a <strong style={S.strong}>info@nartalis.com</strong>.
+        escríbenos a <strong style={S.strong}>info@nartalis.com</strong>. Para privacidad y derechos,
+        usa <strong style={S.strong}>privacidad@nartalis.com</strong>.
       </p>
 
       <div>
