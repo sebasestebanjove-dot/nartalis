@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { sql } from '@/lib/db'
-import { requireAdmin, adminUnauthorized } from '@/lib/admin'
+import { sql } from '../../../../../lib/db'
+import { requireAdmin, adminUnauthorized } from '../../../../../lib/admin'
 
 interface RouteCtx {
   params: Promise<{ id: string }>
@@ -125,16 +125,59 @@ export async function PATCH(req: NextRequest, { params }: RouteCtx) {
   }
 
   try {
-    const [check] = await sql`SELECT id FROM nartalis_users WHERE id = ${id}`
-    if (!check) {
+    const disabling = typeof payload.status === 'string' && payload.status === 'DISABLED'
+    const updatesSql = updates.map((u, idx) => u.replace(/\$\d+/, '$' + (idx + 3)))
+    const result = await sql.query(
+      `WITH target AS (
+         SELECT id, role, status
+         FROM nartalis_users
+         WHERE id = $1
+         FOR UPDATE
+       ),
+       admin_lock AS (
+         SELECT id
+         FROM nartalis_users
+         WHERE role = 'ADMIN' AND status = 'ACTIVE'
+         FOR UPDATE
+       ),
+       other_active_admin AS (
+         SELECT 1 FROM admin_lock WHERE id <> $1 LIMIT 1
+       ),
+       eligible AS (
+         SELECT t.id
+         FROM target t
+         WHERE NOT (
+           $2::boolean = true
+           AND t.role = 'ADMIN'
+           AND t.status = 'ACTIVE'
+           AND NOT EXISTS (SELECT 1 FROM other_active_admin)
+         )
+       ),
+       upd AS (
+         UPDATE nartalis_users u
+         SET ${updatesSql.join(', ')}, updated_at = NOW()
+         WHERE u.id = $1
+           AND EXISTS (SELECT 1 FROM eligible)
+         RETURNING u.id, u.name, u.email, u.plan, u.role, u.status
+       )
+       SELECT
+         EXISTS(SELECT 1 FROM target) AS target_exists,
+         EXISTS(SELECT 1 FROM eligible) AS eligible,
+         (SELECT row_to_json(upd) FROM upd) AS updated`,
+      [id, disabling, ...values],
+    )
+
+    const row = (Array.isArray(result) ? result[0] : (result as { rows?: unknown[] }).rows?.[0]) as
+      | { target_exists?: boolean; eligible?: boolean; updated?: { id: string; name: string; email: string; plan: string; role: string; status: string } | null }
+      | undefined
+
+    if (!row?.target_exists) {
       return NextResponse.json({ error: 'Usuario no encontrado' }, { status: 404 })
     }
-
-    const [updated] = await sql.query(
-      `UPDATE nartalis_users SET ${updates.join(', ')}, updated_at = NOW() WHERE id = $${i} RETURNING id, name, email, plan, role, status`,
-      [...values, id],
-    )
-    return NextResponse.json({ ok: true, data: updated })
+    if (!row.eligible) {
+      return NextResponse.json({ error: 'No puedes desactivar la última cuenta administradora activa.' }, { status: 409 })
+    }
+    return NextResponse.json({ ok: true, data: row.updated })
   } catch (err) {
     console.error('admin user patch error:', err)
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })

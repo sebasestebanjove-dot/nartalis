@@ -8,7 +8,7 @@ import AuthResultTracker from '@/components/auth/AuthResultTracker';
 import EspacioCleanUrl from '@/components/auth/EspacioCleanUrl';
 
 export const metadata: Metadata = {
-  title: 'Tu espacio personal — Nartalis',
+  title: 'Tu espacio personal | Nartalis',
   robots: { index: false, follow: true },
 };
 
@@ -27,7 +27,7 @@ export default async function EspacioPage({ searchParams }: { searchParams: Espa
 
   return (
     <>
-      <EspacioDashboard name={user.name || 'Mi cuenta'} welcome={welcome} role={user.role} plan={user.plan} />
+      <EspacioDashboard name={user.name || 'Mi cuenta'} welcome={welcome} role={user.role} plan={user.plan} email={user.email} primaryProvider={user.primary_provider} />
       <Suspense fallback={null}>
         <EspacioSaveResolver />
         <AuthResultTracker result="success" />
