@@ -1,82 +1,128 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { NextRequest } from 'next/server'
 
-vi.mock('@/lib/db', () => ({
-  sql: vi.fn(),
+type FromResult = { upsert: ReturnType<typeof vi.fn>; select: ReturnType<typeof vi.fn>; update: ReturnType<typeof vi.fn> }
+
+const mockState = vi.hoisted(() => {
+  const upsert = vi.fn().mockResolvedValue({ error: null })
+  const rpc = vi.fn().mockResolvedValue({ data: [], error: null })
+  const maybeSingle = vi.fn().mockResolvedValue({ data: { search_count: 1 }, error: null })
+  const selectEq = vi.fn().mockReturnValue({ maybeSingle })
+  const select = vi.fn().mockReturnValue({ eq: selectEq })
+  const eq2 = vi.fn().mockResolvedValue({ error: null })
+  const neq = vi.fn().mockReturnValue({ eq: eq2 })
+  const update = vi.fn().mockReturnValue({ neq })
+  const from = vi.fn().mockImplementation((table: string): FromResult => {
+    if (table === 'farma_search_stats') return { upsert, select, update }
+    return { upsert: vi.fn().mockResolvedValue({ error: null }), select: vi.fn().mockReturnThis(), update: vi.fn().mockReturnThis() as never }
+  })
+  return { upsert, rpc, from }
+})
+
+vi.mock('@/lib/db', () => ({ sql: vi.fn(async () => []) }))
+vi.mock('@/lib/auth', () => ({ getNartalisSession: vi.fn(async () => null) }))
+vi.mock('@/lib/circuit-breaker', () => ({ cimaBreaker: { run: async (fn) => fn() } }))
+vi.mock('@/lib/pa-principle', () => ({ ingestPrinciplesBatch: vi.fn(), collectPaPairs: vi.fn(() => []) }))
+vi.mock('../../../../lib/search-tracking', () => ({ getTrackingIdsIfAllowed: () => ({ anonymousId: null, sessionId: null, visitorId: null }), isTestRequest: () => false }))
+vi.mock('@/lib/supabaseServer', () => ({
+  getSupabaseServer: () => ({
+    rpc: mockState.rpc,
+    from: mockState.from,
+  }),
 }))
 
-vi.mock('@/lib/auth', () => ({
-  getNartalisSession: vi.fn().mockResolvedValue(null),
-}))
+import { POST } from '../route'
 
-vi.mock('@/lib/circuit-breaker', () => ({
-  cimaBreaker: {
-    shouldAttemptCima: vi.fn().mockReturnValue(true),
-    onCimaFailure: vi.fn(),
-    onCimaSuccess: vi.fn(),
-    getState: vi.fn().mockReturnValue('closed'),
-    setOpenTimeoutMs: vi.fn(),
+const CIMA_ITEMS = [
+  {
+    nregistro: '12345',
+    nombre: 'Medicamento Test 500 mg comprimidos',
+    labtitular: 'Lab Test',
+    cpresc: 'Medicamento Sujeto A Prescripcion Medica',
+    formafarmaceutica: { nombre: 'COMPRIMIDO' },
+    viasadministracion: [{ nombre: 'VIA ORAL' }],
+    principiosactivos: [{ nombre: 'TEST', cantidad: '500', unidad: 'mg' }],
+    fotos: [],
+    docs: [{ tipo: 2, url: 'https://cima.aemps.es/cima/pdfs/ft/12345/FT_12345.pdf', fecha: 1 }],
   },
-}))
+]
 
-vi.mock('@/lib/pa-principle', () => ({
-  ingestPrinciplesBatch: vi.fn().mockResolvedValue(undefined),
-  collectPaPairs: vi.fn().mockReturnValue([]),
-}))
+const CIMA_FULL = {
+  nregistro: '12345',
+  nombre: 'Medicamento Test 500 mg comprimidos',
+  labtitular: 'Lab Test',
+  pactivos: 'TEST',
+  formaFarmaceutica: { nombre: 'COMPRIMIDO' },
+  formaFarmaceuticaSimplificada: { nombre: 'COMPRIMIDO' },
+  dosis: '500 mg',
+  cpresc: 'Medicamento Sujeto A Prescripcion Medica',
+  viasAdministracion: [{ nombre: 'VIA ORAL' }],
+  principiosActivos: [{ nombre: 'TEST', cantidad: '500', unidad: 'mg' }],
+  presentaciones: [{ cn: '111111', nombre: 'Medicamento Test 500 mg, 20 comprimidos', comercializado: true, psum: true }],
+  fotos: [],
+  docs: [{ tipo: 2, url: 'https://cima.aemps.es/cima/pdfs/ft/12345/FT_12345.pdf', fecha: 1 }],
+}
 
-vi.mock('@/lib/search-tracking', () => ({
-  getTrackingIds: vi.fn().mockResolvedValue({ anonymousId: 'anon-1', sessionId: 'sess-1' }),
-  isTestRequest: vi.fn().mockReturnValue(false),
-}))
+function mockCimaFetch() {
+  return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: RequestInfo | URL) => {
+    const url = String(input)
+    if (url.includes('/cima/rest/medicamento?cn=')) {
+      return new Response(JSON.stringify({ resultados: [] }), { status: 200 })
+    }
+    if (url.includes('/cima/rest/medicamentos?')) {
+      return new Response(JSON.stringify({ resultados: CIMA_ITEMS }), { status: 200 })
+    }
+    if (url.includes('/cima/rest/medicamento?nregistro=')) {
+      return new Response(JSON.stringify(CIMA_FULL), { status: 200 })
+    }
+    if (url.includes('/cima/rest/psuministro/')) {
+      return new Response(JSON.stringify({ resultados: [] }), { status: 200 })
+    }
+    return new Response(JSON.stringify({}), { status: 404 })
+  })
+}
 
-import { sql } from '@/lib/db'
-const mockSql = vi.mocked(sql)
+function req(cookie = '', path = '/api/farma/search') {
+  return new NextRequest('http://localhost' + path, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...(cookie ? { cookie } : {}) },
+    body: JSON.stringify({ query: 'paracetamol' }),
+  })
+}
 
-describe('GET /api/farma/search — modo log_only (selección del autocompletado)', () => {
+describe('POST /api/farma/search farma_search_stats consent gate', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ resultados: [] }) }))
+    process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://example.supabase.co'
+    process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-key'
   })
 
-  it('registra la búsqueda en farma_search_log y NO llama a CIMA', async () => {
-    const req = new NextRequest(
-      new Request('http://localhost/api/farma/search?q=paracetamol&type=text&source=home&source_page=/&log_only=1'),
-    )
-    const { GET } = await import('../route')
-    const response = await GET(req)
-
-    expect(response.status).toBe(200)
-    const body = await response.json()
-    expect(body.logged).toBe(true)
-
-    // El INSERT en farma_search_log ocurre (1 llamada a sql).
-    expect(mockSql).toHaveBeenCalledTimes(1)
-
-    // No se debe llamar a CIMA (ni a ninguna otra fuente externa).
-    expect(global.fetch).not.toHaveBeenCalled()
+  afterEach(() => {
+    vi.restoreAllMocks()
   })
 
-  it('mantiene la validación de longitud mínima también en log_only', async () => {
-    const req = new NextRequest(new Request('http://localhost/api/farma/search?q=a&log_only=1'))
-    const { GET } = await import('../route')
-    const response = await GET(req)
-
-    expect(response.status).toBe(400)
-    expect(mockSql).not.toHaveBeenCalled()
-    expect(global.fetch).not.toHaveBeenCalled()
+  it('does not upsert farma_search_stats without analytics consent', async () => {
+    mockCimaFetch()
+    const res = await POST(req(''))
+    expect(res.status).toBe(200)
+    expect(mockState.upsert).not.toHaveBeenCalled()
   })
 
-  it('normaliza la query a minúsculas al registrar', async () => {
-    const req = new NextRequest(
-      new Request('http://localhost/api/farma/search?q=Frenadol%20Forte&type=text&log_only=1'),
-    )
-    const { GET } = await import('../route')
-    await GET(req)
+  it('upserts farma_search_stats with consent on public route', async () => {
+    mockCimaFetch()
+    const res = await POST(req('cookies-v1=%7B%22v%22%3A1%2C%22analytics%22%3Atrue%7D'))
+    expect(res.status).toBe(200)
+    expect(mockState.upsert).toHaveBeenCalled()
+    const [payload, options] = mockState.upsert.mock.calls[0] as [Record<string, unknown>, Record<string, unknown>]
+    expect(payload.query_normalized).toBe('paracetamol')
+    expect(payload.search_count).toBe(1)
+    expect(options).toMatchObject({ onConflict: 'query_normalized', ignoreDuplicates: false })
+  })
 
-    // El tagged template recibe (strings, ...valores). El primer valor
-    // interpolado del INSERT es la query normalizada.
-    const callArgs = mockSql.mock.calls[0] as unknown[]
-    const values = callArgs.slice(1)
-    expect(values).toContain('frenadol forte')
+  it('does not upsert farma_search_stats on sensitive route even with consent', async () => {
+    mockCimaFetch()
+    const res = await POST(req('cookies-v1=%7B%22v%22%3A1%2C%22analytics%22%3Atrue%7D', '/espacio'))
+    expect(res.status).toBe(200)
+    expect(mockState.upsert).not.toHaveBeenCalled()
   })
 })
