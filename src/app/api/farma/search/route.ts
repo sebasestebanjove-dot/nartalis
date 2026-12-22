@@ -3,7 +3,7 @@ import { sql } from '@/lib/db';
 import { getNartalisSession } from '@/lib/auth';
 import { cimaBreaker } from '@/lib/circuit-breaker';
 import { ingestPrinciplesBatch, collectPaPairs } from '@/lib/pa-principle';
-import { getTrackingIds, isTestRequest } from '@/lib/search-tracking';
+import { getTrackingIdsIfAllowed, isTestRequest } from '../../../../lib/search-tracking';
 
 function levenshtein(a: string, b: string): number {
   const m = a.length, n = b.length;
@@ -27,15 +27,6 @@ function isSimilar(q: string, suggestion: string): boolean {
   const dist = levenshtein(ql, sl);
   const maxDist = Math.max(2, Math.floor(ql.length * 0.4));
   return dist <= maxDist;
-}
-
-function slugify(nombre: string): string {
-  return nombre
-    .toLowerCase()
-    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .substring(0, 80);
 }
 
 // Clave estadística normalizada: las búsquedas con variaciones de
@@ -89,6 +80,7 @@ async function logSearch(opts: {
   anonymousId?: string | null;
   sessionId?: string | null;
 }) {
+  if (!opts.anonymousId && !opts.sessionId) return;
   try {
     await sql`
       INSERT INTO farma_search_log (query, search_type, user_id, result_count, was_successful, is_test, used_fallback, fallback_reason, source, source_page, anonymous_id, session_id)
@@ -102,19 +94,6 @@ async function logSearch(opts: {
       `;
     } catch { /* el logging nunca debe romper la búsqueda */ }
   }
-}
-
-async function upsertCache(nombre: string, nregistro: string) {
-  if (!nombre || !nregistro) return;
-  try {
-    await sql`
-      INSERT INTO farma_name_cache (nombre, nregistro)
-      VALUES (${nombre}, ${nregistro})
-      ON CONFLICT (nregistro) DO UPDATE SET
-        nombre = EXCLUDED.nombre,
-        updated_at = NOW()
-    `;
-  } catch { /* silent */ }
 }
 
 // Versión batch: todas las filas en una sola sentencia SQL.
@@ -289,9 +268,10 @@ export async function GET(request: NextRequest) {
   // is_test / headers de test: SOLO activos en entornos NO producción.
   // Usa la utilidad centralizada que también detecta localhost
   const isTest = isTestRequest(request);
-
-  // Obtener tracking IDs (anonymous_id + session_id) para medir PERSONA → SESIÓN → ACCIÓN
-  const { anonymousId, sessionId } = await getTrackingIds();
+  // Tracking propio de búsqueda: solo con consentimiento aceptado y ruta pública no sensible.
+  const tracking = await getTrackingIdsIfAllowed({ source, sourcePage });
+  const anonymousId = tracking?.anonymousId ?? null;
+  const sessionId = tracking?.sessionId ?? null;
   // Simulación de caída de CIMA (solo tests; jamás en producción).
   const forceCimaFail = isTest && request.headers.get('x-force-nartalis-cima-fail') === '1';
 
@@ -362,7 +342,7 @@ export async function GET(request: NextRequest) {
     }
 
     const res = await fetch(
-      `https://cima.aemps.es/cima/rest/medicamentos?nombre=${encodeURIComponent(q)}`,
+      `https://cima.aemps.es/cima/rest/medicamentos\u003fnombre=${encodeURIComponent(q)}`,
       { signal: AbortSignal.timeout(10000) },
     );
     if (!res.ok) {
@@ -371,7 +351,7 @@ export async function GET(request: NextRequest) {
     }
     cimaBreaker.onCimaSuccess();
     const data = await res.json();
-    let resultados = mapResultados(data);
+    const resultados = mapResultados(data);
 
     // ─── CIMA devolvió resultados ─────────────────────────────────
     if (resultados.length > 0) {
@@ -411,7 +391,7 @@ export async function GET(request: NextRequest) {
         const prefix = q.slice(0, -i);
         if (prefix.length < 3) break;
         const retryRes = await fetch(
-          `https://cima.aemps.es/cima/rest/medicamentos?nombre=${encodeURIComponent(prefix)}`,
+          `https://cima.aemps.es/cima/rest/medicamentos\u003fnombre=${encodeURIComponent(prefix)}`,
           { signal: AbortSignal.timeout(10000) },
         );
         if (!retryRes.ok) continue;
@@ -453,7 +433,7 @@ export async function GET(request: NextRequest) {
             const correctedBase = correctedNom.split(/\s+/)[0]?.toLowerCase() || '';
             if (correctedBase && isSimilar(q, correctedBase)) {
               const fuzzyRes = await fetch(
-                `https://cima.aemps.es/cima/rest/medicamentos?nombre=${encodeURIComponent(correctedNom)}`,
+                `https://cima.aemps.es/cima/rest/medicamentos\u003fnombre=${encodeURIComponent(correctedNom)}`,
                 { signal: AbortSignal.timeout(10000) },
               );
               if (fuzzyRes.ok) {

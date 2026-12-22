@@ -1,10 +1,19 @@
 import Link from 'next/link';
 import { Info } from 'lucide-react';
+import { CookiePreferencesButton } from '@/components/analytics/ConsentProvider';
 
 const linkStyle: React.CSSProperties = {
   color: '#A1A1AA', textDecoration: 'none', fontSize: 13, fontWeight: 500,
   padding: '0.75rem 0', display: 'inline-block', minHeight: 44,
   lineHeight: '44px',
+};
+
+const buttonLinkStyle: React.CSSProperties = {
+  ...linkStyle,
+  background: 'none',
+  border: 'none',
+  cursor: 'pointer',
+  font: 'inherit',
 };
 
 export default function FarmaFooter() {
@@ -18,7 +27,6 @@ export default function FarmaFooter() {
         display: 'flex', flexDirection: 'column', alignItems: 'center',
         textAlign: 'center',
       }}>
-        {/* Disclaimer integrado */}
         <div style={{
           width: '100%', display: 'flex', alignItems: 'flex-start',
           justifyContent: 'center', gap: '0.4rem',
@@ -38,12 +46,13 @@ export default function FarmaFooter() {
           </p>
         </div>
 
-        {/* Nav links */}
         <nav style={{
           display: 'flex', flexWrap: 'wrap', gap: '1.5rem',
           justifyContent: 'center', marginBottom: '1rem',
         }}>
           <Link href="/politica-de-privacidad" style={linkStyle}>Política de Privacidad</Link>
+          <Link href="/politica-de-cookies" style={linkStyle}>Política de cookies</Link>
+          <CookiePreferencesButton style={buttonLinkStyle} />
           <Link href="/privacidad/derechos" style={linkStyle}>Privacidad y derechos</Link>
           <Link href="/terminos-y-condiciones" style={linkStyle}>Términos y Condiciones</Link>
           <Link href="/aviso-legal" style={linkStyle}>Aviso Legal</Link>
@@ -56,7 +65,6 @@ export default function FarmaFooter() {
           <Link href="/metodologia" style={linkStyle}>Metodología</Link>
         </nav>
 
-        {/* Copyright */}
         <p style={{
           margin: 0, textAlign: 'center', fontSize: 11, color: '#52525B',
         }}>

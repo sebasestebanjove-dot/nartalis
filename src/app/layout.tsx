@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import FarmaFooter from "@/components/farma/FarmaFooter";
 import AnalyticsGate from "@/components/analytics/AnalyticsGate";
+import { ConsentProvider } from "@/components/analytics/ConsentProvider";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -49,9 +50,11 @@ export default async function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <AnalyticsGate />
-        {children}
-        <FarmaFooter />
+        <ConsentProvider>
+          <AnalyticsGate />
+          {children}
+          <FarmaFooter />
+        </ConsentProvider>
       </body>
     </html>
   );

@@ -1,28 +1,10 @@
 'use client'
 
-// Eventos de producto Nartalis (funnel anónimo propio).
-// Persiste en Neon (nartalis_events) eventos de alto valor que antes solo
-// vivían en GA4: page_view, medicine_view, medicine_second_view, cta_view,
-// cta_click, registration_started.
-//
-// Dos formas de uso:
-//   - emit(event, opts)   → GA4 (track) + Neon. Para instrumentación NUEVA
-//                           (page_view del layout), donde no existía GA4.
-//   - persist(event)      → SOLO Neon. Para call-sites que YA emiten track()
-//                           (medicine_view, CTA, registro): evita duplicar el
-//                           evento en GA4 (regla: no duplicar eventos GA4).
-//
-// Sin PII: visitor_id = UUID aleatorio (localStorage); nunca IP, User-Agent,
-// referrer completo ni fingerprint. page = pathname sin query.
-// Fire-and-forget: nunca bloquea ni rompe la interacción del usuario.
-
-import { track } from '@/lib/analytics'
+import { track } from './analytics'
+import { readConsentCookieInBrowser } from './consent'
 
 const LOCAL_VISITOR_KEY = 'nartalis_visitor_id'
 
-// Clave de localStorage por evento: aísla el cooldown de cada evento de los
-// demás (antes un único timestamp global bloqueaba events posteriores, p.ej.
-// page_view → medicine_view).
 function getLastEmitKey(event: ProductEventName): string {
   return `nartalis_last_${event}_at`
 }
@@ -35,7 +17,6 @@ export type ProductEventName =
   | 'cta_click'
   | 'registration_started'
 
-// Cooldown suave por evento para evitar dobles emisiones del mismo mount.
 const EVENT_COOLDOWN_MS: Partial<Record<ProductEventName, number>> = {
   page_view: 800,
   medicine_view: 1500,
@@ -54,6 +35,10 @@ export interface ProductEventOpts {
   nregistro?: string
   source?: ProductEventSource
   ga4Extra?: Record<string, string | number | boolean>
+}
+
+function hasConsent(): boolean {
+  return readConsentCookieInBrowser() === 'accepted'
 }
 
 function emitToGA4(event: ProductEventName, opts: ProductEventOpts, page: string, source: ProductEventSource) {
@@ -96,8 +81,8 @@ function cooldownPasses(event: ProductEventName): boolean {
   return true
 }
 
-// Emite evento a GA4 + Neon (instrumentación nueva).
 export function emit(event: ProductEventName, opts: ProductEventOpts = {}) {
+  if (!hasConsent()) return
   const cfgPage = opts.page || (typeof window !== 'undefined' ? window.location.pathname : '')
   const source = opts.source || detectSource()
   emitToGA4(event, opts, cfgPage, source)
@@ -105,8 +90,8 @@ export function emit(event: ProductEventName, opts: ProductEventOpts = {}) {
   void persistToNeon(event, opts, cfgPage, source)
 }
 
-// Solo persiste en Neon, sin tocar GA4 (call-sites ya instrumentalizados).
 export function persist(event: ProductEventName, opts: ProductEventOpts = {}) {
+  if (!hasConsent()) return
   const cfgPage = opts.page || (typeof window !== 'undefined' ? window.location.pathname : '')
   const source = opts.source || detectSource()
   if (!cooldownPasses(event)) return

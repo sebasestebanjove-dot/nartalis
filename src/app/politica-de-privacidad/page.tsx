@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 
 export const metadata: Metadata = {
   title: 'Política de Privacidad - Nartalis',
@@ -82,13 +83,15 @@ export default function PoliticaDePrivacidadPage() {
 
       <h3 style={S.h3}>2.3. Búsqueda, voz y uso del servicio</h3>
       <p style={S.p}>
-        Cuando usas el buscador o funciones relacionadas, podemos registrar datos técnicos y de uso necesarios para
-        el funcionamiento y la mejora del servicio, como: consulta introducida, tipo de búsqueda, resultado (número de resultados/éxito),
-        origen/página de origen, identificadores técnicos de visitante/sesión y, si has iniciado sesión, la relación con tu cuenta.
+        Cuando usas el buscador o funciones relacionadas, el servicio procesa la consulta necesaria para mostrar resultados.
+        La medición técnica/analítica del uso (por ejemplo, registros de búsqueda o eventos de uso del producto con identificadores técnicos
+        de visitante/sesión) solo se realiza si aceptas la analítica opcional y fuera de rutas sensibles
+        (<strong style={S.strong}>/vigila</strong>, <strong style={S.strong}>/login</strong>, <strong style={S.strong}>/registro</strong>,{' '}
+        <strong style={S.strong}>/espacio</strong> y <strong style={S.strong}>/admin</strong>, incluidas sus subrutas).
+        Sin consentimiento aceptado, la búsqueda sigue funcionando, pero no se crean ni usan para tracking esos identificadores ni se insertan esos registros de medición.
       </p>
       <p style={S.p}>
-        También podemos registrar eventos de uso del producto (por ejemplo, visualizaciones o interacciones) con identificadores técnicos
-        y, cuando corresponde, vincular identificadores anónimos con la cuenta del usuario si inicia sesión.
+        Nartalis no vincula identificadores anónimos de medición con tu cuenta en los flujos actuales de inicio de sesión, registro o eventos.
       </p>
       <p style={S.p}>
         Voz: si usas funciones de voz en el navegador, el reconocimiento puede realizarse en tu navegador según la tecnología disponible.
@@ -104,29 +107,37 @@ export default function PoliticaDePrivacidadPage() {
       <h2 style={S.h2}>3. Cookies, almacenamiento local y analítica</h2>
       <p style={S.p}>
         Usamos cookies propias necesarias para el funcionamiento del servicio, como la cookie de sesión
-        <strong style={S.strong}> nartalis_session</strong> (duración máxima 30 días) y cookies técnicas de medición interna
-        <strong style={S.strong}> nartalis_anon_id</strong>, <strong style={S.strong}>nartalis_session_id</strong> y{' '}
-        <strong style={S.strong}>nartalis_session_last_activity</strong>.
+        <strong style={S.strong}> nartalis_session</strong> (duración máxima 30 días) y la cookie de preferencias
+        <strong style={S.strong}> nartalis_cookie_consent</strong> (duración máxima 180 días), que guarda tu elección de analítica.
       </p>
       <p style={S.p}>
-        También podemos usar almacenamiento local/sessionStorage del navegador para funcionalidades y mediciones técnicas
-        (por ejemplo, identificadores anónimos o estado temporal de guardado/autenticación).
+        También podemos usar almacenamiento local/sessionStorage del navegador para funcionalidades solicitadas por el usuario
+        (por ejemplo, estado temporal de autenticación/guardado o preferencias locales de interfaz). El detalle verificado está en la{' '}
+        <Link href="/politica-de-cookies" style={{ color: '#93C5FD', textDecoration: 'underline' }}>Política de cookies</Link>.
       </p>
       <p style={S.p}>
-        En rutas no excluidas podemos cargar herramientas de analítica de terceros: Google Analytics (GA4), Microsoft Clarity y Vercel Analytics.
-        Actualmente las rutas excluidas de esa carga son: <strong style={S.strong}>/vigila</strong>, <strong style={S.strong}>/login</strong>,{' '}
+        La analítica opcional (Google Analytics 4 y Vercel Analytics) y la medición propia de uso
+        (por ejemplo, <strong style={S.strong}>nartalis_anon_id</strong>, <strong style={S.strong}>nartalis_session_id</strong>,{' '}
+        <strong style={S.strong}>nartalis_session_last_activity</strong>, <strong style={S.strong}>nartalis_visitor_id</strong> y marcas técnicas locales)
+        solo se activan si aceptas desde el banner o preferencias. Si rechazas o no decides, no se cargan ni se usan para tracking.
+        Microsoft Clarity no está activa en el código actual.
+      </p>
+      <p style={S.p}>
+        Aunque aceptes, la analítica no se carga en rutas sensibles: <strong style={S.strong}>/vigila</strong>, <strong style={S.strong}>/login</strong>,{' '}
         <strong style={S.strong}>/registro</strong>, <strong style={S.strong}>/espacio</strong> y <strong style={S.strong}>/admin</strong> (incluidas sus subrutas).
+        Puedes cambiar o retirar tu elección desde ?Preferencias de cookies? en el pie de página.
       </p>
       <p style={S.p}>
-        El mecanismo de consentimiento/preferencias de cookies y la configuración final de analítica están pendientes de completar y revisión legal.
+        La configuración legal final de cookies/analítica (incluidas bases jurídicas y transferencias, si aplican) está pendiente de completar y revisión legal.
         [Pendiente de completar y revisión legal antes de publicar]
       </p>
 
       <h2 style={S.h2}>4. Destinatarios o encargados</h2>
       <p style={S.p}>
         Según la funcionalidad utilizada, pueden intervenir proveedores tecnológicos necesarios para prestar el servicio,
-        como alojamiento/infraestructura, base de datos, envío de correo, analítica y transcripción de audio.
-        En el código actual aparecen integraciones con Vercel, Neon, Resend, Google, Microsoft y OpenAI, además de consultas a la AEMPS/CIMA.
+        como alojamiento/infraestructura, base de datos, envío de correo, analítica opcional y transcripción de audio.
+        En el código actual aparecen integraciones con Vercel, Neon, Resend, Google y OpenAI, además de consultas a la AEMPS/CIMA.
+        Microsoft Clarity no está activa en el código actual.
       </p>
       <p style={S.p}>
         La identificación completa de encargados, contratos, transferencias internacionales y garantías aplicables está pendiente de completar y revisión legal.
