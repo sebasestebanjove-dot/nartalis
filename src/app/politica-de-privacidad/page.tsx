@@ -26,83 +26,167 @@ export default function PoliticaDePrivacidadPage() {
       <h1 style={S.h1}>Política de Privacidad</h1>
       <p style={S.lastUpdate}>Última actualización: pendiente de revisión legal</p>
 
-      <h2 style={S.h2}>1. Responsable</h2>
-      <ul style={S.ul}>
-        <li style={S.li}><strong style={S.strong}>Responsable:</strong> XXXX</li>
-        <li style={S.li}><strong style={S.strong}>NIF/CIF:</strong> XXXX</li>
-        <li style={S.li}><strong style={S.strong}>Domicilio:</strong> XXXX, XXXX, España</li>
-        <li style={S.li}><strong style={S.strong}>Contacto de privacidad:</strong> privacidad@nartalis.com</li>
-        <li style={S.li}><strong style={S.strong}>Contacto general:</strong> info@nartalis.com</li>
-      </ul>
-
-      <h2 style={S.h2}>2. Contacto</h2>
+      <h2 style={S.h2}>1. Responsable del tratamiento</h2>
       <p style={S.p}>
-        Para ejercer derechos o resolver dudas sobre privacidad, escribe a{' '}
-        <strong style={S.strong}>privacidad@nartalis.com</strong>. Para cuestiones generales del servicio,
-        puedes escribir a <strong style={S.strong}>info@nartalis.com</strong>.
-      </p>
-
-      <h2 style={S.h2}>3. Datos</h2>
-      <ul style={S.ul}>
-        <li style={S.li}><strong style={S.strong}>Cuenta/espacio:</strong> datos de cuenta e identificación necesarios para el acceso, y datos que guardas en tu espacio (medicamentos guardados/historial personal) cuando usas esas funciones.</li>
-        <li style={S.li}><strong style={S.strong}>Búsquedas y eventos:</strong> datos técnicos/uso de búsqueda y eventos de producto solo cuando aceptas la analítica opcional y fuera de rutas sensibles.</li>
-        <li style={S.li}><strong style={S.strong}>Vigila:</strong> correo y CN del medicamento solicitado, junto con datos necesarios para gestionar la suscripción y avisos.</li>
-        <li style={S.li}><strong style={S.strong}>Tokens:</strong> tokens técnicos de confirmación, baja y acciones de Vigila, tratados de forma segura.</li>
-        <li style={S.li}><strong style={S.strong}>Correos entrantes:</strong> mensajes y metadatos necesarios para atender solicitudes que envíes a los canales de contacto.</li>
-      </ul>
-
-      <h2 style={S.h2}>4. Finalidades/bases</h2>
-      <ul style={S.ul}>
-        <li style={S.li}><strong style={S.strong}>Cuenta:</strong> prestar y gestionar tu cuenta/espacio personal.</li>
-        <li style={S.li}><strong style={S.strong}>Consentimiento Vigila:</strong> gestionar la solicitud, confirmación, avisos y bajas de Nartalis Vigila.</li>
-        <li style={S.li}><strong style={S.strong}>Consentimiento analítica:</strong> medir uso del servicio de forma opcional cuando lo aceptas.</li>
-        <li style={S.li}><strong style={S.strong}>Seguridad:</strong> prevenir abuso, proteger el servicio y mantener trazabilidad técnica necesaria.</li>
-        <li style={S.li}><strong style={S.strong}>Derechos:</strong> atender solicitudes de privacidad y ejercicio de derechos.</li>
-      </ul>
-
-      <h2 style={S.h2}>5. Encargados</h2>
-      <p style={S.p}>
-        Pueden intervenir proveedores necesarios para prestar el servicio, entre ellos:
-      </p>
-      <ul style={S.ul}>
-        <li style={S.li}><strong style={S.strong}>Vercel:</strong> alojamiento/infraestructura.</li>
-        <li style={S.li}><strong style={S.strong}>Neon:</strong> base de datos.</li>
-        <li style={S.li}><strong style={S.strong}>Resend:</strong> envío de correos.</li>
-        <li style={S.li}><strong style={S.strong}>GA4:</strong> analítica solo si aceptas la analítica opcional.</li>
-        <li style={S.li}><strong style={S.strong}>OpenAI:</strong> solo transcripción de voz en servidor cuando usas esa función.</li>
-      </ul>
-
-      <h2 style={S.h2}>6. Transferencias</h2>
-      <p style={S.p}>
-        <strong style={S.strong}>XXXX pendiente DPA/región.</strong> La información completa sobre transferencias internacionales,
-        garantías y documentación de encargados está pendiente de revisión legal.
-      </p>
-
-      <h2 style={S.h2}>7. Retenciones</h2>
-      <p style={S.p}>
-        Se aplican las retenciones ya aprobadas para Vigila y analítica en la configuración actual del servicio.
-        Las retenciones adicionales y el detalle legal completo quedan pendientes de revisión legal.
-      </p>
-
-      <h2 style={S.h2}>8. Derechos y baja Vigila/baja total</h2>
-      <p style={S.p}>
-        Puedes solicitar acceso, rectificación, supresión, oposición, limitación y portabilidad cuando proceda escribiendo a{' '}
-        <strong style={S.strong}>privacidad@nartalis.com</strong>.
+        <strong style={S.strong}>Responsable:</strong> XXXX
       </p>
       <p style={S.p}>
-        En Vigila puedes usar la baja desde los enlaces de los correos o solicitar la baja total asociada a tu correo.
-        La eliminación de cuenta/espacio de Nartalis y la baja de Vigila son acciones separadas.
+        <strong style={S.strong}>NIF/CIF:</strong> XXXX
+      </p>
+      <p style={S.p}>
+        <strong style={S.strong}>Domicilio:</strong> XXXX, XXXX, España
+      </p>
+      <p style={S.p}>
+        <strong style={S.strong}>Sitio web:</strong> nartalis.com
+      </p>
+      <p style={S.p}>
+        <strong style={S.strong}>Contacto de privacidad y derechos:</strong>{' '}
+        <strong style={S.strong}>privacidad@nartalis.com</strong>
+      </p>
+      <p style={S.p}>
+        <strong style={S.strong}>Contacto general:</strong>{' '}
+        <strong style={S.strong}>info@nartalis.com</strong>
+      </p>
+      <p style={S.p}>
+        Nartalis ofrece un buscador informativo de medicamentos basado en datos oficiales
+        de la AEMPS/CIMA y funcionalidades adicionales como espacio personal y avisos de suministro (Vigila).
       </p>
 
-      <h2 style={S.h2}>9. Cookies y preferencias</h2>
+      <h2 style={S.h2}>2. Datos que tratamos y finalidades</h2>
+
+      <h3 style={S.h3}>2.1. Cuenta y espacio personal</h3>
       <p style={S.p}>
-        Puedes aceptar o rechazar la analítica opcional y cambiar tu elección desde las preferencias de cookies.
-        Consulta la <Link href="/politica-de-cookies" style={{ color: '#93C5FD', textDecoration: 'underline' }}>Política de cookies</Link> para el detalle.
+        Si creas una cuenta o usas tu espacio personal, podemos tratar: nombre, correo electrónico,
+        imagen de avatar (si se facilita), proveedor de acceso (correo o proveedor externo),
+        identificadores de proveedor OAuth cuando corresponda, hash de contraseña (si usas acceso por correo),
+        estado de la cuenta, plan/rol, verificación de correo y fechas de creación, actualización y último acceso.
+      </p>
+      <p style={S.p}>
+        También tratamos los medicamentos guardados en tu espacio (número de registro, nombre y favorito)
+        y el historial de consultas personales (número de registro, nombre y fecha de consulta).
+      </p>
+      <p style={S.p}>
+        Finalidad: crear y gestionar tu cuenta, iniciar sesión, mantener tu espacio personal y permitirte
+        exportar o eliminar tu cuenta. La base jurídica aplicable está pendiente de completar y revisión legal.
+        [Pendiente de completar y revisión legal antes de publicar]
+      </p>
+      <p style={S.p}>
+        La cuenta/espacio de Nartalis y los avisos de Nartalis Vigila se gestionan por separado:
+        eliminar la cuenta de Nartalis no da de baja automáticamente los avisos de Vigila.
       </p>
 
-      <h2 style={S.h2}>10. Fecha</h2>
+      <h3 style={S.h3}>2.2. Nartalis Vigila (avisos de suministro)</h3>
       <p style={S.p}>
-        <strong style={S.strong}>Última actualización:</strong> pendiente de revisión legal.
+        Si solicitas avisos de Vigila, podemos tratar: correo electrónico, CN, número de registro,
+        nombre de medicamento/presentación/laboratorio, consentimiento y su versión/texto, estado de la suscripción,
+        tokens de acción hasheados, fechas de solicitud/confirmación/baja/expiración y datos técnicos necesarios para
+        comprobar el estado oficial de suministro AEMPS/CIMA y gestionar notificaciones.
+      </p>
+      <p style={S.p}>
+        Finalidad: gestionar la suscripción, confirmar el aviso, enviarte comunicaciones relacionadas con Vigila
+        y tramitar la baja o baja total.
+      </p>
+
+      <h3 style={S.h3}>2.3. Búsqueda, voz y uso del servicio</h3>
+      <p style={S.p}>
+        Cuando usas el buscador o funciones relacionadas, el servicio procesa la consulta necesaria para mostrar resultados.
+        La medición técnica/analítica del uso (por ejemplo, registros de búsqueda o eventos de uso del producto con identificadores técnicos
+        de visitante/sesión) solo se realiza si aceptas la analítica opcional y fuera de rutas sensibles
+        (<strong style={S.strong}>/vigila</strong>, <strong style={S.strong}>/login</strong>, <strong style={S.strong}>/registro</strong>,{' '}
+        <strong style={S.strong}>/espacio</strong> y <strong style={S.strong}>/admin</strong>, incluidas sus subrutas).
+        Sin consentimiento aceptado, la búsqueda sigue funcionando, pero no se crean ni usan para tracking esos identificadores ni se insertan esos registros de medición.
+      </p>
+      <p style={S.p}>
+        Nartalis no vincula identificadores anónimos de medición con tu cuenta en los flujos actuales de inicio de sesión, registro o eventos.
+      </p>
+      <p style={S.p}>
+        Voz: si usas funciones de voz en el navegador, el reconocimiento puede realizarse en tu navegador según la tecnología disponible.
+        Si utilizas la función de transcripción de audio del servidor, el audio se envía a OpenAI para convertirlo en texto.
+      </p>
+
+      <h3 style={S.h3}>2.4. Comunicaciones y soporte</h3>
+      <p style={S.p}>
+        Si nos contactas por correo, trataremos los datos que nos facilites para atender tu solicitud.
+        Los correos automáticos de avisos pueden enviarse desde <strong style={S.strong}>avisos@nartalis.com</strong>.
+      </p>
+
+      <h2 style={S.h2}>3. Cookies, almacenamiento local y analítica</h2>
+      <p style={S.p}>
+        Usamos cookies propias necesarias para el funcionamiento del servicio, como la cookie de sesión
+        <strong style={S.strong}> nartalis_session</strong> (duración máxima 30 días) y la cookie de preferencias
+        <strong style={S.strong}> nartalis_cookie_consent</strong> (duración máxima 180 días), que guarda tu elección de analítica.
+      </p>
+      <p style={S.p}>
+        También podemos usar almacenamiento local/sessionStorage del navegador para funcionalidades solicitadas por el usuario
+        (por ejemplo, estado temporal de autenticación/guardado o preferencias locales de interfaz). El detalle verificado está en la{' '}
+        <Link href="/politica-de-cookies" style={{ color: '#93C5FD', textDecoration: 'underline' }}>Política de cookies</Link>.
+      </p>
+      <p style={S.p}>
+        La analítica opcional (Google Analytics 4 y Vercel Analytics) y la medición propia de uso
+        (por ejemplo, <strong style={S.strong}>nartalis_anon_id</strong>, <strong style={S.strong}>nartalis_session_id</strong>,{' '}
+        <strong style={S.strong}>nartalis_session_last_activity</strong>, <strong style={S.strong}>nartalis_visitor_id</strong> y marcas técnicas locales)
+        solo se activan si aceptas desde el banner o preferencias. Si rechazas o no decides, no se cargan ni se usan para tracking.
+        Microsoft Clarity no está activa en el código actual.
+      </p>
+      <p style={S.p}>
+        Aunque aceptes, la analítica no se carga en rutas sensibles: <strong style={S.strong}>/vigila</strong>, <strong style={S.strong}>/login</strong>,{' '}
+        <strong style={S.strong}>/registro</strong>, <strong style={S.strong}>/espacio</strong> y <strong style={S.strong}>/admin</strong> (incluidas sus subrutas).
+        Puedes cambiar o retirar tu elección desde ?Preferencias de cookies? en el pie de página.
+      </p>
+      <p style={S.p}>
+        La configuración legal final de cookies/analítica (incluidas bases jurídicas y transferencias, si aplican) está pendiente de completar y revisión legal.
+        [Pendiente de completar y revisión legal antes de publicar]
+      </p>
+
+      <h2 style={S.h2}>4. Destinatarios o encargados</h2>
+      <p style={S.p}>
+        Según la funcionalidad utilizada, pueden intervenir proveedores tecnológicos necesarios para prestar el servicio,
+        como alojamiento/infraestructura, base de datos, envío de correo, analítica opcional y transcripción de audio.
+        En el código actual aparecen integraciones con Vercel, Neon, Resend, Google y OpenAI, además de consultas a la AEMPS/CIMA.
+        Microsoft Clarity no está activa en el código actual.
+      </p>
+      <p style={S.p}>
+        Transferencias internacionales: XXXX pendiente DPA/región. La identificación completa de encargados, contratos, garantías y documentación aplicable está pendiente de completar y revisión legal.
+      </p>
+
+      <h2 style={S.h2}>5. Plazos de conservación</h2>
+      <p style={S.p}>
+        Retenciones aprobadas para Vigila: solicitudes pendientes 30 días; suscripciones dadas de baja y tokens 90 días;
+        notificaciones, ejecuciones de revisión y eventos de suministro 12 meses.
+      </p>
+      <p style={S.p}>
+        Retenciones aprobadas para analítica/medición: search_log, eventos y identity_map 90 días; search_stats 12 meses; name_cache 180 días.
+      </p>
+      <p style={S.p}>
+        Otras retenciones (cuenta activa, correo entrante, logs y copias de seguridad, y configuración de analítica)
+        están pendientes de definir y revisión legal. [Pendiente de completar y revisión legal antes de publicar]
+      </p>
+      <p style={S.p}>
+        Si eliminas tu cuenta de Nartalis, se eliminan la cuenta y los datos de espacio asociados en el servicio,
+        y se aplican las eliminaciones técnicas previstas en el código para registros vinculados. Esta acción no elimina los avisos de Vigila.
+      </p>
+
+      <h2 style={S.h2}>6. Derechos</h2>
+      <p style={S.p}>
+        Puedes solicitar acceso, rectificación, supresión, oposición, limitación y portabilidad cuando proceda,
+        escribiendo a <strong style={S.strong}>privacidad@nartalis.com</strong>.
+      </p>
+      <p style={S.p}>
+        Si tienes cuenta de Nartalis, puedes exportar tus datos y eliminar tu cuenta desde tu espacio personal
+        (requiere inicio de sesión y confirmación de contraseña). Si tu cuenta no tiene contraseña de Nartalis,
+        contacta en <strong style={S.strong}>privacidad@nartalis.com</strong>.
+      </p>
+      <p style={S.p}>
+        Para Vigila, puedes darte de baja desde los enlaces incluidos en los correos o solicitar la baja total escribiendo desde el correo afectado.
+        La información completa sobre verificación de identidad y plazos de respuesta está pendiente de completar y revisión legal.
+        [Pendiente de completar y revisión legal antes de publicar]
+      </p>
+
+      <h2 style={S.h2}>7. Seguridad</h2>
+      <p style={S.p}>
+        Aplicamos medidas técnicas y organizativas razonables para proteger los datos. La descripción completa de medidas,
+        bases jurídicas y transferencias internacionales está pendiente de completar y revisión legal.
+        [Pendiente de completar y revisión legal antes de publicar]
       </p>
 
       <hr style={S.hr} />
