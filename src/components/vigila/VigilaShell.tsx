@@ -243,7 +243,6 @@ export default function VigilaShell({ initialCn = null, initialNregistro = null 
         <header className={styles.header}>
           <div>
             <div className={styles.brandRow}><span className={styles.brandMark}>N</span><span className={styles.brandName}>Nartalis Vigila</span></div>
-            <p className={styles.kicker}>Vigila</p>
             <h1 className={styles.h1}>Avisos si cambia el suministro de tu medicamento</h1>
             <p className={styles.lead}>Busca un medicamento, elige la presentación exacta (CN) y revisa su estado oficial de suministro AEMPS. Sin promesas de stock en farmacia.</p>
           </div>
