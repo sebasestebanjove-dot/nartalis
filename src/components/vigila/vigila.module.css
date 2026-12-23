@@ -103,3 +103,5 @@
 .checkRow { margin-top:12px; display:flex; gap:10px; align-items:flex-start; font-size:13px; line-height:1.7; color:#425554; }
 .checkRow input { margin-top:3px; width:18px; height:18px; accent-color:#0F766E; flex-shrink:0; }
 .hpField { position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden; }
+
+.docLinks{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 18px}.docLink{border:1px solid #B9D8D2;background:#fff;color:#0F766E;border-radius:999px;padding:8px 12px;font-size:13px;font-weight:600;text-decoration:none}.docLink:hover{background:#E6F4F1}.docLink:focus-visible{outline:2px solid #0F766E;outline-offset:2px}

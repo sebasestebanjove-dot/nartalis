@@ -5,6 +5,7 @@ import { AlertTriangle, CheckCircle2, Clock3, XCircle } from "lucide-react";
 import type { Medicamento } from "@/components/farma/types";
 import type { getVigilaSupplyState } from "@/lib/vigila-cn";
 import { formatSyncedAtMadrid } from "@/lib/suministro";
+import { makeSlug } from "@/lib/slug";
 import styles from "./vigila.module.css";
 
 type SupplyView = {
@@ -69,6 +70,11 @@ export default function VigilaDetailPanel({ med, selectedCn, onSelectPresentatio
         {selected ? selected.nombre : "Selecciona una presentación concreta"}
         {selectedCn ? ` · CN ${selectedCn}` : ""} · Fuente AEMPS/CIMA
       </p>
+      <div className={styles.docLinks}>
+        <a className={styles.docLink} href={`/prospectos/${makeSlug(med.nombre, med.registro)}?source=vigila`}>Ver ficha en Nartalis</a>
+        {med.prospectoUrl && <a className={styles.docLink} href={med.prospectoUrl} target="_blank" rel="noreferrer">Ver prospecto</a>}
+        {med.fichaTecnicaUrl && <a className={styles.docLink} href={med.fichaTecnicaUrl} target="_blank" rel="noreferrer">Ver ficha técnica</a>}
+      </div>
 
       <div className={styles.section}>
         <div className={styles.sectionHead}>

@@ -104,6 +104,7 @@ export default function ProspectoView({ medicamento, relatedPa, relatedAtc, cano
   const [speaking, setSpeaking] = useState(false);
   const [showLegend, setShowLegend] = useState(false);
   const [selectedCn, setSelectedCn] = useState('');
+  const [fromVigila, setFromVigila] = useState(false);
   const legendRef = useRef<HTMLDivElement>(null);
   const lastHandledRegistro = useRef<string | null>(null);
   const m = medicamento;
@@ -129,7 +130,10 @@ export default function ProspectoView({ medicamento, relatedPa, relatedAtc, cano
     let source = 'internal';
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
-      if (params.get('source') === 'contextual') {
+      if (params.get('source') === 'vigila') {
+        source = 'vigila';
+        setFromVigila(true);
+      } else if (params.get('source') === 'contextual') {
         source = 'contextual';
       } else {
         const ref = document.referrer || '';
@@ -340,13 +344,15 @@ export default function ProspectoView({ medicamento, relatedPa, relatedAtc, cano
         })()}
 
         {/* Guardar en mi espacio */}
-        <SaveMedButton
-          nregistro={m.registro}
-          nombre={m.nombre}
-          initialSessionUser={initialSessionUser ?? null}
-          initialIsSaved={initialIsSaved}
-          initialIsFavorite={initialIsFavorite}
-        />
+        {!fromVigila && (
+          <SaveMedButton
+            nregistro={m.registro}
+            nombre={m.nombre}
+            initialSessionUser={initialSessionUser ?? null}
+            initialIsSaved={initialIsSaved}
+            initialIsFavorite={initialIsFavorite}
+          />
+        )}
 
         {/* ── Q&A / AEO block ── */}
         <div style={{ ...styles.section, marginTop: '0.25rem' }}>
