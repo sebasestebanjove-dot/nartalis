@@ -38,6 +38,9 @@ export default function PrivacidadDerechosPage() {
 
         <H2>Canal de contacto</H2>
         <P>
+          Responsable: <strong>XXXX</strong> (NIF/CIF: <strong>XXXX</strong>, domicilio: <strong>XXXX, XXXX, España</strong>).
+        </P>
+        <P>
           Puedes escribir a <a href="mailto:privacidad@nartalis.com" style={linkStyle}>privacidad@nartalis.com</a> para solicitudes de privacidad o derechos.
         </P>
         <P>
