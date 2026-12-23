@@ -40,7 +40,7 @@ export default function VigilaListPanel(props: Props) {
           onChange={(e) => onQueryChange(e.target.value)}
           onKeyDown={onInputKeyDown}
           onFocus={onFocus}
-          placeholder="Ej. Nolotil, paracetamol..."
+          placeholder="Ej. Nolotil, Aspirina C o 712729"
           autoComplete="off"
           className={styles.input}
           aria-label="Buscar medicamento"

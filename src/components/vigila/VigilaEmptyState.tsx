@@ -12,7 +12,7 @@ export default function VigilaEmptyState() {
       <div className={styles.emptySteps}>
         <div className={styles.step}><span className={styles.stepNum}>1</span><span>Busca el medicamento</span></div>
         <div className={styles.step}><span className={styles.stepNum}>2</span><span>Selecciona la presentación (CN)</span></div>
-        <div className={styles.step}><span className={styles.stepNum}>3</span><span>Revisa el estado oficial</span></div>
+        <div className={styles.step}><span className={styles.stepNum}>3</span><span>Revisa el estado y activa el aviso</span></div>
       </div>
     </div>
   );
