@@ -67,8 +67,7 @@ export default function PoliticaDePrivacidadPage() {
       </p>
       <p style={S.p}>
         Finalidad: crear y gestionar tu cuenta, iniciar sesión, mantener tu espacio personal y permitirte
-        exportar o eliminar tu cuenta. La base jurídica aplicable está pendiente de completar y revisión legal.
-        [Pendiente de completar y revisión legal antes de publicar]
+        exportar o eliminar tu cuenta. Base jurídica: ejecución del servicio solicitado (art. 6.1.b RGPD) y, para seguridad y prevención de abuso, interés legítimo (art. 6.1.f RGPD).
       </p>
       <p style={S.p}>
         La cuenta/espacio de Nartalis y los avisos de Nartalis Vigila se gestionan por separado:
@@ -84,7 +83,7 @@ export default function PoliticaDePrivacidadPage() {
       </p>
       <p style={S.p}>
         Finalidad: gestionar la suscripción, confirmar el aviso, enviarte comunicaciones relacionadas con Vigila
-        y tramitar la baja o baja total.
+        y tramitar la baja o baja total. Base jurídica: tu consentimiento expreso (art. 6.1.a RGPD); como la presentación seguida puede revelar información sobre medicación, también consentimiento explícito para ese dato (art. 9.2.a RGPD). Puedes retirarlo dándote de baja.
       </p>
 
       <h3 style={S.h3}>2.3. Búsqueda, voz y uso del servicio</h3>
@@ -134,19 +133,15 @@ export default function PoliticaDePrivacidadPage() {
         Puedes cambiar o retirar tu elección desde ?Preferencias de cookies? en el pie de página.
       </p>
       <p style={S.p}>
-        La configuración legal final de cookies/analítica (incluidas bases jurídicas y transferencias, si aplican) está pendiente de completar y revisión legal.
-        [Pendiente de completar y revisión legal antes de publicar]
+        Base jurídica de la analítica opcional y de las cookies no esenciales: tu consentimiento (art. 6.1.a RGPD), revocable desde las preferencias de cookies.
       </p>
 
       <h2 style={S.h2}>4. Destinatarios o encargados</h2>
       <p style={S.p}>
-        Según la funcionalidad utilizada, pueden intervenir proveedores tecnológicos necesarios para prestar el servicio,
-        como alojamiento/infraestructura, base de datos, envío de correo, analítica opcional y transcripción de audio.
-        En el código actual aparecen integraciones con Vercel, Neon, Resend, Google y OpenAI, además de consultas a la AEMPS/CIMA.
-        Microsoft Clarity no está activa en el código actual.
+        Según la funcionalidad utilizada, pueden intervenir encargados tecnológicos necesarios para prestar el servicio: Vercel (alojamiento e infraestructura), Neon (base de datos), Resend (envío y recepción de correo), Google Analytics (solo si aceptas la analítica opcional) y OpenAI (solo si usas la transcripción de voz en servidor). La AEMPS/CIMA es la fuente pública oficial consultada para datos de medicamentos. Microsoft Clarity no está activa en el código actual.
       </p>
       <p style={S.p}>
-        Transferencias internacionales: XXXX pendiente DPA/región. La identificación completa de encargados, contratos, garantías y documentación aplicable está pendiente de completar y revisión legal.
+        Algunos proveedores pueden tratar datos fuera del Espacio Económico Europeo, principalmente en Estados Unidos. En esos casos se aplican los acuerdos de encargo de tratamiento y garantías previstas por cada proveedor, como cláusulas contractuales tipo o el Marco de Privacidad de Datos UE-EE. UU. cuando aplique. La verificación final de regiones, contratos y garantías está pendiente de revisión legal.
       </p>
 
       <h2 style={S.h2}>5. Plazos de conservación</h2>
