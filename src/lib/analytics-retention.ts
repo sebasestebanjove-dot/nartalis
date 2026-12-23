@@ -61,7 +61,7 @@ export const ANALYTICS_RETENTION_TABLE: Record<AnalyticsRetentionCategory, strin
 export const ANALYTICS_RETENTION_DATE_COLUMN: Record<AnalyticsRetentionCategory, string> = {
   search_log: "created_at",
   product_events: "created_at",
-  identity_map: "last_seen_at",
+  identity_map: "linked_at",
   search_stats: "last_searched_at",
   name_cache: "updated_at",
 };
