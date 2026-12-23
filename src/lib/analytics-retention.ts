@@ -141,12 +141,14 @@ export function parseAnalyticsRetentionRequest(input: unknown):
     categories = selected;
   }
 
-  const batchSize = input.batchSize ?? ANALYTICS_RETENTION_DEFAULT_BATCH_SIZE;
+  const batchSizeRaw = input.batchSize ?? ANALYTICS_RETENTION_DEFAULT_BATCH_SIZE;
+  const batchSize = typeof batchSizeRaw === "number" ? batchSizeRaw : NaN;
   if (!Number.isInteger(batchSize) || batchSize < 1 || batchSize > ANALYTICS_RETENTION_MAX_BATCH_SIZE) {
     return { ok: false, error: `batchSize must be an integer between 1 and ${ANALYTICS_RETENTION_MAX_BATCH_SIZE}` };
   }
 
-  const maxBatches = input.maxBatches ?? ANALYTICS_RETENTION_DEFAULT_MAX_BATCHES;
+  const maxBatchesRaw = input.maxBatches ?? ANALYTICS_RETENTION_DEFAULT_MAX_BATCHES;
+  const maxBatches = typeof maxBatchesRaw === "number" ? maxBatchesRaw : NaN;
   if (!Number.isInteger(maxBatches) || maxBatches < 1 || maxBatches > ANALYTICS_RETENTION_MAX_BATCHES) {
     return { ok: false, error: `maxBatches must be an integer between 1 and ${ANALYTICS_RETENTION_MAX_BATCHES}` };
   }

@@ -4,6 +4,7 @@ import { getNartalisSession } from '@/lib/auth';
 import { cimaBreaker } from '@/lib/circuit-breaker';
 import { ingestPrinciplesBatch, collectPaPairs } from '@/lib/pa-principle';
 import { getTrackingIdsIfAllowed, isTestRequest } from '../../../../lib/search-tracking';
+import { hasAnalyticsConsentFromRequest, isSensitiveAnalyticsPath } from '../../../../lib/consent';
 
 function levenshtein(a: string, b: string): number {
   const m = a.length, n = b.length;
@@ -34,6 +35,20 @@ function isSimilar(q: string, suggestion: string): boolean {
 function normalizeSearch(q: string): string {
   return q.trim().toLowerCase();
 }
+
+function shouldWriteSearchStats(req: NextRequest): boolean {
+  return hasAnalyticsConsentFromRequest(req) && !isSensitiveAnalyticsPath(req.nextUrl.pathname);
+}
+
+async function upsertSearchStats(query: string, req: NextRequest): Promise<void> {
+  if (!shouldWriteSearchStats(req)) return;
+  const normalizedQ = normalizeSearch(query);
+  if (!normalizedQ) return;
+  try {
+    await sql`INSERT INTO farma_search_stats (query_normalized, search_count, last_searched_at, first_searched_at) VALUES (${normalizedQ}, 1, NOW(), NOW()) ON CONFLICT (query_normalized) DO UPDATE SET search_count = farma_search_stats.search_count + 1, last_searched_at = NOW()`;
+  } catch {}
+}
+
 
 // Origen de la búsqueda (trazabilidad interna). El total y el Top 5 son SIEMPRE
 // globales: source/source_page solo describen el punto de entrada.
@@ -297,6 +312,7 @@ export async function GET(request: NextRequest) {
   if (!q || q.length < 2) {
     return respond({ error: 'Introduce al menos 2 caracteres' }, 400);
   }
+  await upsertSearchStats(q, request);
 
   // user_id SIEMPRE se resuelve server-side desde la sesión. Nunca del cliente.
   let userId: string | null = null;

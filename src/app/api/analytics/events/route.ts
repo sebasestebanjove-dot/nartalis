@@ -1,6 +1,5 @@
 import { NextRequest } from 'next/server'
 import { sql } from '../../../../lib/db'
-import { getNartalisSession } from '../../../../lib/auth'
 import { getTrackingIdsIfAllowed } from '../../../../lib/search-tracking'
 import { hasAnalyticsConsentFromRequest, isSensitiveAnalyticsPath } from '../../../../lib/consent'
 
@@ -48,12 +47,6 @@ export async function POST(req: NextRequest) {
   }
   const source = typeof payload.source === 'string' && SOURCES.has(payload.source) ? payload.source : null
 
-  let userId: string | null = null
-  try {
-    const session = await getNartalisSession()
-    userId = session?.id ?? null
-  } catch { /* sin sesión */ }
-
   let anonymousId: string | null = null
   let sessionId: string | null = null
   try {
@@ -69,11 +62,11 @@ export async function POST(req: NextRequest) {
   try {
     await sql`
       INSERT INTO nartalis_events (
-        event_name, visitor_id, user_id, page, nregistro, source,
+        event_name, visitor_id, page, nregistro, source,
         anonymous_id, session_id
       )
       VALUES (
-        ${eventName}, ${null}, ${userId},
+        ${eventName}, ${null},
         ${page}, ${nregistro}, ${source},
         ${anonymousId}, ${sessionId}
       )

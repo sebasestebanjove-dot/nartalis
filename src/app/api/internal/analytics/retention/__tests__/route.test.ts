@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
-vi.mock("../../../../../../../lib/analytics-retention-db", () => ({
+vi.mock("../../../../../../lib/analytics-retention-db", () => ({
   runAnalyticsRetention: vi.fn(),
 }));
 
@@ -93,7 +93,7 @@ describe("POST /api/internal/analytics/retention", () => {
 
   it("runs dry_run and returns non-PII summary", async () => {
     const { POST } = await import("../route");
-    const { runAnalyticsRetention } = await import("../../../../../../../lib/analytics-retention-db");
+    const { runAnalyticsRetention } = await import("../../../../../../lib/analytics-retention-db");
     vi.mocked(runAnalyticsRetention).mockResolvedValue({
       ok: true,
       mode: "dry_run",
@@ -122,7 +122,7 @@ describe("POST /api/internal/analytics/retention", () => {
   it("maps already_running and partial_failure", async () => {
     process.env.ANALYTICS_RETENTION_EXECUTE_ENABLED = "1";
     const { POST } = await import("../route");
-    const { runAnalyticsRetention } = await import("../../../../../../../lib/analytics-retention-db");
+    const { runAnalyticsRetention } = await import("../../../../../../lib/analytics-retention-db");
 
     vi.mocked(runAnalyticsRetention).mockResolvedValueOnce({
       ok: false,

@@ -1,5 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
-import { getSupabase } from "@/lib/supabase";
+import { sql } from "./db";
 import {
   ANALYTICS_RETENTION_DATE_COLUMN,
   ANALYTICS_RETENTION_TABLE,
@@ -21,20 +20,23 @@ export class AnalyticsRetentionLockBusyError extends Error {
   }
 }
 
+type RpcDb = {
+  rpc: (name: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }>;
+};
+
 type DbOptions = {
-  db?: SupabaseClient;
+  db?: RpcDb;
   now?: Date;
   sleep?: (ms: number) => Promise<void>;
 };
 
-type SqlResult = { data: unknown; error: { message: string } | null };
-
-async function runSql(db: SupabaseClient, query: string): Promise<unknown> {
-  const { data, error } = (await (db as unknown as {
-    rpc: (name: string, args: Record<string, unknown>) => Promise<SqlResult>;
-  }).rpc("exec_sql", { query })) as SqlResult;
-  if (error) throw new Error(error.message);
-  return data;
+async function runSql(query: string, db?: RpcDb): Promise<unknown> {
+  if (db) {
+    const { data, error } = await db.rpc("exec_sql", { query });
+    if (error) throw new Error(error.message);
+    return data;
+  }
+  return await (sql as unknown as { unsafe: (q: string) => Promise<unknown> }).unsafe(query);
 }
 
 function rowsOf(data: unknown): Record<string, unknown>[] {
@@ -72,26 +74,26 @@ function validateCategoryConfig(category: AnalyticsRetentionCategory): { table: 
 }
 
 async function countEligible(
-  db: SupabaseClient,
+  db: RpcDb | undefined,
   category: AnalyticsRetentionCategory,
   cutoffIso: string,
 ): Promise<number> {
   const { table, dateColumn } = validateCategoryConfig(category);
   const data = await runSql(
-    db,
     `SELECT COUNT(*)::int AS eligible FROM ${table} WHERE ${dateColumn} < ${quoteLiteral(cutoffIso)};`,
+    db,
   );
   return firstNumber(data, ["eligible", "count"]);
 }
 
 async function deleteBatch(
-  db: SupabaseClient,
+  db: RpcDb | undefined,
   category: AnalyticsRetentionCategory,
   cutoffIso: string,
   batchSize: number,
 ): Promise<{ affected: number; locked: boolean }> {
   const { table, dateColumn } = validateCategoryConfig(category);
-  const sql = `
+  const query = `
 WITH lock AS (
   SELECT pg_try_advisory_xact_lock(${LOCK_ID_1}, ${LOCK_ID_2}) AS acquired
 ), doomed AS (
@@ -109,7 +111,7 @@ WITH lock AS (
 SELECT
   COALESCE((SELECT acquired FROM lock), false) AS acquired,
   COALESCE((SELECT COUNT(*)::int FROM deleted), 0) AS affected;`;
-  const data = await runSql(db, sql);
+  const data = await runSql(query, db);
   const row = rowsOf(data)[0] ?? {};
   const acquired = row.acquired === true || row.acquired === "t" || row.acquired === 1 || row.acquired === "1";
   const affected = firstNumber(data, ["affected", "count"]);
@@ -117,7 +119,7 @@ SELECT
 }
 
 async function dryRunCategory(
-  db: SupabaseClient,
+  db: RpcDb | undefined,
   category: AnalyticsRetentionCategory,
   now: Date,
 ): Promise<AnalyticsRetentionCategoryResult> {
@@ -127,7 +129,7 @@ async function dryRunCategory(
 }
 
 async function executeCategory(
-  db: SupabaseClient,
+  db: RpcDb | undefined,
   category: AnalyticsRetentionCategory,
   now: Date,
   batchSize: number,
@@ -145,7 +147,7 @@ async function executeCategory(
     if (res.affected <= 0) break;
     affected += res.affected;
     batches += 1;
-    if (res.affected < batchSize) break;
+    if (res.affected < batchSize || affected >= eligible) break;
     if (i < maxBatches - 1) await sleep(0);
   }
 
@@ -169,7 +171,7 @@ export async function runAnalyticsRetention(
   request: AnalyticsRetentionRequest,
   options: DbOptions = {},
 ): Promise<AnalyticsRetentionRunResult> {
-  const db = options.db ?? getSupabase();
+  const db = options.db;
   const now = options.now ?? new Date();
   const sleep = options.sleep ?? (async () => {});
   const started = Date.now();

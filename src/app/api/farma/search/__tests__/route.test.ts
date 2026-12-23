@@ -1,37 +1,21 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { NextRequest } from 'next/server'
 
-type FromResult = { upsert: ReturnType<typeof vi.fn>; select: ReturnType<typeof vi.fn>; update: ReturnType<typeof vi.fn> }
-
 const mockState = vi.hoisted(() => {
-  const upsert = vi.fn().mockResolvedValue({ error: null })
-  const rpc = vi.fn().mockResolvedValue({ data: [], error: null })
-  const maybeSingle = vi.fn().mockResolvedValue({ data: { search_count: 1 }, error: null })
-  const selectEq = vi.fn().mockReturnValue({ maybeSingle })
-  const select = vi.fn().mockReturnValue({ eq: selectEq })
-  const eq2 = vi.fn().mockResolvedValue({ error: null })
-  const neq = vi.fn().mockReturnValue({ eq: eq2 })
-  const update = vi.fn().mockReturnValue({ neq })
-  const from = vi.fn().mockImplementation((table: string): FromResult => {
-    if (table === 'farma_search_stats') return { upsert, select, update }
-    return { upsert: vi.fn().mockResolvedValue({ error: null }), select: vi.fn().mockReturnThis(), update: vi.fn().mockReturnThis() as never }
-  })
-  return { upsert, rpc, from }
+  const tagged = vi.fn(async () => [])
+  return { tagged }
 })
 
-vi.mock('@/lib/db', () => ({ sql: vi.fn(async () => []) }))
+vi.mock('@/lib/db', () => {
+  const sql: any = (...args: unknown[]) => mockState.tagged(...args)
+  return { sql }
+})
 vi.mock('@/lib/auth', () => ({ getNartalisSession: vi.fn(async () => null) }))
-vi.mock('@/lib/circuit-breaker', () => ({ cimaBreaker: { run: async (fn) => fn() } }))
+vi.mock('@/lib/circuit-breaker', () => ({ cimaBreaker: { shouldAttemptCima: () => true, onCimaSuccess: () => {}, onCimaFailure: () => {}, getState: () => 'closed', setOpenTimeoutMs: () => {} } }))
 vi.mock('@/lib/pa-principle', () => ({ ingestPrinciplesBatch: vi.fn(), collectPaPairs: vi.fn(() => []) }))
-vi.mock('../../../../lib/search-tracking', () => ({ getTrackingIdsIfAllowed: () => ({ anonymousId: null, sessionId: null, visitorId: null }), isTestRequest: () => false }))
-vi.mock('@/lib/supabaseServer', () => ({
-  getSupabaseServer: () => ({
-    rpc: mockState.rpc,
-    from: mockState.from,
-  }),
-}))
+vi.mock('../../../../../lib/search-tracking', () => ({ getTrackingIdsIfAllowed: async () => ({ anonymousId: null, sessionId: null, visitorId: null }), isTestRequest: () => false }))
 
-import { POST } from '../route'
+import { GET } from '../route'
 
 const CIMA_ITEMS = [
   {
@@ -47,22 +31,6 @@ const CIMA_ITEMS = [
   },
 ]
 
-const CIMA_FULL = {
-  nregistro: '12345',
-  nombre: 'Medicamento Test 500 mg comprimidos',
-  labtitular: 'Lab Test',
-  pactivos: 'TEST',
-  formaFarmaceutica: { nombre: 'COMPRIMIDO' },
-  formaFarmaceuticaSimplificada: { nombre: 'COMPRIMIDO' },
-  dosis: '500 mg',
-  cpresc: 'Medicamento Sujeto A Prescripcion Medica',
-  viasAdministracion: [{ nombre: 'VIA ORAL' }],
-  principiosActivos: [{ nombre: 'TEST', cantidad: '500', unidad: 'mg' }],
-  presentaciones: [{ cn: '111111', nombre: 'Medicamento Test 500 mg, 20 comprimidos', comercializado: true, psum: true }],
-  fotos: [],
-  docs: [{ tipo: 2, url: 'https://cima.aemps.es/cima/pdfs/ft/12345/FT_12345.pdf', fecha: 1 }],
-}
-
 function mockCimaFetch() {
   return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: RequestInfo | URL) => {
     const url = String(input)
@@ -72,9 +40,6 @@ function mockCimaFetch() {
     if (url.includes('/cima/rest/medicamentos?')) {
       return new Response(JSON.stringify({ resultados: CIMA_ITEMS }), { status: 200 })
     }
-    if (url.includes('/cima/rest/medicamento?nregistro=')) {
-      return new Response(JSON.stringify(CIMA_FULL), { status: 200 })
-    }
     if (url.includes('/cima/rest/psuministro/')) {
       return new Response(JSON.stringify({ resultados: [] }), { status: 200 })
     }
@@ -83,18 +48,19 @@ function mockCimaFetch() {
 }
 
 function req(cookie = '', path = '/api/farma/search') {
-  return new NextRequest('http://localhost' + path, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', ...(cookie ? { cookie } : {}) },
-    body: JSON.stringify({ query: 'paracetamol' }),
+  return new NextRequest('http://localhost' + path + '?q=paracetamol', {
+    method: 'GET',
+    headers: cookie ? { cookie } : {},
   })
 }
 
-describe('POST /api/farma/search farma_search_stats consent gate', () => {
+function statsCalls() {
+  return mockState.tagged.mock.calls.filter((c) => String((c[0] as TemplateStringsArray | undefined)?.[0] ?? '').includes('farma_search_stats'))
+}
+
+describe('GET /api/farma/search farma_search_stats consent gate', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://example.supabase.co'
-    process.env.SUPABASE_SERVICE_ROLE_KEY = 'test-key'
   })
 
   afterEach(() => {
@@ -103,26 +69,25 @@ describe('POST /api/farma/search farma_search_stats consent gate', () => {
 
   it('does not upsert farma_search_stats without analytics consent', async () => {
     mockCimaFetch()
-    const res = await POST(req(''))
+    const res = await GET(req(''))
     expect(res.status).toBe(200)
-    expect(mockState.upsert).not.toHaveBeenCalled()
+    expect(statsCalls()).toHaveLength(0)
   })
 
   it('upserts farma_search_stats with consent on public route', async () => {
     mockCimaFetch()
-    const res = await POST(req('cookies-v1=%7B%22v%22%3A1%2C%22analytics%22%3Atrue%7D'))
+    const res = await GET(req('nartalis_cookie_consent=%7B%22v%22%3A%22cookies-v1%22%2C%22a%22%3A%22accepted%22%2C%22t%22%3A%222026-12-23T00%3A00%3A00.000Z%22%2C%22e%22%3A%222027-06-21T00%3A00%3A00.000Z%22%7D'))
     expect(res.status).toBe(200)
-    expect(mockState.upsert).toHaveBeenCalled()
-    const [payload, options] = mockState.upsert.mock.calls[0] as [Record<string, unknown>, Record<string, unknown>]
-    expect(payload.query_normalized).toBe('paracetamol')
-    expect(payload.search_count).toBe(1)
-    expect(options).toMatchObject({ onConflict: 'query_normalized', ignoreDuplicates: false })
+    const stats = statsCalls()
+    expect(stats.length).toBeGreaterThan(0)
+    const values = stats[0].slice(1)
+    expect(values).toContain('paracetamol')
   })
 
   it('does not upsert farma_search_stats on sensitive route even with consent', async () => {
     mockCimaFetch()
-    const res = await POST(req('cookies-v1=%7B%22v%22%3A1%2C%22analytics%22%3Atrue%7D', '/espacio'))
+    const res = await GET(req('nartalis_cookie_consent=%7B%22v%22%3A%22cookies-v1%22%2C%22a%22%3A%22accepted%22%2C%22t%22%3A%222026-12-23T00%3A00%3A00.000Z%22%2C%22e%22%3A%222027-06-21T00%3A00%3A00.000Z%22%7D', '/espacio'))
     expect(res.status).toBe(200)
-    expect(mockState.upsert).not.toHaveBeenCalled()
+    expect(statsCalls()).toHaveLength(0)
   })
 })
