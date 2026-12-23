@@ -10,7 +10,7 @@ export default function VigilaMobileNav({ active, onChange, hasSelection }: Prop
   return (
     <nav className={styles.mobileNav} aria-label="Navegación Vigila">
       <Link href="/" className={styles.mobileLink}><Home size={18} /><span>Inicio</span></Link>
-      <Link href="/espacio" className={styles.mobileLink}><User size={18} /><span>Botiquín</span></Link>
+      <span className={styles.mobileLink} aria-disabled="true" title="Próximamente" style={{ opacity: 0.45, filter: 'grayscale(1)', cursor: 'not-allowed' }}><User size={18} /><span>Botiquín</span></span>
       <button type="button" onClick={() => onChange("detail")} className={`${styles.mobileBtn} ${active === "detail" ? styles.mobileActive : ""}`} aria-current={active === "detail" ? "page" : undefined}>
         <Bell size={18} /><span>{hasSelection ? "Alerta" : "Alertas"}</span>
       </button>

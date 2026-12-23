@@ -27,7 +27,7 @@ export default function V2Favorites({ items }: Props) {
           title="Sin favoritos aún"
           description="Pulsa la estrella en un medicamento para guardarlo."
           ctaLabel="Explorar"
-          ctaHref="/"
+          ctaHref="/buscar"
         />
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column' as const, gap: 2 }}>

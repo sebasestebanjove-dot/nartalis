@@ -39,7 +39,7 @@ export default function V2History({ items }: Props) {
           title="Sin consultas recientes"
           description="Tus consultas aparecerán aquí."
           ctaLabel="Buscar"
-          ctaHref="/"
+          ctaHref="/buscar"
         />
       ) : (
         <div style={V.histCard}>

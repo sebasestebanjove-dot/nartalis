@@ -87,7 +87,7 @@ export default function MedicamentosView() {
             title="Aún no has guardado medicamentos"
             description="Guarda tus medicamentos desde su ficha para tenerlos siempre a mano."
             ctaLabel="Buscar medicamentos"
-            ctaHref="/"
+            ctaHref="/buscar"
           />
         ) : (
           <div style={V.medGrid} data-espacio-meds-full>

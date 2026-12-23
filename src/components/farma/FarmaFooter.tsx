@@ -56,6 +56,7 @@ export default function FarmaFooter() {
           <Link href="/privacidad/derechos" style={linkStyle}>Privacidad y derechos</Link>
           <Link href="/terminos-y-condiciones" style={linkStyle}>Términos y Condiciones</Link>
           <Link href="/aviso-legal" style={linkStyle}>Aviso Legal</Link>
+          <Link href="/buscar" style={linkStyle}>Buscar medicamentos</Link>
           <Link href="/medicamentos" style={linkStyle}>Medicamentos</Link>
           <Link href="/principios-activos" style={linkStyle}>Principios activos</Link>
           <Link href="/atc" style={linkStyle}>Clasificación ATC</Link>

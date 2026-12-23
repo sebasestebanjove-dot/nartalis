@@ -99,7 +99,7 @@ export default function EspacioDashboard({ name, welcome: _welcome, role: _role,
             <h1 style={{ fontSize: 30, lineHeight: 1.2, color: '#134E4A', margin: 0 }}>Mi espacio</h1>
             <p style={{ marginTop: 10, color: '#526160', fontSize: 15 }}>Hola{name ? `, ${name}` : ''}. Este es tu espacio personal de Nartalis.</p>
           </div>
-          <Link href="/" style={{ color: '#0F766E', fontSize: 14, textDecoration: 'underline', textUnderlineOffset: 3 }}>Ir a buscar medicamentos</Link>
+          <Link href="/buscar" style={{ color: '#0F766E', fontSize: 14, textDecoration: 'underline', textUnderlineOffset: 3 }}>Ir a buscar medicamentos</Link>
         </div>
 
         <section style={{ marginTop: 28, background: '#FFFFFF', border: '1px solid #DCEAE7', borderRadius: 16, padding: 20 }}>
