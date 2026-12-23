@@ -1,10 +1,9 @@
 import type { Metadata } from 'next';
-import FarmaWrapper from '@/components/farma/FarmaWrapper';
-import { getNartalisSession, toPublicUser } from '@/lib/auth';
+import VigilaShell from '@/components/vigila/VigilaShell';
 
 export const metadata: Metadata = {
-  title: 'Nartalis - Información oficial de medicamentos | AEMPS',
-  description: 'Consulta información oficial de medicamentos basada en datos de la AEMPS. Busca medicamentos, consulta prospectos y encuentra información clara y fiable en Nartalis.',
+  title: 'Nartalis Vigila - Avisos de suministro de medicamentos',
+  description: 'Busca tu medicamento, elige la presentación exacta por CN y consulta el estado oficial de suministro AEMPS/CIMA. Recibe un aviso si cambia.',
   robots: { index: true, follow: true },
   alternates: { canonical: 'https://nartalis.com/' },
   openGraph: {
@@ -12,8 +11,8 @@ export const metadata: Metadata = {
     siteName: 'Nartalis',
     locale: 'es_ES',
     url: 'https://nartalis.com/',
-    title: 'Nartalis - Información oficial de medicamentos | AEMPS',
-    description: 'Consulta información oficial de medicamentos basada en datos de la AEMPS. Busca medicamentos, consulta prospectos y encuentra información clara y fiable en Nartalis.',
+    title: 'Nartalis Vigila - Avisos de suministro de medicamentos',
+    description: 'Busca tu medicamento, elige la presentación exacta por CN y consulta el estado oficial de suministro AEMPS/CIMA. Recibe un aviso si cambia.',
     images: [
       {
         url: '/logos/logo_ok_2026.png',
@@ -25,8 +24,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Nartalis - Información oficial de medicamentos | AEMPS',
-    description: 'Consulta información oficial de medicamentos basada en datos de la AEMPS. Busca medicamentos, consulta prospectos y encuentra información clara y fiable en Nartalis.',
+    title: 'Nartalis Vigila - Avisos de suministro de medicamentos',
+    description: 'Busca tu medicamento, elige la presentación exacta por CN y consulta el estado oficial de suministro AEMPS/CIMA. Recibe un aviso si cambia.',
   },
 };
 
@@ -37,11 +36,6 @@ const WEB_SITE_LD_JSON = JSON.stringify({
   '@type': 'WebSite',
   name: 'Nartalis',
   url: 'https://nartalis.com/',
-  potentialAction: {
-    '@type': 'SearchAction',
-    target: 'https://nartalis.com/?q={search_term_string}',
-    'query-input': 'required name=search_term_string',
-  },
 });
 
 const ORG_LD_JSON = JSON.stringify({
@@ -52,13 +46,12 @@ const ORG_LD_JSON = JSON.stringify({
   description: 'Portal de consulta de informaci\u00f3n sobre medicamentos basado en datos oficiales de la AEMPS (CIMA).',
 });
 
-export default async function FarmaPage() {
-  const user = await getNartalisSession();
+export default function HomePage() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: WEB_SITE_LD_JSON }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ORG_LD_JSON }} />
-      <FarmaWrapper initialSessionUser={user ? toPublicUser(user) : null} />
+      <VigilaShell />
     </>
   );
 }

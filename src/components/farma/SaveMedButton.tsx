@@ -165,11 +165,11 @@ export default function SaveMedButton({
           }}
           aria-label={isFavorite ? 'Quitar de favoritos' : 'Añadir a favoritos'}
           aria-pressed={isFavorite}
-          disabled={!isSaved && saving}
+          disabled
           style={{
             ...styles.saveStar,
             ...(isFavorite ? styles.saveStarActive : {}),
-            ...(!isSaved && saving ? { opacity: 0.5, cursor: 'not-allowed' } : {}),
+            opacity: 0.45, filter: 'grayscale(1)', cursor: 'not-allowed',
           }}
         >
           <Star size={20} fill={isFavorite ? '#FBBF24' : 'none'} />
@@ -187,11 +187,11 @@ export default function SaveMedButton({
         ) : (
           <button
             onClick={handleSaveClick}
-            disabled={saving}
+            disabled aria-disabled="true" title="Próximamente"
             style={{
               ...styles.saveBtn,
               flex: 1,
-              ...(saving ? { opacity: 0.7, cursor: 'default' } : {}),
+              opacity: 0.45, filter: 'grayscale(1)', cursor: 'not-allowed',
             }}
           >
             <Bookmark size={17} /> {sessionUser ? 'Guardar en mi espacio' : 'Guardar y crear mi espacio gratis'}
