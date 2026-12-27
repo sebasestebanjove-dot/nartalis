@@ -8,14 +8,19 @@ vi.mock("../../../../../lib/vigila-subscription-db", () => ({
 vi.mock("../../../../../lib/vigila-mailer", () => ({
   sendVigilaEmail: vi.fn(),
 }));
+vi.mock("../../../../../lib/vigila-metrics", () => ({
+  incrementVigilaMetric: vi.fn(),
+}));
 
 import { unsubscribeAllByToken } from "../../../../../lib/vigila-subscription-db";
 import { sendVigilaEmail } from "../../../../../lib/vigila-mailer";
+import { incrementVigilaMetric } from "../../../../../lib/vigila-metrics";
 import { POST } from "../route";
 import { _resetRateLimitForTests, generateActionToken } from "../../../../../lib/vigila-subscription";
 
 const unsubscribeAllByTokenMock = vi.mocked(unsubscribeAllByToken);
 const sendVigilaEmailMock = vi.mocked(sendVigilaEmail);
+const mockedMetric = vi.mocked(incrementVigilaMetric);
 
 function makeReq(token: unknown, headers?: Record<string, string>, withQueryToken = false) {
   const url = withQueryToken && typeof token === "string"
@@ -40,11 +45,12 @@ describe("POST /api/vigila/unsubscribe-all", () => {
     delete process.env.VIGILA_EMAIL_SEND_ENABLED;
   });
 
-  it("token válido con transición real => baja DB y envía 1 correo resumen", async () => {
+  it("token vǭlido con transici��n real => baja DB y env��a 1 correo resumen", async () => {
     process.env.VIGILA_EMAIL_SEND_ENABLED = "1";
     unsubscribeAllByTokenMock.mockResolvedValue({
       ok: true, found: true, transitionedCount: 2, subscriberId: "subr-1",
       emailNormalized: "a@b.com", maxUnsubscribedAt: "2026-01-01T00:00:00.000Z",
+      originCounts: [{ originCode: "farmacia-001", count: 2 }],
     });
     sendVigilaEmailMock.mockResolvedValue({ ok: true, id: "email-1" });
 
@@ -61,24 +67,45 @@ describe("POST /api/vigila/unsubscribe-all", () => {
       idempotencyKey: "vigila-unsubscribe-all:subr-1:2026-01-01T00:00:00.000Z",
     });
     expect(sendVigilaEmailMock.mock.calls[0]?.[0]?.content?.text).not.toContain("token=");
+    expect(mockedMetric).toHaveBeenCalledWith({ eventName: "unsubscribe_all_success", originCode: "farmacia-001" });
+    expect(mockedMetric).toHaveBeenCalledWith({ eventName: "unsubscribe_subscription_total", originCode: "farmacia-001", amount: 2 });
   });
 
-  it("repetición / transitionedCount=0 => no envía correo", async () => {
+  it("baja total con varios origenes reparte conteos reales sin mixto", async () => {
     process.env.VIGILA_EMAIL_SEND_ENABLED = "1";
-    unsubscribeAllByTokenMock.mockResolvedValue({ ok: true, found: true, transitionedCount: 0, subscriberId: "subr-1" });
+    unsubscribeAllByTokenMock.mockResolvedValue({
+      ok: true, found: true, transitionedCount: 3, subscriberId: "subr-1",
+      emailNormalized: "a@b.com", maxUnsubscribedAt: "2026-01-01T00:00:00.000Z",
+      originCounts: [{ originCode: "directo", count: 1 }, { originCode: "farmacia-001", count: 2 }],
+    });
+    sendVigilaEmailMock.mockResolvedValue({ ok: true, id: "email-1" });
+
+    const res = await POST(makeReq(generateActionToken()));
+    expect(res.status).toBe(200);
+    expect(mockedMetric).toHaveBeenCalledWith({ eventName: "unsubscribe_all_success", originCode: "directo" });
+    expect(mockedMetric).toHaveBeenCalledWith({ eventName: "unsubscribe_subscription_total", originCode: "directo", amount: 1 });
+    expect(mockedMetric).toHaveBeenCalledWith({ eventName: "unsubscribe_subscription_total", originCode: "farmacia-001", amount: 2 });
+    const metricCalls = mockedMetric.mock.calls.map((c) => c[0] as { eventName: string; originCode?: string; amount?: number; cn?: string; page?: string });
+    expect(metricCalls.some((c) => c.originCode === "mixto")).toBe(false);
+  });
+
+  it("repetici��n / transitionedCount=0 => no env��a correo", async () => {
+    process.env.VIGILA_EMAIL_SEND_ENABLED = "1";
+    unsubscribeAllByTokenMock.mockResolvedValue({ ok: true, found: true, transitionedCount: 0, subscriberId: "subr-1", originCounts: [] });
     const res = await POST(makeReq(generateActionToken()));
     expect(res.status).toBe(200);
     expect(sendVigilaEmailMock).not.toHaveBeenCalled();
+    expect(mockedMetric).not.toHaveBeenCalled();
   });
 
-  it("token inválido => respuesta genérica y no DB", async () => {
+  it("token invǭlido => respuesta genǸrica y no DB", async () => {
     const res = await POST(makeReq("bad"));
     const body = await res.json();
     expect(res.status).toBe(200);
     expect(body).toEqual({
       ok: true,
       status: "unsubscribed_all",
-      message: "Si el enlace es válido, se darán de baja todos los avisos de Vigila asociados a ese correo.",
+      message: "Si el enlace es vǭlido, se darǭn de baja todos los avisos de Vigila asociados a ese correo.",
     });
     expect(unsubscribeAllByTokenMock).not.toHaveBeenCalled();
     expect(sendVigilaEmailMock).not.toHaveBeenCalled();
@@ -91,10 +118,10 @@ describe("POST /api/vigila/unsubscribe-all", () => {
     expect(unsubscribeAllByTokenMock).not.toHaveBeenCalled();
   });
 
-  it("gate apagado => aplica baja DB pero no envía Resend", async () => {
+  it("gate apagado => aplica baja DB pero no env��a Resend", async () => {
     unsubscribeAllByTokenMock.mockResolvedValue({
       ok: true, found: true, transitionedCount: 1, subscriberId: "subr-1",
-      emailNormalized: "a@b.com", maxUnsubscribedAt: "2026-01-01T00:00:00.000Z",
+      emailNormalized: "a@b.com", maxUnsubscribedAt: "2026-01-01T00:00:00.000Z", originCounts: [{ originCode: "farmacia-001", count: 1 }],
     });
     const res = await POST(makeReq(generateActionToken()));
     expect(res.status).toBe(200);
@@ -106,7 +133,7 @@ describe("POST /api/vigila/unsubscribe-all", () => {
     process.env.VIGILA_EMAIL_SEND_ENABLED = "1";
     unsubscribeAllByTokenMock.mockResolvedValue({
       ok: true, found: true, transitionedCount: 1, subscriberId: "subr-1",
-      emailNormalized: "a@b.com", maxUnsubscribedAt: "2026-01-01T00:00:00.000Z",
+      emailNormalized: "a@b.com", maxUnsubscribedAt: "2026-01-01T00:00:00.000Z", originCounts: [{ originCode: "directo", count: 1 }],
     });
     sendVigilaEmailMock.mockResolvedValue({ ok: false, reason: "provider_error" });
     const res = await POST(makeReq(generateActionToken()));
@@ -118,7 +145,7 @@ describe("POST /api/vigila/unsubscribe-all", () => {
   it("rate limit responde 429", async () => {
     const headers = { "x-real-ip": "203.0.113.10" };
     for (let i = 0; i < 10; i++) {
-      unsubscribeAllByTokenMock.mockResolvedValue({ ok: true, found: false, transitionedCount: 0 });
+      unsubscribeAllByTokenMock.mockResolvedValue({ ok: true, found: false, transitionedCount: 0, originCounts: [] });
       const res = await POST(makeReq(generateActionToken(), headers));
       expect(res.status).toBe(200);
     }

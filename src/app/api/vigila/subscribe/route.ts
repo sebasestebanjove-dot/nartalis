@@ -16,12 +16,13 @@ import {
   validateSubscribeRequest,
 } from "../../../../lib/vigila-subscription";
 import { upsertPendingSubscription } from "../../../../lib/vigila-subscription-db";
+import { incrementVigilaMetric } from "../../../../lib/vigila-metrics";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 const GENERIC_OK = {
   ok: true,
   status: "pending_confirmation",
-  message: "Si la solicitud es válida, recibirás un correo para confirmar el aviso.",
+  message: "Si la solicitud es vǭlida, recibirǭs un correo para confirmar el aviso.",
 };
 
 function json(body: unknown, status = 200) {
@@ -37,10 +38,10 @@ async function fetchPresentation(nregistro: string, cn: string): Promise<
   const cimaUrl = `https://cima.aemps.es/cima/rest/medicamento?nregistro=${encodeURIComponent(nregistro)}`;
   try {
     const res = await fetch(cimaUrl, { signal: AbortSignal.timeout(10000) });
-    if (!res.ok) return { ok: false, status: 503, error: "cima_unavailable", message: "No hemos podido verificar la presentación ahora mismo. Inténtalo de nuevo." };
+    if (!res.ok) return { ok: false, status: 503, error: "cima_unavailable", message: "No hemos podido verificar la presentaci��n ahora mismo. IntǸntalo de nuevo." };
     const data = (await res.json()) as CimaMed;
     const pres = Array.isArray(data?.presentaciones) ? data.presentaciones.find((p) => String(p?.cn) === cn) : null;
-    if (!pres) return { ok: false, status: 400, error: "invalid_request", message: "La presentación seleccionada no es válida." };
+    if (!pres) return { ok: false, status: 400, error: "invalid_request", message: "La presentaci��n seleccionada no es vǭlida." };
     return {
       ok: true,
       medName: String(data?.nombre || ""),
@@ -49,16 +50,16 @@ async function fetchPresentation(nregistro: string, cn: string): Promise<
       comerc: pres?.comerc,
     };
   } catch {
-    return { ok: false, status: 503, error: "cima_unavailable", message: "No hemos podido verificar la presentación ahora mismo. Inténtalo de nuevo." };
+    return { ok: false, status: 503, error: "cima_unavailable", message: "No hemos podido verificar la presentaci��n ahora mismo. IntǸntalo de nuevo." };
   }
 }
 
 export async function POST(request: NextRequest) {
   let body: unknown;
-  try { body = await request.json(); } catch { return json({ ok: false, error: "invalid_request", message: "Solicitud no válida." }, 400); }
+  try { body = await request.json(); } catch { return json({ ok: false, error: "invalid_request", message: "Solicitud no vǭlida." }, 400); }
   const parsed = validateSubscribeRequest((body || {}) as Record<string, unknown>);
   if (!parsed.ok) return json({ ok: false, error: parsed.error, message: parsed.message }, 400);
-  const { cn, nregistro, email, website } = parsed.data;
+  const { cn, nregistro, email, website, originCode } = parsed.data;
   if (website) return json(GENERIC_OK, 200);
 
   const ip = getTrustedClientIp(request.headers);
@@ -94,7 +95,7 @@ export async function POST(request: NextRequest) {
   const pres = await fetchPresentation(nregistro, cn);
   if (!pres.ok) return json({ ok: false, error: pres.error, message: pres.message }, pres.status);
   if (pres.comerc !== true) {
-    return json({ ok: false, error: "not_commercialized", message: "Esta presentación no admite avisos por correo." }, 400);
+    return json({ ok: false, error: "not_commercialized", message: "Esta presentaci��n no admite avisos por correo." }, 400);
   }
 
   let upsert;
@@ -106,6 +107,7 @@ export async function POST(request: NextRequest) {
       medName: pres.medName,
       presentationName: pres.presentationName,
       labName: pres.labName,
+      originCode,
       cooldownActive: (createdAt) => getCooldownRemainingMs(createdAt, Date.now()) > 0,
     });
   } catch {
@@ -142,8 +144,16 @@ export async function POST(request: NextRequest) {
   });
 
   if (!sendResult.ok) {
-    // Mantener pendiente y token de confirmación válido/no consumido. Solo se invalida al reintentar tras cooldown creando token nuevo.
-    return json({ ok: false, error: "send_failed", message: "No se ha podido enviar el correo de confirmación. Inténtalo de nuevo." }, 503);
+    // Mantener pendiente y token de confirmaci��n vǭlido/no consumido. Solo se invalida al reintentar tras cooldown creando token nuevo.
+    return json({ ok: false, error: "send_failed", message: "No se ha podido enviar el correo de confirmaci��n. IntǸntalo de nuevo." }, 503);
+  }
+
+  if (upsert.kind === "pending_created" || upsert.kind === "reactivated_pending") {
+    try {
+      await incrementVigilaMetric({ eventName: "subscribe_pending_started", originCode });
+    } catch {
+      console.error("vigila_metric_increment_failed", { eventName: "subscribe_pending_started" });
+    }
   }
 
   return json(GENERIC_OK, 200);

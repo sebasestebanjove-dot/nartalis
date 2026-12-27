@@ -8,14 +8,20 @@ vi.mock("../../../../../lib/vigila-subscription-db", () => ({
 vi.mock("../../../../../lib/vigila-mailer", () => ({
   sendVigilaEmail: vi.fn(),
 }));
+vi.mock("../../../../../lib/vigila-metrics", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../../../../lib/vigila-metrics")>();
+  return { ...actual, incrementVigilaMetric: vi.fn() };
+});
 import { upsertPendingSubscription, invalidateConfirmTokenByValue } from "../../../../../lib/vigila-subscription-db";
 import { sendVigilaEmail } from "../../../../../lib/vigila-mailer";
+import { incrementVigilaMetric } from "../../../../../lib/vigila-metrics";
 import { POST } from "../route";
 import { _resetRateLimitForTests } from "../../../../../lib/vigila-subscription";
 
 const mockedUpsert = vi.mocked(upsertPendingSubscription);
 const mockedSend = vi.mocked(sendVigilaEmail);
 const mockedInvalidate = vi.mocked(invalidateConfirmTokenByValue);
+const mockedMetric = vi.mocked(incrementVigilaMetric);
 
 function req(body: unknown, ip = "1.2.3.4") {
   return new NextRequest("http://localhost/api/vigila/subscribe", {
@@ -115,6 +121,7 @@ describe("POST /api/vigila/subscribe", () => {
     const body = await r.json();
     expect(body.debugSent).toBeUndefined();
     expect(mockedUpsert).not.toHaveBeenCalled();
+    expect(mockedMetric).not.toHaveBeenCalled();
   });
 
   it("rechaza comerc false", async () => {
@@ -192,6 +199,37 @@ describe("POST /api/vigila/subscribe", () => {
     const body = await r.json();
     expect(body.error).toBe("send_failed");
     expect(mockedInvalidate).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
+  it("origen permitido (allowlist compartida cliente/servidor) se acepta; no permitido cae a invalido", async () => {
+    process.env.NODE_ENV = "development";
+    process.env.VIGILA_EMAIL_SEND_ENABLED = "1";
+    process.env.VIGILA_PUBLIC_BASE_URL = "http://localhost:3011";
+    process.env.EMAIL_FROM_VIGILA = "Nartalis <avisos@nartalis.com>";
+    process.env.RESEND_API_KEY = "test";
+    process.env.NEXT_PUBLIC_VIGILA_METRICS_ORIGIN_ALLOWLIST = "farmacia-001,asociacion-001";
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({ nombre: "Med", labtitular: "Lab", presentaciones: [{ cn: "712729", nombre: "P", comerc: true }] }) })));
+    const token = Buffer.alloc(32, 1).toString("base64url");
+    const token2 = Buffer.alloc(32, 2).toString("base64url");
+    mockedUpsert.mockResolvedValue({ kind: "pending_created", subscriptionId: "sub1", confirmToken: token, unsubscribeToken: token2 } as Awaited<ReturnType<typeof upsertPendingSubscription>>);
+    mockedSend.mockResolvedValue({ ok: true, id: "x" });
+
+    const r1 = await POST(req({ ...validBody, origin: "farmacia-001" }, "2.2.2.2"));
+    expect(r1.status).toBe(200);
+    expect(mockedUpsert.mock.calls[0]?.[0]).toMatchObject({ originCode: "farmacia-001" });
+    expect(mockedMetric).toHaveBeenCalledWith({ eventName: "subscribe_pending_started", originCode: "farmacia-001" });
+
+    vi.clearAllMocks();
+    const token3 = Buffer.alloc(32, 3).toString("base64url");
+    const token4 = Buffer.alloc(32, 4).toString("base64url");
+    mockedUpsert.mockResolvedValue({ kind: "pending_created", subscriptionId: "sub2", confirmToken: token3, unsubscribeToken: token4 } as Awaited<ReturnType<typeof upsertPendingSubscription>>);
+    mockedSend.mockResolvedValue({ ok: true, id: "x2" });
+    const r2 = await POST(req({ ...validBody, origin: "farmacia-999" }, "3.3.3.3"));
+    expect(r2.status).toBe(200);
+    expect(mockedUpsert.mock.calls[0]?.[0]).toMatchObject({ originCode: "invalido" });
+    expect(mockedMetric).toHaveBeenCalledWith({ eventName: "subscribe_pending_started", originCode: "invalido" });
+    delete process.env.NEXT_PUBLIC_VIGILA_METRICS_ORIGIN_ALLOWLIST;
     vi.unstubAllGlobals();
   });
 

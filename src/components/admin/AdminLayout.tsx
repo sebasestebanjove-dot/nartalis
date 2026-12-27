@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { LayoutDashboard, Users, Search, Pill, Activity, BarChart3, ArrowLeft } from 'lucide-react'
+import { LayoutDashboard, Users, Search, Pill, Activity, BarChart3, ArrowLeft, Bell } from 'lucide-react'
 import type { PublicSessionUser } from '@/lib/auth'
 import AdminDashboardView from './AdminDashboardView'
 import AdminUsersView from './AdminUsersView'
@@ -10,16 +10,18 @@ import AdminSearchesView from './AdminSearchesView'
 import AdminMedsView from './AdminMedsView'
 import AdminActivityView from './AdminActivityView'
 import AdminAnalyticsView from './AdminAnalyticsView'
+import AdminVigilaMetricsView from './AdminVigilaMetricsView'
 
-export type AdminTab = 'resumen' | 'usuarios' | 'busquedas' | 'medicamentos' | 'actividad' | 'analytics'
+export type AdminTab = 'resumen' | 'usuarios' | 'busquedas' | 'medicamentos' | 'actividad' | 'analytics' | 'vigila'
 
 const TABS: { key: AdminTab; label: string; icon: React.ReactNode }[] = [
   { key: 'resumen', label: 'Resumen', icon: <LayoutDashboard size={16} /> },
   { key: 'usuarios', label: 'Usuarios', icon: <Users size={16} /> },
-  { key: 'busquedas', label: 'Búsquedas', icon: <Search size={16} /> },
+  { key: 'busquedas', label: 'B?squedas', icon: <Search size={16} /> },
   { key: 'medicamentos', label: 'Medicamentos', icon: <Pill size={16} /> },
   { key: 'actividad', label: 'Actividad', icon: <Activity size={16} /> },
   { key: 'analytics', label: 'Analytics', icon: <BarChart3 size={16} /> },
+  { key: 'vigila', label: 'Vigila', icon: <Bell size={16} /> },
 ]
 
 const S = {
@@ -128,7 +130,7 @@ export default function AdminLayout({ sessionUser }: { sessionUser: PublicSessio
         <div style={S.navRow}>
           <div>
             <div style={S.brand}>Nartalis</div>
-            <span style={S.brandSub}>Administración</span>
+            <span style={S.brandSub}>Administraci?n</span>
           </div>
           <span style={S.userBadge}>{sessionUser.name || sessionUser.email}</span>
           <Link href="/" style={S.backLink}>
@@ -155,6 +157,7 @@ export default function AdminLayout({ sessionUser }: { sessionUser: PublicSessio
         {tab === 'medicamentos' && <AdminMedsView />}
         {tab === 'actividad' && <AdminActivityView />}
         {tab === 'analytics' && <AdminAnalyticsView />}
+        {tab === 'vigila' && <AdminVigilaMetricsView />}
       </main>
     </div>
   )

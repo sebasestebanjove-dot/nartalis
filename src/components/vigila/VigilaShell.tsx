@@ -5,6 +5,7 @@ import { AlertTriangle, Loader2, Shield } from "lucide-react";
 import { getMedicamentoDetail, getSupplyStatusByCns } from "@/components/farma/api";
 import type { Medicamento } from "@/components/farma/types";
 import { getVigilaSupplyState, normalizeCnValue, normalizeNregistroValue, presentationBelongsToNregistro } from "@/lib/vigila-cn";
+import { normalizeMetricOriginFormat, readMetricOriginFromUrl, shouldEmitSearchExecutedMetric } from "@/lib/vigila-metrics";
 import type { SuggestionItem } from "./types";
 import VigilaListPanel from "./VigilaListPanel";
 import VigilaDetailPanel from "./VigilaDetailPanel";
@@ -21,6 +22,7 @@ type SupplyView = {
 };
 
 const emptySupply: SupplyView = { state: { kind: "loading", label: "Comprobando estado...", tone: "neutral" }, syncedAt: null, problems: [] };
+const ORIGIN_STORAGE_KEY = "nartalis_vigila_origen";
 
 export default function VigilaShell({ initialCn = null, initialNregistro = null }: Props) {
   const [query, setQuery] = useState("");
@@ -39,14 +41,40 @@ export default function VigilaShell({ initialCn = null, initialNregistro = null 
   const [voiceSupported, setVoiceSupported] = useState(false);
   const [voiceActive, setVoiceActive] = useState(false);
   const [voiceMsg, setVoiceMsg] = useState<string | null>(null);
+  const [originCode, setOriginCode] = useState<string>("directo");
   const suggestTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const suggestAbort = useRef<AbortController | null>(null);
   const recognitionRef = useRef<any>(null);
   const initDone = useRef(false);
+  const pageViewSentRef = useRef(false);
+  const lastSearchMetricRef = useRef<{ key: string; at: number } | null>(null);
 
   useEffect(() => {
     const w = window as any;
     setVoiceSupported(!!(w.SpeechRecognition || w.webkitSpeechRecognition));
+  }, []);
+
+  useEffect(() => {
+    if (pageViewSentRef.current) return;
+    pageViewSentRef.current = true;
+    const page = window.location.pathname === "/vigila" ? "/vigila" : "/";
+    const env = { NEXT_PUBLIC_VIGILA_METRICS_ORIGIN_ALLOWLIST: process.env.NEXT_PUBLIC_VIGILA_METRICS_ORIGIN_ALLOWLIST } as unknown as NodeJS.ProcessEnv;
+    const fromUrl = readMetricOriginFromUrl(window.location.href, env);
+    let stored: string | null = null;
+    try { stored = window.sessionStorage.getItem(ORIGIN_STORAGE_KEY); } catch {}
+    const storedNorm = stored ? normalizeMetricOriginFormat(stored) : "directo";
+    const nextOrigin = fromUrl.provided ? fromUrl.originCode : storedNorm;
+    if (fromUrl.provided && !fromUrl.rawInvalid) {
+      try { window.sessionStorage.setItem(ORIGIN_STORAGE_KEY, fromUrl.originCode); } catch {}
+    }
+    setOriginCode(nextOrigin);
+    void fetch("/api/vigila/metrics", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ eventName: "page_view", page, origin: nextOrigin }),
+      keepalive: true,
+      cache: "no-store",
+    }).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -61,15 +89,15 @@ export default function VigilaShell({ initialCn = null, initialNregistro = null 
       try {
         const med = await getMedicamentoDetail(nregistro);
         if (!presentationBelongsToNregistro(med.presentaciones || [], cn)) {
-          setError("El enlace no coincide con una presentación concreta. Busca el medicamento y selecciona su CN.");
+          setError("El enlace no coincide con una presentaciï¿½ï¿½n concreta. Busca el medicamento y selecciona su CN.");
           return;
         }
         setSelectedMed(med);
-        setSelectedCn(cn);
+        setSelectedCn(cn); // precarga: no cuenta como selecciÃ³n usuario
         setQuery(med.nombre || "");
         setMobileTab("detail");
       } catch {
-        setError("No se pudo cargar la presentación indicada. Puedes buscarla manualmente.");
+        setError("No se pudo cargar la presentaciï¿½ï¿½n indicada. Puedes buscarla manualmente.");
       } finally {
         setDetailLoading(false);
       }
@@ -109,11 +137,26 @@ export default function VigilaShell({ initialCn = null, initialNregistro = null 
       .filter((r) => r.nombre && r.registro)
       .slice(0, 10);
 
+  const emitMetric = (payload: Record<string, unknown>) => {
+    void fetch("/api/vigila/metrics", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(payload),
+      keepalive: true,
+      cache: "no-store",
+    }).catch(() => {});
+  };
+
   const runSearch = async (qRaw: string, opts?: { forceCima?: boolean }) => {
     const q = qRaw.trim();
     if (q.length < 3) {
       if (opts?.forceCima) setSearchError("Introduce al menos 3 caracteres.");
       return;
+    }
+    const searchMetric = shouldEmitSearchExecutedMetric({ query: q, nowMs: Date.now(), previous: lastSearchMetricRef.current });
+    lastSearchMetricRef.current = searchMetric.next;
+    if (searchMetric.emit) {
+      emitMetric({ eventName: "search_executed", origin: originCode });
     }
     if (suggestAbort.current) { try { suggestAbort.current.abort(); } catch {} }
     const controller = new AbortController();
@@ -143,7 +186,7 @@ export default function VigilaShell({ initialCn = null, initialNregistro = null 
         if (!r.ok || !data?.ok) {
           setSuggestions([]);
           setSuggestOpen(false);
-          setSearchError(data?.error || "No se pudo completar la búsqueda.");
+          setSearchError(data?.error || "No se pudo completar la bÇ§squeda.");
           return;
         }
         list = mapResults(data.results || []);
@@ -159,7 +202,7 @@ export default function VigilaShell({ initialCn = null, initialNregistro = null 
       if (!controller.signal.aborted) {
         setSuggestions([]);
         setSuggestOpen(false);
-        setSearchError("No se pudo completar la búsqueda.");
+        setSearchError("No se pudo completar la bÇ§squeda.");
       }
     } finally {
       if (!controller.signal.aborted) setSuggestLoading(false);
@@ -188,10 +231,14 @@ export default function VigilaShell({ initialCn = null, initialNregistro = null 
       const only = (med.presentaciones || []).length === 1 ? normalizeCnValue(med.presentaciones?.[0]?.cn) : null;
       const hinted = item.cn ? normalizeCnValue(item.cn) : null;
       const hintedValid = hinted && presentationBelongsToNregistro(med.presentaciones || [], hinted) ? hinted : null;
-      setSelectedCn(hintedValid || only);
+      const nextCn = hintedValid || only;
+      setSelectedCn((prev) => {
+        if (nextCn && nextCn !== prev) emitMetric({ eventName: "cn_selected", cn: nextCn, origin: originCode });
+        return nextCn;
+      });
       setMobileTab("detail");
     } catch {
-      setError("No se pudo cargar el medicamento. Inténtalo de nuevo.");
+      setError("No se pudo cargar el medicamento. IntÇ¸ntalo de nuevo.");
     } finally {
       setDetailLoading(false);
     }
@@ -213,7 +260,7 @@ export default function VigilaShell({ initialCn = null, initialNregistro = null 
     setVoiceMsg(null);
     const w = window as any;
     const Ctor = w.SpeechRecognition || w.webkitSpeechRecognition;
-    if (!Ctor) { setVoiceMsg("La voz no está disponible en este navegador. Puedes escribir el nombre del medicamento."); return; }
+    if (!Ctor) { setVoiceMsg("La voz no estÇ­ disponible en este navegador. Puedes escribir el nombre del medicamento."); return; }
     try {
       const rec = new Ctor();
       recognitionRef.current = rec;
@@ -224,18 +271,26 @@ export default function VigilaShell({ initialCn = null, initialNregistro = null 
         const text = ev?.results?.[0]?.[0]?.transcript || "";
         if (text) { setQuery(text); void runSearch(text, { forceCima: true }); }
       };
-      rec.onerror = () => { setVoiceActive(false); setVoiceMsg("No se pudo usar el micrófono. Puedes escribir el nombre del medicamento."); };
+      rec.onerror = () => { setVoiceActive(false); setVoiceMsg("No se pudo usar el micrï¿½ï¿½fono. Puedes escribir el nombre del medicamento."); };
       rec.onend = () => { setVoiceActive(false); };
       setVoiceActive(true);
       rec.start();
     } catch {
       setVoiceActive(false);
-      setVoiceMsg("La voz no está disponible en este navegador. Puedes escribir el nombre del medicamento.");
+      setVoiceMsg("La voz no estÇ­ disponible en este navegador. Puedes escribir el nombre del medicamento.");
     }
   };
 
   const stopVoice = () => { try { recognitionRef.current?.stop?.(); } catch {} setVoiceActive(false); };
-  const onSelectPresentation = (cn: string) => { setSelectedCn(cn); setMobileTab("detail"); };
+  const onSelectPresentation = (cn: string) => {
+    if (cn === selectedCn) {
+      setMobileTab("detail");
+      return;
+    }
+    setSelectedCn(cn);
+    emitMetric({ eventName: "cn_selected", cn, origin: originCode });
+    setMobileTab("detail");
+  };
 
   return (
     <main className={styles.page}>
@@ -244,15 +299,15 @@ export default function VigilaShell({ initialCn = null, initialNregistro = null 
           <div>
             <div className={styles.brandRow}><span className={styles.brandMark}>N</span><span className={styles.brandName}>Nartalis Vigila</span></div>
             <h1 className={styles.h1}>Avisos si cambia el suministro de tu medicamento</h1>
-            <p className={styles.lead}>Busca un medicamento, elige la presentación exacta (CN) y revisa su estado oficial de suministro AEMPS. Sin promesas de stock en farmacia.</p>
+            <p className={styles.lead}>Busca un medicamento, elige la presentaciï¿½ï¿½n exacta (CN) y revisa su estado oficial de suministro AEMPS. Sin promesas de stock en farmacia.</p>
           </div>
-          <div className={styles.trust}><Shield size={16} /> <span>Dato oficial AEMPS. No es consejo médico.</span></div>
+          <div className={styles.trust}><Shield size={16} /> <span>Dato oficial AEMPS. No es consejo mÇ¸dico.</span></div>
         </header>
 
         <div className={styles.grid}>
           <section className={`${styles.panel} ${mobileTab === "detail" ? styles.mobileHidden : ""}`}>
             <p className={styles.panelTitle}>Buscar medicamento</p>
-            <p className={styles.panelSub}>Elige la presentación exacta para consultar su estado oficial.</p>
+            <p className={styles.panelSub}>Elige la presentaciï¿½ï¿½n exacta para consultar su estado oficial.</p>
             <VigilaListPanel
               query={query}
               onQueryChange={onQueryChange}
@@ -275,9 +330,9 @@ export default function VigilaShell({ initialCn = null, initialNregistro = null 
             <div className={styles.helperBox}>
               <p className={styles.helperTitle}>Antes de activar avisos</p>
               <ul className={styles.helperList}>
-                <li>Selecciona la presentación exacta por CN.</li>
+                <li>Selecciona la presentaciï¿½ï¿½n exacta por CN.</li>
                 <li>Comprobamos problemas de suministro comunicados por AEMPS/CIMA.</li>
-                <li>Deja tu correo y confirma el aviso para esa presentación.</li>
+                <li>Deja tu correo y confirma el aviso para esa presentaciï¿½ï¿½n.</li>
               </ul>
             </div>
           </section>
@@ -292,6 +347,7 @@ export default function VigilaShell({ initialCn = null, initialNregistro = null 
                 selectedCn={selectedCn}
                 onSelectPresentation={onSelectPresentation}
                 supply={supply}
+                originCode={originCode}
               />
             )}
           </section>

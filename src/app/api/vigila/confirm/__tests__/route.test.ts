@@ -8,15 +8,20 @@ vi.mock("../../../../../lib/vigila-subscription-db", () => ({
 vi.mock("../../../../../lib/suministro", () => ({
   getProblemsForCns: vi.fn(),
 }));
+vi.mock("../../../../../lib/vigila-metrics", () => ({
+  incrementVigilaMetric: vi.fn(),
+}));
 
 import { confirmSubscriptionByToken, getSubscriptionForConfirm } from "../../../../../lib/vigila-subscription-db";
 import { getProblemsForCns } from "../../../../../lib/suministro";
+import { incrementVigilaMetric } from "../../../../../lib/vigila-metrics";
 import { POST } from "../route";
 import { _resetRateLimitForTests } from "../../../../../lib/vigila-subscription";
 
 const mockedConfirm = vi.mocked(confirmSubscriptionByToken);
 const mockedGetSub = vi.mocked(getSubscriptionForConfirm);
 const mockedSupply = vi.mocked(getProblemsForCns);
+const mockedMetric = vi.mocked(incrementVigilaMetric);
 
 function req(body: unknown) {
   return new NextRequest("http://localhost/api/vigila/confirm", {
@@ -51,7 +56,7 @@ describe("POST /api/vigila/confirm", () => {
   });
 
   it("confirma cuando baseline fresco y guarda firma/payload", async () => {
-    mockedGetSub.mockResolvedValue({ id: "s1", status: "pending_confirmation", cn: "712729" } as unknown as Awaited<ReturnType<typeof getSubscriptionForConfirm>>);
+    mockedGetSub.mockResolvedValue({ id: "s1", status: "pending_confirmation", cn: "712729", origin_code: "farmacia-001" } as unknown as Awaited<ReturnType<typeof getSubscriptionForConfirm>>);
     mockedSupply.mockResolvedValue({ status: { ok: true, stale: false, syncedAt: "2026-01-01T00:00:00Z", snapshot: { syncedAtMs: Date.now() - 1000 } }, results: { "712729": [{ cn: "712729", nombre: "X", tipoProblemaSuministro: 1, fini: null, ffin: null, finiFmt: "x", ffinFmt: "y", observ: "Obs" }] } } as unknown as Awaited<ReturnType<typeof getProblemsForCns>>);
     mockedConfirm.mockResolvedValue({ ok: true, status: "active", idempotent: false } as unknown as Awaited<ReturnType<typeof confirmSubscriptionByToken>>);
     const r = await POST(req({ token }));
@@ -63,5 +68,14 @@ describe("POST /api/vigila/confirm", () => {
     expect(args.status).toBe("problem_active");
     expect(typeof args.signature).toBe("string");
     expect(args.problemPayload?.kind).toBe("problem_active");
+    expect(mockedMetric).toHaveBeenCalledWith({ eventName: "confirm_success", originCode: "farmacia-001" });
+  });
+
+  it("confirmacion idempotente no duplica contador", async () => {
+    mockedGetSub.mockResolvedValue({ id: "s1", status: "active", cn: "712729", origin_code: "farmacia-001" } as unknown as Awaited<ReturnType<typeof getSubscriptionForConfirm>>);
+    mockedConfirm.mockResolvedValue({ ok: true, status: "active", idempotent: true } as unknown as Awaited<ReturnType<typeof confirmSubscriptionByToken>>);
+    const r = await POST(req({ token }));
+    expect(r.status).toBe(200);
+    expect(mockedMetric).not.toHaveBeenCalled();
   });
 });

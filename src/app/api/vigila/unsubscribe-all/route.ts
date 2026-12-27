@@ -13,12 +13,13 @@ import {
 import { unsubscribeAllByToken } from "../../../../lib/vigila-subscription-db";
 import { buildVigilaUnsubscribeAllEmail } from "../../../../lib/vigila-email";
 import { sendVigilaEmail } from "../../../../lib/vigila-mailer";
+import { incrementVigilaMetric } from "../../../../lib/vigila-metrics";
 
 const NO_STORE = { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" };
 const GENERIC_OK = {
   ok: true,
   status: "unsubscribed_all",
-  message: "Si el enlace es válido, se darán de baja todos los avisos de Vigila asociados a ese correo.",
+  message: "Si el enlace es vǭlido, se darǭn de baja todos los avisos de Vigila asociados a ese correo.",
 } as const;
 
 function json(body: unknown, status = 200) { return NextResponse.json(body, { status, headers: NO_STORE }); }
@@ -70,6 +71,20 @@ export async function POST(request: NextRequest) {
   }
 
   if (result.transitionedCount > 0 && result.subscriberId && result.emailNormalized && result.maxUnsubscribedAt) {
+    const originCounts = result.originCounts && result.originCounts.length > 0 ? result.originCounts : [{ originCode: "directo", count: result.transitionedCount }];
+    const eventOrigin = originCounts.length === 1 ? (originCounts[0]?.originCode || "directo") : "directo";
+    try {
+      await incrementVigilaMetric({ eventName: "unsubscribe_all_success", originCode: eventOrigin });
+    } catch {
+      console.error("vigila_metric_increment_failed", { eventName: "unsubscribe_all_success" });
+    }
+    for (const item of originCounts) {
+      try {
+        await incrementVigilaMetric({ eventName: "unsubscribe_subscription_total", originCode: item.originCode || "directo", amount: item.count });
+      } catch {
+        console.error("vigila_metric_increment_failed", { eventName: "unsubscribe_subscription_total" });
+      }
+    }
     const env = process.env;
     const sendEnabled = env.VIGILA_EMAIL_SEND_ENABLED === "1";
     const baseUrl = getVigilaPublicBaseUrl(env);

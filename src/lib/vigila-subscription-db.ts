@@ -8,6 +8,7 @@ import {
   isConfirmTokenExpired,
 } from "./vigila-subscription";
 import type { VigilaProblemPayload, VigilaProblemStatus } from "./vigila-scan";
+import { normalizeMetricOrigin } from "./vigila-metrics";
 
 export type DbSubscriptionStatus = "pending_confirmation" | "active" | "unsubscribed";
 export type DbTokenPurpose = "confirm" | "unsubscribe";
@@ -34,6 +35,7 @@ export type VigilaSubscriptionRow = {
   baseline_source: string | null;
   last_notified_state: string | null;
   last_notified_at: string | null;
+  origin_code?: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -66,12 +68,13 @@ export async function upsertPendingSubscription(input: {
   medName: string;
   presentationName: string;
   labName: string | null;
+  originCode?: string | null;
   now?: Date;
   cooldownActive: (createdAt: string | null) => boolean;
 }): Promise<UpsertPendingResult> {
   const now = input.now ?? new Date();
+  const originCode = normalizeMetricOrigin(input.originCode ?? "directo");
 
-  // 1) Upsert subscriber (single atomic statement)
   const subscriberRows = asRows<{ id: string }>(await sql`
     INSERT INTO vigila_subscribers (email_normalized, last_seen_at)
     VALUES (${input.emailNormalized}, now())
@@ -82,7 +85,6 @@ export async function upsertPendingSubscription(input: {
   const subscriberId = subscriberRows[0]?.id;
   if (!subscriberId) throw new Error("subscriber_upsert_failed");
 
-  // 2) Read existing subscription state (read-only)
   const existingRows = asRows<ExistingSubRow>(await sql`
     SELECT s.id, s.status,
       (
@@ -100,7 +102,6 @@ export async function upsertPendingSubscription(input: {
   `);
   const existing = existingRows[0];
 
-  // 3) New subscription: single atomic CTE statement (insert subscription + both tokens)
   if (!existing) {
     const confirmToken = generateActionToken();
     const unsubscribeToken = generateActionToken();
@@ -114,12 +115,12 @@ export async function upsertPendingSubscription(input: {
           subscriber_id, cn, nregistro, med_name, presentation_name, lab_name,
           is_commercialized, status, consent_at, consent_text_version, consent_source,
           confirmed_at, unsubscribed_at, baseline_status, baseline_checked_at, baseline_synced_at, baseline_stale, baseline_source,
-          last_notified_state, last_notified_at, created_at, updated_at
+          last_notified_state, last_notified_at, origin_code, created_at, updated_at
         ) VALUES (
           ${subscriberId}, ${input.cn}, ${input.nregistro}, ${input.medName}, ${input.presentationName}, ${input.labName},
           true, 'pending_confirmation', ${now}, ${VIGILA_CONSENT_VERSION}, ${VIGILA_CONSENT_SOURCE},
           NULL, NULL, NULL, NULL, NULL, NULL, NULL,
-          NULL, NULL, ${now}, ${now}
+          NULL, NULL, ${originCode}, ${now}, ${now}
         )
         ON CONFLICT (subscriber_id, cn) DO NOTHING
         RETURNING id
@@ -140,7 +141,6 @@ export async function upsertPendingSubscription(input: {
     if (inserted[0]?.id) {
       return { kind: "pending_created", subscriptionId: inserted[0].id, confirmToken, unsubscribeToken };
     }
-    // Race: row was created concurrently. Fall through to existing-state handling by re-reading.
     const raced = asRows<ExistingSubRow>(await sql`
       SELECT s.id, s.status,
         (
@@ -153,10 +153,10 @@ export async function upsertPendingSubscription(input: {
       LIMIT 1
     `);
     if (!raced[0]) throw new Error("subscription_race_not_found");
-    return handleExisting(raced[0], input, now);
+    return handleExisting(raced[0], input, now, originCode);
   }
 
-  return handleExisting(existing, input, now);
+  return handleExisting(existing, input, now, originCode);
 }
 
 async function handleExisting(existing: ExistingSubRow, input: {
@@ -166,8 +166,7 @@ async function handleExisting(existing: ExistingSubRow, input: {
   presentationName: string;
   labName: string | null;
   cooldownActive: (createdAt: string | null) => boolean;
-}, now: Date): Promise<UpsertPendingResult> {
-  // Refresh metadata (idempotent, no state change)
+}, now: Date, originCode: string): Promise<UpsertPendingResult> {
   await sql`
     UPDATE vigila_subscriptions
     SET nregistro = ${input.nregistro},
@@ -183,7 +182,6 @@ async function handleExisting(existing: ExistingSubRow, input: {
   }
 
   if (existing.status === "unsubscribed") {
-    // Reactivate: single atomic CTE conditional on status='unsubscribed'
     const confirmToken = generateActionToken();
     const unsubscribeToken = generateActionToken();
     const confirmHash = hashActionToken(confirmToken);
@@ -209,6 +207,7 @@ async function handleExisting(existing: ExistingSubRow, input: {
             baseline_source = NULL,
             last_notified_state = NULL,
             last_notified_at = NULL,
+            origin_code = ${originCode},
             updated_at = ${now}
         WHERE id IN (SELECT id FROM target)
         RETURNING id
@@ -242,16 +241,13 @@ async function handleExisting(existing: ExistingSubRow, input: {
     if (updated[0]?.id) {
       return { kind: "reactivated_pending", subscriptionId: updated[0].id, confirmToken, unsubscribeToken };
     }
-    // Status changed concurrently; re-read and resolve safely.
     return resolveCurrentState(existing.id);
   }
 
-  // pending_confirmation
   if (input.cooldownActive(existing.last_confirm_created_at)) {
     return { kind: "pending_cooldown", subscriptionId: existing.id };
   }
 
-  // Resend: invalidate previous confirm+unsubscribe tokens and create new ones atomically.
   const confirmToken = generateActionToken();
   const unsubscribeToken = generateActionToken();
   const confirmHash = hashActionToken(confirmToken);
@@ -310,9 +306,9 @@ async function resolveCurrentState(subscriptionId: string): Promise<UpsertPendin
   const row = rows[0];
   if (!row) throw new Error("subscription_not_found");
   if (row.status === "active") return { kind: "active", subscriptionId: row.id };
-  // pending or unsubscribed changed concurrently: safest non-side-effect response.
   return { kind: "pending_cooldown", subscriptionId: row.id };
 }
+
 export type ConfirmResult =
   | { ok: true; status: "active"; idempotent: boolean }
   | { ok: false; reason: "invalid_or_expired" | "not_pending_or_active" };
@@ -356,7 +352,6 @@ export async function confirmSubscriptionByToken(token: string, baseline: {
   }
 
   if (row.sub_status === "active") {
-    // Idempotent: consume this valid token but don't change baseline/confirmed_at.
     await sql`
       UPDATE vigila_action_tokens
       SET used_at = now()
@@ -369,7 +364,6 @@ export async function confirmSubscriptionByToken(token: string, baseline: {
     return { ok: false, reason: "not_pending_or_active" };
   }
 
-  // Atomic confirm: only if token still valid and subscription still pending.
   const signature = baseline.signature ?? null;
   const payloadJson = baseline.problemPayload ? JSON.stringify(baseline.problemPayload) : null;
   const confirmed = asRows<{ id: string }>(await sql`
@@ -425,7 +419,6 @@ export async function confirmSubscriptionByToken(token: string, baseline: {
     return { ok: true, status: "active", idempotent: false };
   }
 
-  // Race/retry: check final state.
   const after = asRows<{ sub_status: DbSubscriptionStatus; used_at: string | null; invalidated_at: string | null }>(await sql`
     SELECT s.status as sub_status, t.used_at::text as used_at, t.invalidated_at::text as invalidated_at
     FROM vigila_action_tokens t
@@ -460,6 +453,7 @@ export type UnsubscribeResult = {
   ok: true;
   found: boolean;
   transitioned: boolean;
+  originCode?: string;
   subscription?: {
     emailNormalized: string;
     medName: string;
@@ -470,10 +464,12 @@ export type UnsubscribeResult = {
   };
 };
 
+export type UnsubscribeAllOriginCount = { originCode: string; count: number };
 export type UnsubscribeAllResult = {
   ok: true;
   found: boolean;
   transitionedCount: number;
+  originCounts?: UnsubscribeAllOriginCount[];
   subscriberId?: string;
   emailNormalized?: string;
   maxUnsubscribedAt?: string;
@@ -494,7 +490,6 @@ export async function createUnsubscribeTokenForSubscription(subscriptionId: stri
   return { tokenId, token };
 }
 
-
 export async function unsubscribeAllByToken(token: string): Promise<UnsubscribeAllResult> {
   const tokenHash = hashActionToken(token);
 
@@ -503,6 +498,7 @@ export async function unsubscribeAllByToken(token: string): Promise<UnsubscribeA
     email_normalized: string;
     transitioned_count: number | string;
     max_unsubscribed_at: string | null;
+    origin_counts: unknown;
   }>(await sql`
     WITH token_row AS (
       SELECT t.subscription_id, s.subscriber_id
@@ -523,7 +519,7 @@ export async function unsubscribeAllByToken(token: string): Promise<UnsubscribeA
           unsubscribed_at = COALESCE(s.unsubscribed_at, now()),
           updated_at = now()
       WHERE s.id IN (SELECT id FROM target_subs)
-      RETURNING s.id, s.subscriber_id, s.unsubscribed_at::text AS unsubscribed_at
+      RETURNING s.id, s.subscriber_id, s.unsubscribed_at::text AS unsubscribed_at, s.origin_code
     ), inv_confirm AS (
       UPDATE vigila_action_tokens t
       SET invalidated_at = COALESCE(t.invalidated_at, now()),
@@ -541,15 +537,21 @@ export async function unsubscribeAllByToken(token: string): Promise<UnsubscribeA
       WHERE n.subscription_id IN (SELECT id FROM upd_sub)
         AND n.status IN ('pending', 'failed')
       RETURNING n.id
+    ), origin_counts AS (
+      SELECT COALESCE(NULLIF(origin_code, ''), 'directo') AS origin_code, COUNT(*)::int AS count
+      FROM upd_sub
+      GROUP BY 1
     ), stats AS (
       SELECT COUNT(*)::int AS transitioned_count,
-             MAX(unsubscribed_at) AS max_unsubscribed_at
+             MAX(unsubscribed_at) AS max_unsubscribed_at,
+             COALESCE((SELECT json_agg(json_build_object('originCode', origin_code, 'count', count) ORDER BY origin_code) FROM origin_counts), '[]'::json) AS origin_counts
       FROM upd_sub
     )
     SELECT tr.subscriber_id,
            sub.email_normalized,
            COALESCE(st.transitioned_count, 0) AS transitioned_count,
-           st.max_unsubscribed_at::text AS max_unsubscribed_at
+           st.max_unsubscribed_at::text AS max_unsubscribed_at,
+           COALESCE(st.origin_counts, '[]'::json) AS origin_counts
     FROM token_row tr
     JOIN vigila_subscribers sub ON sub.id = tr.subscriber_id
     LEFT JOIN stats st ON true
@@ -560,14 +562,19 @@ export async function unsubscribeAllByToken(token: string): Promise<UnsubscribeA
   if (!row) return { ok: true, found: false, transitionedCount: 0 };
 
   const transitionedCount = Number(row.transitioned_count || 0);
+  const rawCounts = Array.isArray(row.origin_counts) ? row.origin_counts : [];
+  const originCounts = rawCounts
+    .map((x) => { const r = x as { originCode?: unknown; count?: unknown }; return { originCode: typeof r.originCode === "string" && r.originCode ? r.originCode : "directo", count: Number(r.count || 0) }; })
+    .filter((x) => x.count > 0);
   if (transitionedCount <= 0) {
-    return { ok: true, found: true, transitionedCount: 0, subscriberId: row.subscriber_id };
+    return { ok: true, found: true, transitionedCount: 0, subscriberId: row.subscriber_id, originCounts: [] };
   }
 
   return {
     ok: true,
     found: true,
     transitionedCount,
+    originCounts,
     subscriberId: row.subscriber_id,
     emailNormalized: row.email_normalized,
     maxUnsubscribedAt: row.max_unsubscribed_at ?? undefined,
@@ -587,7 +594,6 @@ export async function unsubscribeByToken(token: string): Promise<UnsubscribeResu
   const row = found[0];
   if (!row || row.invalidated_at) return { ok: true, found: false, transitioned: false };
 
-  // Atomic unsubscribe + invalidate pending confirm tokens. Idempotent if already unsubscribed.
   const transitioned = asRows<{
     email_normalized: string;
     med_name: string;
@@ -595,6 +601,7 @@ export async function unsubscribeByToken(token: string): Promise<UnsubscribeResu
     cn: string;
     lab_name: string | null;
     unsubscribed_at: string;
+    origin_code: string | null;
   }>(await sql`
     WITH target AS (
       SELECT s.id
@@ -610,7 +617,7 @@ export async function unsubscribeByToken(token: string): Promise<UnsubscribeResu
           updated_at = now()
       WHERE id IN (SELECT id FROM target)
         AND status IN ('pending_confirmation', 'active')
-      RETURNING id, unsubscribed_at::text AS unsubscribed_at
+      RETURNING id, unsubscribed_at::text AS unsubscribed_at, origin_code
     ), inv_confirm AS (
       UPDATE vigila_action_tokens
       SET invalidated_at = COALESCE(invalidated_at, now()),
@@ -621,7 +628,7 @@ export async function unsubscribeByToken(token: string): Promise<UnsubscribeResu
         AND invalidated_at IS NULL
       RETURNING id
     )
-    SELECT sub.email_normalized, s.med_name, s.presentation_name, s.cn, s.lab_name, u.unsubscribed_at
+    SELECT sub.email_normalized, s.med_name, s.presentation_name, s.cn, s.lab_name, u.unsubscribed_at, u.origin_code
     FROM upd_sub u
     JOIN vigila_subscriptions s ON s.id = u.id
     JOIN vigila_subscribers sub ON sub.id = s.subscriber_id
@@ -634,6 +641,7 @@ export async function unsubscribeByToken(token: string): Promise<UnsubscribeResu
     ok: true,
     found: true,
     transitioned: true,
+    originCode: t.origin_code || "directo",
     subscription: {
       emailNormalized: t.email_normalized,
       medName: t.med_name,

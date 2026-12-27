@@ -13,6 +13,7 @@ import {
 import { unsubscribeByToken } from "../../../../lib/vigila-subscription-db";
 import { buildVigilaUnsubscribeEmail } from "../../../../lib/vigila-email";
 import { sendVigilaEmail } from "../../../../lib/vigila-mailer";
+import { incrementVigilaMetric } from "../../../../lib/vigila-metrics";
 
 const NO_STORE = { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" };
 function json(body: unknown, status = 200) { return NextResponse.json(body, { status, headers: NO_STORE }); }
@@ -53,20 +54,30 @@ export async function POST(request: NextRequest) {
 
   const token = await readToken(request);
   if (token === "__MISMATCH__") {
-    return json({ ok: true, status: "unsubscribed", message: "Si el enlace es válido, el aviso quedará dado de baja." }, 200);
+    return json({ ok: true, status: "unsubscribed", message: "Si el enlace es vǭlido, el aviso quedarǭ dado de baja." }, 200);
   }
   if (!isValidTokenFormat(token)) {
-    return json({ ok: true, status: "unsubscribed", message: "Si el enlace es válido, el aviso quedará dado de baja." }, 200);
+    return json({ ok: true, status: "unsubscribed", message: "Si el enlace es vǭlido, el aviso quedarǭ dado de baja." }, 200);
   }
 
   let result: Awaited<ReturnType<typeof unsubscribeByToken>> | null = null;
   try {
     result = await unsubscribeByToken(token);
   } catch {
-    return json({ ok: true, status: "unsubscribed", message: "Si el enlace es válido, el aviso quedará dado de baja." }, 200);
+    return json({ ok: true, status: "unsubscribed", message: "Si el enlace es vǭlido, el aviso quedarǭ dado de baja." }, 200);
   }
 
   if (result.transitioned && result.subscription) {
+    try {
+      await incrementVigilaMetric({ eventName: "unsubscribe_success", originCode: result.originCode || "directo" });
+    } catch {
+      console.error("vigila_metric_increment_failed", { eventName: "unsubscribe_success" });
+    }
+    try {
+      await incrementVigilaMetric({ eventName: "unsubscribe_subscription_total", originCode: result.originCode || "directo", amount: 1 });
+    } catch {
+      console.error("vigila_metric_increment_failed", { eventName: "unsubscribe_subscription_total" });
+    }
     const env = process.env;
     const sendEnabled = env.VIGILA_EMAIL_SEND_ENABLED === "1";
     const baseUrl = getVigilaPublicBaseUrl(env);
@@ -103,5 +114,5 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  return json({ ok: true, status: "unsubscribed", message: "Si el enlace es válido, el aviso quedará dado de baja." }, 200);
+  return json({ ok: true, status: "unsubscribed", message: "Si el enlace es vǭlido, el aviso quedarǭ dado de baja." }, 200);
 }

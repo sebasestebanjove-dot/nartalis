@@ -1,10 +1,11 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { normalizeCnValue, normalizeNregistroValue } from "./vigila-cn";
 import { buildProblemState } from "./vigila-scan";
+import { normalizeMetricOrigin } from "./vigila-metrics";
 
 export const VIGILA_CONSENT_VERSION = "vigila-v1";
 export const VIGILA_CONSENT_TEXT =
-  "Quiero recibir un correo de Nartalis si cambia el estado oficial de suministro AEMPS/CIMA de esta presentación. Puedo darme de baja en cualquier momento.";
+  "Quiero recibir un correo de Nartalis si cambia el estado oficial de suministro AEMPS/CIMA de esta presentaci��n. Puedo darme de baja en cualquier momento.";
 export const VIGILA_CONSENT_SOURCE = "vigila_web";
 export const VIGILA_CONFIRM_TTL_MS = 48 * 60 * 60 * 1000;
 export const VIGILA_RESEND_COOLDOWN_MS = 120 * 1000;
@@ -29,6 +30,7 @@ export type SubscribeRequestInput = {
   email?: unknown;
   consent?: unknown;
   website?: unknown;
+  origin?: unknown;
 };
 
 export type NormalizedSubscribeInput = {
@@ -37,6 +39,7 @@ export type NormalizedSubscribeInput = {
   email: string;
   consent: true;
   website: string;
+  originCode: string;
 };
 
 export type ValidationError = { ok: false; status: 400; error: string; message: string };
@@ -57,17 +60,18 @@ export function validateSubscribeRequest(input: SubscribeRequestInput): { ok: tr
   const email = normalizeEmail(input.email);
   const consent = input.consent === true;
   const website = typeof input.website === "string" ? input.website.trim() : "";
+  const originCode = normalizeMetricOrigin(input.origin);
 
   if (!cn || !nregistro) {
-    return { ok: false, status: 400, error: "invalid_request", message: "La presentación seleccionada no es válida." };
+    return { ok: false, status: 400, error: "invalid_request", message: "La presentaci��n seleccionada no es vǭlida." };
   }
   if (!email) {
-    return { ok: false, status: 400, error: "invalid_email", message: "Revisa el correo electrónico." };
+    return { ok: false, status: 400, error: "invalid_email", message: "Revisa el correo electr��nico." };
   }
   if (!consent) {
     return { ok: false, status: 400, error: "consent_required", message: "Necesitamos tu consentimiento para enviarte este aviso." };
   }
-  return { ok: true, data: { cn, nregistro, email, consent: true, website } };
+  return { ok: true, data: { cn, nregistro, email, consent: true, website, originCode } };
 }
 
 export function isCommercializedValue(comerc: unknown): boolean {
@@ -135,7 +139,6 @@ export function getTrustedClientIp(headers: Headers): string {
   const raw = vercelFwd || realIp || "";
   const first = raw.split(",")[0]?.trim() || "";
   if (!first) return "unknown";
-  // Keep only safe chars to avoid key injection in memory map.
   const safe = first.replace(/[^a-fA-F0-9:.\-]/g, "").slice(0, 80);
   return safe || "unknown";
 }
@@ -171,7 +174,6 @@ export function getVigilaPublicBaseUrl(env: NodeJS.ProcessEnv = process.env): st
   const isHttps = url.protocol === "https:";
   if (!isLocal && !isHttps) return null;
   if (url.username || url.password || url.search || url.hash) return null;
-  // Allow only root base URL without path segments.
   if (url.pathname !== "/" && url.pathname !== "") return null;
   return url.origin;
 }
@@ -283,6 +285,3 @@ export function getCooldownRemainingMs(lastSentAt: Date | string | null, nowMs =
   const remaining = d.getTime() + VIGILA_RESEND_COOLDOWN_MS - nowMs;
   return remaining > 0 ? remaining : 0;
 }
-
-
-
