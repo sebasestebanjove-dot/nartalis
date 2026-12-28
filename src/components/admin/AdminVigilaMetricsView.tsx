@@ -98,7 +98,7 @@ export default function AdminVigilaMetricsView() {
           <div style={adminS.card}><div style={adminS.kpiLabel}>Suscripciones activas</div><div style={adminS.kpiValue}>{n(data.subscriptions?.active)}</div></div>
           <div style={adminS.card}><div style={adminS.kpiLabel}>Pendientes confirmación</div><div style={adminS.kpiValue}>{n(data.subscriptions?.pending)}</div></div>
           <div style={adminS.card}><div style={adminS.kpiLabel}>Bajas (suscripciones)</div><div style={adminS.kpiValue}>{n(data.subscriptions?.unsubscribed)}</div></div>
-          <div style={adminS.card}><div style={adminS.kpiLabel}>Avisos enviados</div><div style={adminS.kpiValue}>{n(data.alerts?.sent)}</div><div style={adminS.kpiSub}>Fallidos: {n(data.alerts?.failed)} ? Rebotados: N/D</div></div>
+          <div style={adminS.card}><div style={adminS.kpiLabel}>Avisos enviados</div><div style={adminS.kpiValue}>{n(data.alerts?.sent)}</div><div style={adminS.kpiSub}>Fallidos: {n(data.alerts?.failed)} · Rebotados: N/D</div></div>
         </div>
       </div>
 
@@ -106,7 +106,7 @@ export default function AdminVigilaMetricsView() {
         <div key={label} style={adminS.section}>
           <h3 style={adminS.sectionTitle}>{label}</h3>
           <div style={adminS.grid}>
-            <div style={adminS.card}><div style={adminS.kpiLabel}>Entradas/cargas</div><div style={adminS.kpiValue}>{n(block?.visits?.total)}</div><div style={adminS.kpiSub}>/ {n(block?.visits?.home)} ? /vigila {n(block?.visits?.vigila)}</div></div>
+            <div style={adminS.card}><div style={adminS.kpiLabel}>Entradas/cargas</div><div style={adminS.kpiValue}>{n(block?.visits?.total)}</div><div style={adminS.kpiSub}>/ {n(block?.visits?.home)} · /vigila {n(block?.visits?.vigila)}</div></div>
             <div style={adminS.card}><div style={adminS.kpiLabel}>Búsquedas ejecutadas</div><div style={adminS.kpiValue}>{n(block?.searches?.total)}</div></div>
             <div style={adminS.card}><div style={adminS.kpiLabel}>CN elegido</div><div style={adminS.kpiValue}>{n(block?.cn_selected?.total)}</div></div>
             <div style={adminS.card}><div style={adminS.kpiLabel}>Altas iniciadas</div><div style={adminS.kpiValue}>{n(block?.subscribe_started?.total)}</div></div>
