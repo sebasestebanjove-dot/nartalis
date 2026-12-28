@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { sql } from "../../../../lib/db";
-import { requireAdmin, adminUnauthorized } from "../../../../lib/admin";
+import { requireAdminOrVigilaPreview, adminUnauthorized } from "../../../../lib/admin";
 import { VIGILA_METRICS_RETENTION_DAYS } from "../../../../lib/vigila-metrics";
 
 export const dynamic = "force-dynamic";
@@ -106,7 +106,7 @@ async function getBlock(range: "today" | "7d" | "30d" | "total") {
 }
 
 export async function GET() {
-  const guard = await requireAdmin();
+  const guard = await requireAdminOrVigilaPreview();
   if (!guard.ok) {
     const err = adminUnauthorized(guard.reason);
     return json({ error: err.error }, err.status);

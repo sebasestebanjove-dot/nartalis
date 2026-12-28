@@ -6,7 +6,7 @@ const { requireAdminMock, queryMock } = vi.hoisted(() => ({
 }));
 
 vi.mock("../../../../../lib/admin", () => ({
-  requireAdmin: requireAdminMock,
+  requireAdminOrVigilaPreview: requireAdminMock,
   adminUnauthorized: (reason: string) => reason === "forbidden" ? { error: "forbidden", status: 403 } : { error: "unauthorized", status: 401 },
 }));
 vi.mock("../../../../../lib/db", () => ({ sql: { query: queryMock } }));

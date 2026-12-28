@@ -89,7 +89,7 @@ export default function VigilaShell({ initialCn = null, initialNregistro = null 
       try {
         const med = await getMedicamentoDetail(nregistro);
         if (!presentationBelongsToNregistro(med.presentaciones || [], cn)) {
-          setError("El enlace no coincide con una presentaciï¿½ï¿½n concreta. Busca el medicamento y selecciona su CN.");
+          setError("El enlace no coincide con una presentación concreta. Busca el medicamento y selecciona su CN.");
           return;
         }
         setSelectedMed(med);
@@ -97,7 +97,7 @@ export default function VigilaShell({ initialCn = null, initialNregistro = null 
         setQuery(med.nombre || "");
         setMobileTab("detail");
       } catch {
-        setError("No se pudo cargar la presentaciï¿½ï¿½n indicada. Puedes buscarla manualmente.");
+        setError("No se pudo cargar la presentación indicada. Puedes buscarla manualmente.");
       } finally {
         setDetailLoading(false);
       }
@@ -186,7 +186,7 @@ export default function VigilaShell({ initialCn = null, initialNregistro = null 
         if (!r.ok || !data?.ok) {
           setSuggestions([]);
           setSuggestOpen(false);
-          setSearchError(data?.error || "No se pudo completar la bÇ§squeda.");
+          setSearchError(data?.error || "No se pudo completar la búsqueda.");
           return;
         }
         list = mapResults(data.results || []);
@@ -202,7 +202,7 @@ export default function VigilaShell({ initialCn = null, initialNregistro = null 
       if (!controller.signal.aborted) {
         setSuggestions([]);
         setSuggestOpen(false);
-        setSearchError("No se pudo completar la bÇ§squeda.");
+        setSearchError("No se pudo completar la búsqueda.");
       }
     } finally {
       if (!controller.signal.aborted) setSuggestLoading(false);
@@ -238,7 +238,7 @@ export default function VigilaShell({ initialCn = null, initialNregistro = null 
       });
       setMobileTab("detail");
     } catch {
-      setError("No se pudo cargar el medicamento. IntÇ¸ntalo de nuevo.");
+      setError("No se pudo cargar el medicamento. Inténtalo de nuevo.");
     } finally {
       setDetailLoading(false);
     }
@@ -260,7 +260,7 @@ export default function VigilaShell({ initialCn = null, initialNregistro = null 
     setVoiceMsg(null);
     const w = window as any;
     const Ctor = w.SpeechRecognition || w.webkitSpeechRecognition;
-    if (!Ctor) { setVoiceMsg("La voz no estÇ­ disponible en este navegador. Puedes escribir el nombre del medicamento."); return; }
+    if (!Ctor) { setVoiceMsg("La voz no está disponible en este navegador. Puedes escribir el nombre del medicamento."); return; }
     try {
       const rec = new Ctor();
       recognitionRef.current = rec;
@@ -271,13 +271,13 @@ export default function VigilaShell({ initialCn = null, initialNregistro = null 
         const text = ev?.results?.[0]?.[0]?.transcript || "";
         if (text) { setQuery(text); void runSearch(text, { forceCima: true }); }
       };
-      rec.onerror = () => { setVoiceActive(false); setVoiceMsg("No se pudo usar el micrï¿½ï¿½fono. Puedes escribir el nombre del medicamento."); };
+      rec.onerror = () => { setVoiceActive(false); setVoiceMsg("No se pudo usar el micrófono. Puedes escribir el nombre del medicamento."); };
       rec.onend = () => { setVoiceActive(false); };
       setVoiceActive(true);
       rec.start();
     } catch {
       setVoiceActive(false);
-      setVoiceMsg("La voz no estÇ­ disponible en este navegador. Puedes escribir el nombre del medicamento.");
+      setVoiceMsg("La voz no está disponible en este navegador. Puedes escribir el nombre del medicamento.");
     }
   };
 
@@ -299,15 +299,15 @@ export default function VigilaShell({ initialCn = null, initialNregistro = null 
           <div>
             <div className={styles.brandRow}><span className={styles.brandMark}>N</span><span className={styles.brandName}>Nartalis Vigila</span></div>
             <h1 className={styles.h1}>Avisos si cambia el suministro de tu medicamento</h1>
-            <p className={styles.lead}>Busca un medicamento, elige la presentaciï¿½ï¿½n exacta (CN) y revisa su estado oficial de suministro AEMPS. Sin promesas de stock en farmacia.</p>
+            <p className={styles.lead}>Busca un medicamento, elige la presentación exacta (CN) y revisa su estado oficial de suministro AEMPS. Sin promesas de stock en farmacia.</p>
           </div>
-          <div className={styles.trust}><Shield size={16} /> <span>Dato oficial AEMPS. No es consejo mÇ¸dico.</span></div>
+          <div className={styles.trust}><Shield size={16} /> <span>Dato oficial AEMPS. No es consejo médico.</span></div>
         </header>
 
         <div className={styles.grid}>
           <section className={`${styles.panel} ${mobileTab === "detail" ? styles.mobileHidden : ""}`}>
             <p className={styles.panelTitle}>Buscar medicamento</p>
-            <p className={styles.panelSub}>Elige la presentaciï¿½ï¿½n exacta para consultar su estado oficial.</p>
+            <p className={styles.panelSub}>Elige la presentación exacta para consultar su estado oficial.</p>
             <VigilaListPanel
               query={query}
               onQueryChange={onQueryChange}
@@ -330,9 +330,9 @@ export default function VigilaShell({ initialCn = null, initialNregistro = null 
             <div className={styles.helperBox}>
               <p className={styles.helperTitle}>Antes de activar avisos</p>
               <ul className={styles.helperList}>
-                <li>Selecciona la presentaciï¿½ï¿½n exacta por CN.</li>
+                <li>Selecciona la presentación exacta por CN.</li>
                 <li>Comprobamos problemas de suministro comunicados por AEMPS/CIMA.</li>
-                <li>Deja tu correo y confirma el aviso para esa presentaciï¿½ï¿½n.</li>
+                <li>Deja tu correo y confirma el aviso para esa presentación.</li>
               </ul>
             </div>
           </section>
@@ -353,6 +353,11 @@ export default function VigilaShell({ initialCn = null, initialNregistro = null 
           </section>
         </div>
       </div>
+      {process.env.NEXT_PUBLIC_VIGILA_PREVIEW_ADMIN === "1" && (
+        <div style={{ marginTop: 16, textAlign: "center" }}>
+          <a href="/admin?tab=vigila" style={{ fontSize: 12, color: "#6B7280", textDecoration: "underline" }}>Admin</a>
+        </div>
+      )}
       <VigilaMobileNav active={mobileTab} onChange={setMobileTab} hasSelection={!!selectedMed} />
     </main>
   );

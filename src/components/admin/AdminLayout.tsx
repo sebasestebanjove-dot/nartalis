@@ -117,11 +117,13 @@ const S = {
   },
 }
 
-export default function AdminLayout({ sessionUser }: { sessionUser: PublicSessionUser }) {
+export default function AdminLayout({ sessionUser, previewVigilaOnly = false }: { sessionUser: PublicSessionUser; previewVigilaOnly?: boolean }) {
+  const visibleTabs = previewVigilaOnly ? TABS.filter((t) => t.key === 'vigila') : TABS
   const [tab, setTab] = useState<AdminTab>(() => {
+    if (previewVigilaOnly) return 'vigila'
     if (typeof window === 'undefined') return 'resumen'
     const t = new URLSearchParams(window.location.search).get('tab')
-    return t && TABS.some((x) => x.key === t) ? (t as AdminTab) : 'resumen'
+    return t && visibleTabs.some((x) => x.key === t) ? (t as AdminTab) : 'resumen'
   })
 
   return (
@@ -138,7 +140,7 @@ export default function AdminLayout({ sessionUser }: { sessionUser: PublicSessio
           </Link>
         </div>
         <div style={S.tabs}>
-          {TABS.map((t) => (
+          {visibleTabs.map((t) => (
             <button
               key={t.key}
               onClick={() => setTab(t.key)}
