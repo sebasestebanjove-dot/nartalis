@@ -135,7 +135,7 @@ export default function VigilaDetailPanel({ med, selectedCn, onSelectPresentatio
                 </p>
               </div>
             </div>
-            {supply.syncedAt && <p className={styles.sync}>?ltima sincronizaci?n: {formatSyncedAtMadrid(supply.syncedAt) || supply.syncedAt}</p>}
+            {supply.syncedAt && <p className={styles.sync}>Última sincronización: {formatSyncedAtMadrid(supply.syncedAt) || supply.syncedAt}</p>}
             {supply.problems.length > 0 && (
               <div className={styles.problemList}>
                 {supply.problems.map((p, i) => (

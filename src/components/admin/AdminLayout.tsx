@@ -17,7 +17,7 @@ export type AdminTab = 'resumen' | 'usuarios' | 'busquedas' | 'medicamentos' | '
 const TABS: { key: AdminTab; label: string; icon: React.ReactNode }[] = [
   { key: 'resumen', label: 'Resumen', icon: <LayoutDashboard size={16} /> },
   { key: 'usuarios', label: 'Usuarios', icon: <Users size={16} /> },
-  { key: 'busquedas', label: 'B?squedas', icon: <Search size={16} /> },
+  { key: 'busquedas', label: 'Búsquedas', icon: <Search size={16} /> },
   { key: 'medicamentos', label: 'Medicamentos', icon: <Pill size={16} /> },
   { key: 'actividad', label: 'Actividad', icon: <Activity size={16} /> },
   { key: 'analytics', label: 'Analytics', icon: <BarChart3 size={16} /> },
@@ -132,7 +132,7 @@ export default function AdminLayout({ sessionUser, previewVigilaOnly = false }: 
         <div style={S.navRow}>
           <div>
             <div style={S.brand}>Nartalis</div>
-            <span style={S.brandSub}>Administraci?n</span>
+            <span style={S.brandSub}>Administración</span>
           </div>
           <span style={S.userBadge}>{sessionUser.name || sessionUser.email}</span>
           <Link href="/" style={S.backLink}>

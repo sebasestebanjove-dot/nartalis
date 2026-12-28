@@ -67,7 +67,7 @@ export default function AdminVigilaMetricsView() {
         if (!res.ok) throw new Error((json && "error" in json && typeof json.error === "string" ? json.error : "Error"));
         if (!cancelled) setData(json as MetricsPayload);
       } catch {
-        if (!cancelled) setError("No se pudieron cargar las m?tricas de Vigila.");
+        if (!cancelled) setError("No se pudieron cargar las métricas de Vigila.");
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -75,16 +75,16 @@ export default function AdminVigilaMetricsView() {
     return () => { cancelled = true; };
   }, []);
 
-  if (loading) return <div style={adminS.empty}>Cargando m?tricas de Vigila...</div>;
+  if (loading) return <div style={adminS.empty}>Cargando métricas de Vigila...</div>;
   if (error) return <div style={adminS.error}>{error}</div>;
   if (!data) return <div style={adminS.empty}>Sin datos.</div>;
 
   const b = data.blocks;
   const blocks: Array<[string, Block]> = [
     ["Hoy (Madrid)", b.today],
-    ["7 d?as", b.d7],
-    ["30 d?as", b.d30],
-    ["Total (400 d?as)", b.total],
+    ["7 días", b.d7],
+    ["30 días", b.d30],
+    ["Total (400 días)", b.total],
   ];
 
   return (
@@ -92,11 +92,11 @@ export default function AdminVigilaMetricsView() {
       <div style={adminS.section}>
         <h2 style={adminS.sectionTitle}>Vigila</h2>
         <p style={{ color: A.muted, fontSize: 13, margin: "0 0 1rem" }}>
-          Contadores agregados sin PII. Visitas/b?squedas son aproximadas (eventos cliente), no personas ?nicas. Rebotados: no disponible.
+          Contadores agregados sin PII. Visitas/búsquedas son aproximadas (eventos cliente), no personas únicas. Rebotados: no disponible.
         </p>
         <div style={adminS.grid}>
           <div style={adminS.card}><div style={adminS.kpiLabel}>Suscripciones activas</div><div style={adminS.kpiValue}>{n(data.subscriptions?.active)}</div></div>
-          <div style={adminS.card}><div style={adminS.kpiLabel}>Pendientes confirmaci?n</div><div style={adminS.kpiValue}>{n(data.subscriptions?.pending)}</div></div>
+          <div style={adminS.card}><div style={adminS.kpiLabel}>Pendientes confirmación</div><div style={adminS.kpiValue}>{n(data.subscriptions?.pending)}</div></div>
           <div style={adminS.card}><div style={adminS.kpiLabel}>Bajas (suscripciones)</div><div style={adminS.kpiValue}>{n(data.subscriptions?.unsubscribed)}</div></div>
           <div style={adminS.card}><div style={adminS.kpiLabel}>Avisos enviados</div><div style={adminS.kpiValue}>{n(data.alerts?.sent)}</div><div style={adminS.kpiSub}>Fallidos: {n(data.alerts?.failed)} ? Rebotados: N/D</div></div>
         </div>
@@ -107,7 +107,7 @@ export default function AdminVigilaMetricsView() {
           <h3 style={adminS.sectionTitle}>{label}</h3>
           <div style={adminS.grid}>
             <div style={adminS.card}><div style={adminS.kpiLabel}>Entradas/cargas</div><div style={adminS.kpiValue}>{n(block?.visits?.total)}</div><div style={adminS.kpiSub}>/ {n(block?.visits?.home)} ? /vigila {n(block?.visits?.vigila)}</div></div>
-            <div style={adminS.card}><div style={adminS.kpiLabel}>B?squedas ejecutadas</div><div style={adminS.kpiValue}>{n(block?.searches?.total)}</div></div>
+            <div style={adminS.card}><div style={adminS.kpiLabel}>Búsquedas ejecutadas</div><div style={adminS.kpiValue}>{n(block?.searches?.total)}</div></div>
             <div style={adminS.card}><div style={adminS.kpiLabel}>CN elegido</div><div style={adminS.kpiValue}>{n(block?.cn_selected?.total)}</div></div>
             <div style={adminS.card}><div style={adminS.kpiLabel}>Altas iniciadas</div><div style={adminS.kpiValue}>{n(block?.subscribe_started?.total)}</div></div>
             <div style={adminS.card}><div style={adminS.kpiLabel}>Confirmados</div><div style={adminS.kpiValue}>{n(block?.confirmed?.total)}</div></div>
@@ -120,7 +120,7 @@ export default function AdminVigilaMetricsView() {
         <h3 style={adminS.sectionTitle}>Ranking CN activos</h3>
         <div style={adminS.tableWrap}>
           <table style={adminS.table}>
-            <thead><tr><th style={adminS.th}>CN</th><th style={adminS.th}>Medicamento</th><th style={adminS.th}>Presentaci?n</th><th style={adminS.th}>Activas</th></tr></thead>
+            <thead><tr><th style={adminS.th}>CN</th><th style={adminS.th}>Medicamento</th><th style={adminS.th}>Presentación</th><th style={adminS.th}>Activas</th></tr></thead>
             <tbody>
               {(data.ranking_cn || []).length === 0 ? (
                 <tr><td style={adminS.td} colSpan={4}>Sin datos.</td></tr>
