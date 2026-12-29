@@ -42,6 +42,6 @@ export default function DetailScreen({medicamento:m,onBack,loading}:Props){
     <p>Información general de la fuente oficial.<br/>Nartalis no sustituye la consulta a ningún médico ni farmacéutico.</p>
    </div>
   </div>
-  <style>{`@media(max-width:860px){.busca-ficha-grid{grid-template-columns:1fr!important}}`}</style>
+  <style>{`@media(max-width:860px){.busca-ficha-grid{grid-template-columns:1fr!important}.busca-ficha-grid h1{font-size:32px!important;overflow-wrap:anywhere}.busca-ficha-grid button{max-width:100%;white-space:normal}}`}</style>
  </section>;
 }

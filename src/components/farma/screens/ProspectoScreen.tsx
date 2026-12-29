@@ -39,6 +39,6 @@ export default function ProspectoScreen({nregistro,tipoInicial="prospecto"}:{nre
    </article>
   </div>
   <p>Nartalis no sustituye la consulta a ningún médico ni farmacéutico.</p>
-  <style>{`@media(max-width:820px){.prospecto-grid{grid-template-columns:1fr!important}}`}</style>
+  <style>{`@media(max-width:820px){.prospecto-grid{grid-template-columns:1fr!important}.prospecto-grid aside{position:static!important}}`}</style>
  </section>;
 }

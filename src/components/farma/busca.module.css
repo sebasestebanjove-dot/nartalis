@@ -42,3 +42,5 @@
 .searchHelp{margin:18px 0 0 18px;color:#14532d;font-size:15px}
 
 .searchSlot{position:relative;overflow:hidden;z-index:30}
+
+@media(max-width:820px){.heroGrid{grid-template-columns:1fr!important}.heroArt{height:180px!important;margin-top:8px}.searchSlot{height:auto!important;min-height:184px}.shell{overflow-x:hidden}}

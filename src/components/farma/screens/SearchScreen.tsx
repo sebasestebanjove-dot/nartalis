@@ -566,7 +566,7 @@ export default function SearchScreen({ onSearch, initialQuery = '', onPersonalSp
   return (
     <div className="farma-search-initial" style={{...S.container, minHeight:'auto', height:'auto', padding:0, margin:0, background:'transparent', alignItems:'stretch', gap:0}}>
       {mode !== 'results' && (
-      <div style={S.hero}>
+      <div className="farma-hero-block" style={S.hero}>
         <div style={S.branding}>
           <Image
             src="/logos/logo_ok_2026.png"
@@ -580,7 +580,7 @@ export default function SearchScreen({ onSearch, initialQuery = '', onPersonalSp
           <span className="farma-hero-brand" style={S.brand}>Nartalis</span>
         </div>
         <h1 className="farma-hero-h1" style={S.h1}>Información oficial de medicamentos y prospectos</h1>
-        <p className="farma-hero-sub" style={S.subtitle}>
+        <p className="farma-hero-sub farma-hero-sub-old" style={S.subtitle}>
           Busca cualquier medicamento y consulta su prospecto y ficha técnica con información oficial de la AEMPS (CIMA), siempre actualizada.
         </p>
       </div>

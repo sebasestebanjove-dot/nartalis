@@ -11,14 +11,14 @@ export default function BuscaShell({ children }: { children: React.ReactNode }) 
           <Link href="/">Inicio</Link><Link className={styles.active} href="/buscar">Busca</Link><Link href="/vigila">Vigila</Link><Link href="/registro">Protege</Link><Link href="/politica-de-privacidad">Privacidad</Link><Link className={styles.access} href="/login">Acceder</Link>
         </nav>
       </header>
-      <section className={styles.hero}>
+      <section className={`${styles.hero} busca-hero`}>
         <div className={styles.heroLeft}>
           <span className={styles.kicker}><Search size={16}/> Busca · Prospectos oficiales</span>
           <h1>BUSCA</h1>
           <p className={styles.sub}>Prospectos y fichas oficiales</p>
-          <div className={styles.searchSlot}>{children}</div><p className={styles.searchHelp}>Busca por nombre comercial, código nacional o principio activo.</p>
+          <div className={`${styles.searchSlot} busca-search-slot`}>{children}</div><p className={`${styles.searchHelp} busca-search-help`}>Busca por nombre comercial, código nacional o principio activo.</p>
         </div>
-        <div className={styles.heroArt} aria-hidden="true"><img src="/diseno/busca-hero.webp" alt="" /></div>
+        <div className={`${styles.heroArt} busca-hero-art`} aria-hidden="true"><img src="/diseno/busca-hero.webp" alt="" /></div>
       </section>
       <section className={styles.featureGrid}>
         <article><span><ShieldCheck/></span><h3>Fuentes oficiales AEMPS/CIMA</h3><p>Información verificada y actualizada</p></article>
@@ -29,6 +29,19 @@ export default function BuscaShell({ children }: { children: React.ReactNode }) 
       <div className={styles.trust}><span><ShieldCheck size={16}/> Información oficial AEMPS/CIMA</span><span><Ban size={16}/> Sin publicidad</span><span><Lock size={16}/> Tus datos protegidos</span></div>
       <p className={styles.notice}>Nartalis no sustituye la consulta a ningún médico ni farmacéutico.</p>
       <nav className={styles.bottomNav} aria-label="Navegación inferior"><Link href="/"><Home/>Inicio</Link><Link className={styles.active} href="/buscar"><Search/>Busca</Link><Link href="/vigila"><Bell/>Vigila</Link><Link href="/registro"><BriefcaseMedical/>Protege</Link></nav>
+      <style>{`
+        @media (max-width: 820px) {
+          .busca-search-slot { height: auto !important; overflow: visible !important; width: 100% !important; max-width: 100% !important; }
+          .busca-search-slot .farma-search-initial { width: 100% !important; max-width: 100% !important; align-items: stretch !important; margin: 0 !important; padding: 0 !important; }
+          .busca-search-slot .farma-search-card { width: 100% !important; max-width: 100% !important; margin: 0 !important; box-sizing: border-box !important; }
+          .busca-search-slot .farma-search-card > div { width: 100% !important; max-width: 100% !important; box-sizing: border-box !important; }
+          .busca-search-slot .farma-hero-block,
+          .busca-search-slot .farma-hero-sub-old { display: none !important; }
+          .busca-search-slot .farma-examples { width: 100% !important; max-width: 100% !important; }
+          .busca-search-help { margin: 14px 0 0 0 !important; max-width: 100% !important; }
+          .busca-hero-art { margin-top: 10px !important; height: 220px !important; }
+        }
+      `}</style>
     </main>
   );
 }
