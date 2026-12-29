@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -71,7 +72,7 @@ const SUGGEST_MIN_CHARS = 2;
 const SUGGEST_MAX_RESULTS = 8;
 const SUGGEST_DEBOUNCE_MS = 300;
 
-export default function SearchScreen({ onSearch, initialQuery = '', onPersonalSpaceCta, onLoginCta, sessionUser = null }: Props) {
+export default function SearchScreen({ onSearch, initialQuery = '', onPersonalSpaceCta, onLoginCta, sessionUser = null, mode = 'home' }: Props & { mode?: 'home' | 'results' }) {
   const [query, setQuery] = useState(initialQuery);
   const [micStatus, setMicStatus] = useState<MicStatus>('idle');
   const [hasVoiceSupport, setHasVoiceSupport] = useState(false);
@@ -99,6 +100,8 @@ export default function SearchScreen({ onSearch, initialQuery = '', onPersonalSp
   const suggestAbortRef = useRef<AbortController | null>(null);
   const suggestSeqRef = useRef(0);
   const suggestWrapRef = useRef<HTMLDivElement>(null);
+  const suggestPortalRef = useRef<HTMLDivElement>(null);
+  const [suggestPos, setSuggestPos] = useState<{ top: number; left: number; width: number } | null>(null);
 
   const closeSuggest = () => {
     suggestSeqRef.current += 1;
@@ -120,9 +123,29 @@ export default function SearchScreen({ onSearch, initialQuery = '', onPersonalSp
       if (seq !== suggestSeqRef.current) return;
       const data = await r.json();
       if (seq !== suggestSeqRef.current) return;
-      const list: Suggestion[] = ((data.resultados || []) as Suggestion[]).slice(0, SUGGEST_MAX_RESULTS);
+      let list: Suggestion[] = ((data.resultados || []) as Suggestion[]).slice(0, SUGGEST_MAX_RESULTS);
+
+      // Fallback: si suggest (cache local) no devuelve nada, usa b?squeda existente
+      // para mostrar coincidencias mientras escribe (mismo comportamiento esperado en Nartalis.com).
+      if (list.length === 0) {
+        const r2 = await fetch(`/api/farma/search?q=${encodeURIComponent(q)}&type=text&source=home&source_page=/`, { signal: controller.signal });
+        if (seq !== suggestSeqRef.current) return;
+        if (r2.ok) {
+          const data2 = await r2.json();
+          if (seq !== suggestSeqRef.current) return;
+          const seen = new Set<string>();
+          list = ((data2.resultados || []) as Array<{ nombre?: string; registro?: string }>)
+            .map((item) => ({ nombre: (item.nombre || '').trim(), registro: (item.registro || '').trim() }))
+            .filter((item) => item.nombre && item.registro && !seen.has(item.registro) && seen.add(item.registro))
+            .slice(0, SUGGEST_MAX_RESULTS);
+        }
+      }
+
+      if (seq !== suggestSeqRef.current) return;
+      const el = suggestWrapRef.current;
+      if (el) { const r = el.getBoundingClientRect(); setSuggestPos({ top: r.bottom + 8, left: r.left, width: r.width }); }
       setSuggestions(list);
-      setSuggestOpen(true);
+      setSuggestOpen(list.length > 0);
       setActiveIndex(-1);
     } catch {
       if (seq === suggestSeqRef.current) { setSuggestions([]); setSuggestOpen(false); setActiveIndex(-1); }
@@ -130,6 +153,24 @@ export default function SearchScreen({ onSearch, initialQuery = '', onPersonalSp
       if (seq === suggestSeqRef.current) setSuggestLoading(false);
     }
   };
+
+  const updateSuggestPos = () => {
+    const el = suggestWrapRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    setSuggestPos({ top: r.bottom + 8, left: r.left, width: r.width });
+  };
+
+  useEffect(() => {
+    if (!suggestOpen) return;
+    updateSuggestPos();
+    window.addEventListener('resize', updateSuggestPos);
+    window.addEventListener('scroll', updateSuggestPos, true);
+    return () => {
+      window.removeEventListener('resize', updateSuggestPos);
+      window.removeEventListener('scroll', updateSuggestPos, true);
+    };
+  }, [suggestOpen, suggestions.length, query]);
 
   const handleInputChange = (v: string) => {
     setQuery(v);
@@ -142,6 +183,7 @@ export default function SearchScreen({ onSearch, initialQuery = '', onPersonalSp
       setActiveIndex(-1);
       return;
     }
+    updateSuggestPos();
     suggestTimerRef.current = setTimeout(() => { fetchSuggestions(trimmed); }, SUGGEST_DEBOUNCE_MS);
   };
 
@@ -188,7 +230,12 @@ export default function SearchScreen({ onSearch, initialQuery = '', onPersonalSp
   };
 
   useEffect(() => {
-    const handler = (e: MouseEvent) => { if (suggestWrapRef.current && !suggestWrapRef.current.contains(e.target as Node)) { closeSuggest(); } };
+    const handler = (e: MouseEvent) => {
+      const t = e.target as Node;
+      if (suggestWrapRef.current?.contains(t)) return;
+      if (suggestPortalRef.current?.contains(t)) return;
+      closeSuggest();
+    };
     document.addEventListener('mousedown', handler);
     return () => {
       document.removeEventListener('mousedown', handler);
@@ -518,7 +565,7 @@ export default function SearchScreen({ onSearch, initialQuery = '', onPersonalSp
 
   return (
     <div className="farma-search-initial" style={{...S.container, minHeight:'auto', height:'auto', padding:0, margin:0, background:'transparent', alignItems:'stretch', gap:0}}>
-      {/* ── Hero ── */}
+      {mode !== 'results' && (
       <div style={S.hero}>
         <div style={S.branding}>
           <Image
@@ -538,8 +585,9 @@ export default function SearchScreen({ onSearch, initialQuery = '', onPersonalSp
         </p>
       </div>
 
+      )}
       {/* ── Search Box ── */}
-      <div ref={suggestWrapRef} className="farma-search-card" style={{...S.searchWrap, width:'100%', maxWidth:'100%', margin:0}}>
+      <div ref={suggestWrapRef} className="farma-search-card" style={{...S.searchWrap, width:'100%', maxWidth:'100%', margin:0, position: 'relative', zIndex: 50}}>
         {false && <h2 style={S.h2}>Encuentra informaci?n sobre tus medicamentos</h2>}
         <div style={S.searchBox}>
           <svg style={S.searchIcon} viewBox="0 0 24 24" fill="none" stroke="#94A3B8" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
@@ -586,15 +634,15 @@ export default function SearchScreen({ onSearch, initialQuery = '', onPersonalSp
           >
             Buscar
           </button>
-          {suggestOpen && suggestions.length > 0 && (
-            <div id="farma-suggest-dropdown" style={S.dropdown} role="listbox" aria-label="Sugerencias de medicamentos">
+          {typeof document !== 'undefined' && suggestOpen && suggestPos && suggestions.length > 0 && createPortal(
+            <div ref={suggestPortalRef} id="farma-suggest-dropdown" style={{ ...S.dropdown, position: 'fixed', top: suggestPos.top, left: suggestPos.left, width: suggestPos.width, right: 'auto', marginTop: 0, zIndex: 9999 }} role="listbox" aria-label="Sugerencias de medicamentos">
               {suggestions.map((item, i) => (
                 <div
                   key={item.registro}
                   role="option"
                   aria-selected={i === activeIndex}
                   onMouseEnter={() => setActiveIndex(i)}
-                  onClick={(e) => { e.preventDefault(); e.stopPropagation(); selectSuggestion(item); }}
+                  onMouseDown={(e) => { e.preventDefault(); e.stopPropagation(); selectSuggestion(item); }}
                   style={{ ...S.dropItem, background: i === activeIndex ? '#EFF6FF' : 'transparent' }}
                 >
                   <div style={S.dropItemIcon}>
@@ -603,22 +651,24 @@ export default function SearchScreen({ onSearch, initialQuery = '', onPersonalSp
                   <div style={S.dropItemName}>{item.nombre}</div>
                 </div>
               ))}
-            </div>
+            </div>,
+            document.body
           )}
-          {suggestOpen && suggestions.length === 0 && !suggestLoading && query.trim().length >= SUGGEST_MIN_CHARS && (
-            <div id="farma-suggest-dropdown" style={S.dropdownEmpty}>
+          {typeof document !== 'undefined' && suggestOpen && suggestPos && suggestions.length === 0 && !suggestLoading && query.trim().length >= SUGGEST_MIN_CHARS && createPortal(
+            <div ref={suggestPortalRef} id="farma-suggest-dropdown" style={{ ...S.dropdownEmpty, position: 'fixed', top: suggestPos.top, left: suggestPos.left, width: suggestPos.width, right: 'auto', marginTop: 0, zIndex: 9999 }}>
               No se encontraron medicamentos con ese nombre.
-            </div>
+            </div>,
+            document.body
           )}
         </div>
       </div>
 
-      <div className="farma-examples" style={{ marginTop: 14, color: '#56716C', fontSize: 15, display:'flex', gap:10, alignItems:'center', flexWrap:'wrap', width:'100%' }}>
+      {mode !== 'results' && <div className="farma-examples" style={{ marginTop: 14, color: '#56716C', fontSize: 15, display:'flex', gap:10, alignItems:'center', flexWrap:'wrap', width:'100%' }}>
         <span>Ejemplos:</span>
         <button type="button" onClick={() => { setQuery('Nolotil'); onSearch('Nolotil', 'text'); }} style={{ background:'#F3F5EF', border:'1px solid #D8E3DD', color:'#064e3b', borderRadius:999, padding:'6px 14px', cursor:'pointer', font:'inherit' }}>Nolotil</button>
         <button type="button" onClick={() => { setQuery('Ozempic'); onSearch('Ozempic', 'text'); }} style={{ background:'#F3F5EF', border:'1px solid #D8E3DD', color:'#064e3b', borderRadius:999, padding:'6px 14px', cursor:'pointer', font:'inherit' }}>Ozempic</button>
         <button type="button" onClick={() => { setQuery('712729'); onSearch('712729', 'text'); }} style={{ background:'#F3F5EF', border:'1px solid #D8E3DD', color:'#064e3b', borderRadius:999, padding:'6px 14px', cursor:'pointer', font:'inherit' }}>CN 712729</button>
-      </div>
+      </div>}
 
       {/* mic moved into search bar */}
 

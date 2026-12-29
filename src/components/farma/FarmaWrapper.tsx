@@ -1,12 +1,15 @@
 'use client';
 
 import { useState, useCallback, useEffect } from 'react';
-import { TrendingUp, Lightbulb, Trophy } from 'lucide-react';
+import Link from 'next/link';
+import { Bell, BriefcaseMedical, Home, Search } from 'lucide-react';
 import type { Medicamento, FarmaView } from './types';
 import { buscarMedicamento, getMedicamentoDetail } from './api';
 import SearchScreen from './screens/SearchScreen';
 import ResultsScreen from './screens/ResultsScreen';
 import DetailScreen from './screens/DetailScreen';
+import BuscaShell from './BuscaShell';
+import styles from './busca.module.css';
 import AuthModal from '@/components/auth/AuthModal';
 import type { PublicSessionUser } from '@/lib/auth';
 import { track } from '@/lib/analytics';
@@ -285,110 +288,69 @@ export default function FarmaWrapper({ initialSessionUser = null }: FarmaWrapper
   return (
     <div style={{ position: 'relative', minHeight: '100vh' }}>
       {view === 'results' ? (
-        <ResultsScreen
-          resultados={resultados}
-          total={total}
-          query={query}
-          loading={loading}
-          onSelect={handleSelect}
-          onBack={handleBackToSearch}
-          suggestedCorrection={suggestedCorrection}
-          message={message}
-          fallback={fallbackActive}
-        />
+        <div style={{ minHeight: '100dvh', background: '#F7F5EC' }}>
+          <main className={styles.shell} style={{ minHeight: 'auto', paddingBottom: 24 }}>
+            <header className={styles.topbar}>
+              <Link href="/" className={styles.brand}><span className={styles.brandMark} />Nartalis</Link>
+              <nav className={styles.nav} aria-label="Navegaci?n principal">
+                <Link href="/">Inicio</Link><Link className={styles.active} href="/buscar">Busca</Link><Link href="/vigila">Vigila</Link><Link href="/registro">Protege</Link><Link href="/politica-de-privacidad">Privacidad</Link><Link className={styles.access} href="/login">Acceder</Link>
+              </nav>
+            </header>
+            <div style={{ maxWidth: 1240, margin: '20px auto 0', position: 'relative', zIndex: 30 }}>
+              <SearchScreen
+                onSearch={handleSearch}
+                initialQuery={query}
+                mode="results"
+              />
+            </div>
+          </main>
+          <div style={{ padding: '0 16px 40px' }}>
+            <div style={{ maxWidth: 1240, margin: '0 auto' }}>
+              <ResultsScreen
+                resultados={resultados as any}
+                total={total}
+                query={query}
+                loading={loading}
+                onSelect={handleSelect as any}
+                onBack={handleBackToSearch}
+                suggestedCorrection={suggestedCorrection}
+                message={message}
+                fallback={fallbackActive}
+              />
+            </div>
+          </div>
+          <nav className={styles.bottomNav} aria-label="Navegaci?n inferior"><Link href="/"><Home/>Inicio</Link><Link className={styles.active} href="/buscar"><Search/>Busca</Link><Link href="/vigila"><Bell/>Vigila</Link><Link href="/registro"><BriefcaseMedical/>Protege</Link></nav>
+        </div>
       ) : view === 'detail' && selected ? (
-        <DetailScreen
-          medicamento={selected}
-          onBack={handleBackToResults}
-          loading={detailLoading}
-          sessionUser={sessionUser}
-          isSaved={savedSet.has(selected.registro)}
-          isFavorite={favoriteMap.get(selected.registro) ?? false}
-          onSave={handleSave}
-          onToggleFavorite={handleToggleFavorite}
-        />
-      ) : (
-        <div className="farma-search-layout">
-          <div className="farma-search-main">
-            <SearchScreen
-              onSearch={handleSearch}
-              initialQuery={query}
+        <div style={{ minHeight: '100dvh', background: '#F7F5EC', padding: '24px 16px 40px' }}>
+          <div style={{ maxWidth: 1100, margin: '0 auto' }}>
+            <DetailScreen
+              medicamento={selected}
+              onBack={handleBackToResults}
+              loading={detailLoading}
               sessionUser={sessionUser}
-              onPersonalSpaceCta={() => setShowAuth(true)}
-              onLoginCta={() => setShowLoginAuth(true)}
+              isSaved={savedSet.has(selected.registro)}
+              isFavorite={favoriteMap.get(selected.registro) ?? false}
+              onSave={handleSave}
+              onToggleFavorite={handleToggleFavorite}
             />
           </div>
-          {mounted && (
-            <div className="farma-search-sidebar">
-              {/* Bloque 1: Top búsquedas + resumen diario/total */}
-              <div className="farma-side-block">
-                {topSearches.length > 0 && (
-                  <>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: 13, fontWeight: 600, color: '#E4E4E7', marginBottom: '0.4rem' }}>
-                      <Trophy size={15} strokeWidth={2} style={{ color: '#F59E0B' }} />
-                      Top 5 más buscados
-                    </div>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', marginBottom: '0.6rem' }}>
-                      {topSearches.map((s, i) => (
-                        <button
-                          key={s.q}
-                          onClick={() => handleSearch(s.q)}
-                          style={{
-                            display: 'flex', alignItems: 'center', gap: '0.4rem',
-                            width: '100%', minHeight: 44,
-                            padding: '0.35rem 0.5rem', borderRadius: 8, border: 'none',
-                            background: i === 0 ? 'rgba(245,158,11,0.08)' : 'transparent',
-                            color: '#D4D4D8', fontSize: 13, cursor: 'pointer',
-                            fontFamily: 'inherit', textAlign: 'left', transition: 'background 0.15s',
-                          }}
-                          onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.05)' }}
-                          onMouseLeave={e => { e.currentTarget.style.background = i === 0 ? 'rgba(245,158,11,0.08)' : 'transparent' }}
-                        >
-                          <span style={{
-                            fontSize: 12, fontWeight: 700,
-                            color: i < 3 ? '#F59E0B' : '#52525B',
-                            minWidth: 16, textAlign: 'right',
-                          }}>{i + 1}</span>
-                          <span style={{
-                            flex: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
-                          }}>{s.q}</span>
-                          <span style={{
-                            fontSize: 12, fontWeight: 700, color: '#A1A1AA',
-                            background: 'rgba(255,255,255,0.05)', padding: '0.15rem 0.4rem', borderRadius: 4,
-                          }}>{s.count}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </>
-                )}
-
-                <div style={{ height: 1, background: 'rgba(255,255,255,0.06)', margin: '0.5rem 0' }} />
-
-                {/* Resumen: búsquedas hoy y total */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: 12, color: '#71717A' }}>
-                  <TrendingUp size={14} strokeWidth={2} style={{ color: '#22C55E' }} />
-                  <span>Hoy: <strong style={{ color: '#A1A1AA' }}>{dailyCount}</strong></span>
-                  <span style={{ color: '#3F3F46' }}>·</span>
-                  <span>Total: <strong style={{ color: '#A1A1AA' }}>{searchCount.toLocaleString('es-ES')}</strong></span>
-                </div>
-              </div>
-
-              {/* Bloque 2: Sabías que... */}
-              <div className="farma-side-block">
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: 13, fontWeight: 600, color: '#FBBF24', marginBottom: '0.4rem' }}>
-                  <Lightbulb size={15} strokeWidth={2} />
-                  Sabías que...
-                </div>
-                <div style={{
-                  fontSize: 13, color: '#A1A1AA', lineHeight: 1.5,
-                  wordBreak: 'break-word', overflowWrap: 'break-word', hyphens: 'auto',
-                }}>
-                  <span key={currentTip} className="farma-tip-text">{TIPS[currentTip]}</span>
-                </div>
-              </div>
-            </div>
-          )}
         </div>
+      ) : (
+        <BuscaShell>
+          <div className="farma-search-layout">
+            <div className="farma-search-main">
+              <SearchScreen
+                onSearch={handleSearch}
+                initialQuery={query}
+                sessionUser={sessionUser}
+                onPersonalSpaceCta={() => setShowAuth(true)}
+                onLoginCta={() => setShowLoginAuth(true)}
+              />
+            </div>
+            {mounted && <div className="farma-search-sidebar" style={{ display: 'none' }} aria-hidden="true" />}
+          </div>
+        </BuscaShell>
       )}
 
       <AuthModal
