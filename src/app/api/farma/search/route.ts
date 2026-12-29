@@ -36,6 +36,10 @@ function normalizeSearch(q: string): string {
   return q.trim().toLowerCase();
 }
 
+function stripAccents(s: string): string {
+  return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+
 function shouldWriteSearchStats(req: NextRequest): boolean {
   return hasAnalyticsConsentFromRequest(req) && !isSensitiveAnalyticsPath(req.nextUrl.pathname);
 }
@@ -367,7 +371,41 @@ export async function GET(request: NextRequest) {
     }
     cimaBreaker.onCimaSuccess();
     const data = await res.json();
-    const resultados = mapResultados(data);
+    let resultados = mapResultados(data);
+    let totalFilas = data.totalFilas || resultados.length;
+
+    if (resultados.length === 0) {
+      const paQueries = Array.from(new Set([q, stripAccents(q)].map((v) => v.trim()).filter(Boolean)));
+      for (const paQuery of paQueries) {
+        const paRes = await fetch(
+          `https://cima.aemps.es/cima/rest/medicamentos?practiv1=${encodeURIComponent(paQuery)}`,
+          { signal: AbortSignal.timeout(10000) },
+        );
+        if (!paRes.ok) continue;
+        const paData = await paRes.json();
+        const paResultados = mapResultados(paData);
+        if (paResultados.length > 0) {
+          resultados = paResultados;
+          totalFilas = paData.totalFilas || paResultados.length;
+          break;
+        }
+      }
+    }
+
+    if (resultados.length === 0 && /^\d{6}$/.test(q)) {
+      const cnRes = await fetch(
+        `https://cima.aemps.es/cima/rest/medicamentos?cn=${encodeURIComponent(q)}`,
+        { signal: AbortSignal.timeout(10000) },
+      );
+      if (cnRes.ok) {
+        const cnData = await cnRes.json();
+        const cnResultados = mapResultados(cnData);
+        if (cnResultados.length > 0) {
+          resultados = cnResultados;
+          totalFilas = cnData.totalFilas || cnResultados.length;
+        }
+      }
+    }
 
     // ─── CIMA devolvió resultados ─────────────────────────────────
     if (resultados.length > 0) {
@@ -387,7 +425,7 @@ export async function GET(request: NextRequest) {
         }
         return respond({
           resultados,
-          total: data.totalFilas || resultados.length,
+          total: totalFilas || resultados.length,
           fallback: false,
           ...(similar ? { suggestedCorrection: correctedBase } : {}),
         });
@@ -398,7 +436,7 @@ export async function GET(request: NextRequest) {
         if (PRINCIPLE_INGEST_ENABLED) {
           try { await ingestPrinciplesBatch(collectPaPairs(resultados)); } catch { /* silent */ }
         }
-        return respond({ resultados, total: data.totalFilas || resultados.length, fallback: false });
+        return respond({ resultados, total: totalFilas || resultados.length, fallback: false });
     }
 
     // ─── Sin resultados — reintentar con prefijos más cortos ──────
