@@ -14,7 +14,7 @@ type SupplyView = {
   problems: Array<{ finiFmt: string; ffinFmt: string; observ: string }>;
 };
 
-const CONSENT_TEXT = "Quiero recibir un correo de Nartalis si cambia el estado oficial de suministro AEMPS/CIMA de esta presentaci&oacute;n. Puedo darme de baja en cualquier momento.";
+const CONSENT_TEXT = "Quiero recibir un correo de Nartalis si cambia el estado oficial de suministro AEMPS/CIMA de esta presentación. Puedo darme de baja en cualquier momento.";
 
 export default function VigilaDetailPanel({ med, selectedCn, onSelectPresentation, supply, originCode = "directo" }: {
   med: Medicamento;
@@ -69,16 +69,16 @@ export default function VigilaDetailPanel({ med, selectedCn, onSelectPresentatio
         <p className={styles.kicker}>Medicamento seleccionado</p>
         <h2 className={styles.title}>{med.nombre}</h2>
         <p className={styles.meta}>
-          {selected ? selected.nombre : "Selecciona una presentaci&oacute;n concreta"}
+          {selected ? selected.nombre : "Selecciona una presentación concreta"}
           {selectedCn ? ` ? CN ${selectedCn}` : ""} ? Fuente AEMPS/CIMA
         </p>
 
         <div className={styles.section}>
           <div className={styles.sectionHead}>
-            <h3 className={styles.h3}>1. Elige la presentaci&oacute;n exacta</h3>
-            <span className={styles.badge}>{pres.length} presentaci&oacute;n{pres.length === 1 ? "" : "es"}</span>
+            <h3 className={styles.h3}>1. Elige la presentación exacta</h3>
+            <span className={styles.badge}>{pres.length} presentación{pres.length === 1 ? "" : "es"}</span>
           </div>
-          <p className={styles.help}>El aviso se configura por CN (C&oacute;digo Nacional). Selecciona la presentaci&oacute;n concreta que usas.</p>
+          <p className={styles.help}>El aviso se configura por CN (Código Nacional). Selecciona la presentación concreta que usas.</p>
           <div className={styles.presList}>
             {pres.length === 0 && <p className={styles.muted}>No hay presentaciones con CN disponibles para este medicamento.</p>}
             {pres.map((p) => {
@@ -109,7 +109,7 @@ export default function VigilaDetailPanel({ med, selectedCn, onSelectPresentatio
           </div>
           {!selectedCn ? (
             <div className={styles.stateBoxNeutral}>
-              <p className={styles.stateLabel}>Selecciona una presentaci&oacute;n para consultar su estado.</p>
+              <p className={styles.stateLabel}>Selecciona una presentación para consultar su estado.</p>
               <p className={styles.stateSub}>Cuando elijas un CN, consultaremos el estado oficial comunicado por AEMPS/CIMA.</p>
             </div>
           ) : (
@@ -131,7 +131,7 @@ export default function VigilaDetailPanel({ med, selectedCn, onSelectPresentatio
                   </p>
                 </div>
               </div>
-              {supply.syncedAt && <p className={styles.sync}>&Uacute;ltima sincronizaci&oacute;n: {formatSyncedAtMadrid(supply.syncedAt) || supply.syncedAt}</p>}
+              {supply.syncedAt && <p className={styles.sync}>Última sincronización: {formatSyncedAtMadrid(supply.syncedAt) || supply.syncedAt}</p>}
               {supply.problems.length > 0 && (
                 <div className={styles.problemList}>
                   {supply.problems.map((p, i) => (
@@ -152,7 +152,7 @@ export default function VigilaDetailPanel({ med, selectedCn, onSelectPresentatio
             <div className={styles.keyItem}><span className={styles.keyLabel}>Fuente</span><span className={styles.keyValue}>AEMPS/CIMA</span></div>
           </div>
 
-          <p className={styles.source}>Fuente: AEMPS/CIMA. Informaci?n orientativa. Consulta con tu farmac&eacute;utico o profesional sanitario.</p>
+          <p className={styles.source}>Fuente: AEMPS/CIMA. Información orientativa. Consulta con tu farmacéutico o profesional sanitario.</p>
         </div>
       </section>
 
@@ -163,25 +163,25 @@ export default function VigilaDetailPanel({ med, selectedCn, onSelectPresentatio
 
         {!selectedCn ? (
           <div className={styles.ctaBox}>
-            <p className={styles.ctaText}>Selecciona primero una presentaci&oacute;n concreta (CN) para preparar el aviso.</p>
+            <p className={styles.ctaText}>Selecciona primero una presentación concreta (CN) para preparar el aviso.</p>
           </div>
         ) : !canSubscribe ? (
           <div className={styles.stateBoxNeutral}>
             <p className={styles.stateLabel}>
               {comerc === false
-                ? "Esta presentaci&oacute;n no est? comercializada."
-                : "Estado de comercializaci?n no comprobable para esta presentaci&oacute;n."}
+                ? "Esta presentación no est? comercializada."
+                : "Estado de comercializaci?n no comprobable para esta presentación."}
             </p>
             <p className={styles.stateSub}>
               {comerc === false
-                ? "No se pueden activar avisos por correo. Elige otra presentaci&oacute;n."
+                ? "No se pueden activar avisos por correo. Elige otra presentación."
                 : "No se pueden activar avisos por correo ahora."}
             </p>
           </div>
         ) : (
           <form className={styles.ctaBox} onSubmit={onSubmit}>
-            <p className={styles.ctaText}>Te avisaremos solo si cambia el estado oficial de suministro AEMPS/CIMA de esta presentaci&oacute;n. No garantiza stock en farmacia ni recomienda sustituciones.</p>
-            <label className={styles.fieldLabel} htmlFor="vigila-email">Correo electr&oacute;nico</label>
+            <p className={styles.ctaText}>Te avisaremos solo si cambia el estado oficial de suministro AEMPS/CIMA de esta presentación. No garantiza stock en farmacia ni recomienda sustituciones.</p>
+            <label className={styles.fieldLabel} htmlFor="vigila-email">Correo electrónico</label>
             <input
               id="vigila-email"
               type="email"
@@ -212,10 +212,10 @@ export default function VigilaDetailPanel({ med, selectedCn, onSelectPresentatio
         <div className={styles.docLinks} style={{ marginTop: 16 }}>
           <a className={styles.docLink} href={`/prospectos/${makeSlug(med.nombre, med.registro)}?source=vigila`}>Ver ficha</a>
           {med.prospectoUrl && <a className={styles.docLink} href={med.prospectoUrl} target="_blank" rel="noreferrer">Ver prospecto</a>}
-          {med.fichaTecnicaUrl && <a className={styles.docLink} href={med.fichaTecnicaUrl} target="_blank" rel="noreferrer">Ver ficha t&eacute;cnica</a>}
+          {med.fichaTecnicaUrl && <a className={styles.docLink} href={med.fichaTecnicaUrl} target="_blank" rel="noreferrer">Ver ficha técnica</a>}
         </div>
 
-        <div className={styles.disclaimer}>Nartalis no conoce existencias de farmacias concretas ni recomienda sustituciones. Esta informaci&oacute;n no sustituye el consejo de tu farmac&eacute;utico o m&eacute;dico.</div>
+        <div className={styles.disclaimer}>Nartalis no conoce existencias de farmacias concretas ni recomienda sustituciones. Esta información no sustituye el consejo de tu farmacéutico o médico.</div>
       </section>
     </div>
   );
