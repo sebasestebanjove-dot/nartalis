@@ -517,7 +517,7 @@ export default function SearchScreen({ onSearch, initialQuery = '', onPersonalSp
   };
 
   return (
-    <div style={S.container}>
+    <div className="farma-search-initial" style={{...S.container, minHeight:'auto', height:'auto', padding:0, margin:0, background:'transparent', alignItems:'stretch', gap:0}}>
       {/* ── Hero ── */}
       <div style={S.hero}>
         <div style={S.branding}>
@@ -539,8 +539,8 @@ export default function SearchScreen({ onSearch, initialQuery = '', onPersonalSp
       </div>
 
       {/* ── Search Box ── */}
-      <div ref={suggestWrapRef} style={S.searchWrap}>
-        <h2 style={S.h2}>Encuentra información sobre tus medicamentos</h2>
+      <div ref={suggestWrapRef} className="farma-search-card" style={{...S.searchWrap, width:'100%', maxWidth:'100%', margin:0}}>
+        {false && <h2 style={S.h2}>Encuentra informaci?n sobre tus medicamentos</h2>}
         <div style={S.searchBox}>
           <svg style={S.searchIcon} viewBox="0 0 24 24" fill="none" stroke="#94A3B8" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
             <circle cx="11" cy="11" r="8" />
@@ -549,7 +549,7 @@ export default function SearchScreen({ onSearch, initialQuery = '', onPersonalSp
           <input
             style={S.input}
             type="text"
-            placeholder="Busca tu prospecto oficial..."
+            placeholder="Nombre, CN o principio activo"
             value={query}
             onChange={(e) => handleInputChange(e.target.value)}
             onKeyDown={handleKeyDown}
@@ -567,12 +567,24 @@ export default function SearchScreen({ onSearch, initialQuery = '', onPersonalSp
             </div>
           )}
           <button
-            style={S.searchBtn}
+            type="button"
+            onPointerDown={startVoiceGrab}
+            onPointerUp={stopVoiceGrab}
+            onPointerLeave={stopVoiceGrab}
+            onPointerCancel={stopVoiceGrab}
+            disabled={micStatus === 'connecting'}
+            aria-label={micStatus === 'listening' || micStatus === 'recording' ? 'Detener grabaci?n' : 'Activar micr?fono'}
+            title="Micr?fono"
+            style={{ width:40, height:40, borderRadius:999, border:'none', background:'transparent', color: micStatus === 'listening' || micStatus === 'recording' ? '#DC2626' : '#2f7d72', display:'inline-flex', alignItems:'center', justifyContent:'center', cursor:'pointer', flex:'0 0 auto', padding:0, marginRight:6 }}
+          >
+            {micStatus === 'listening' || micStatus === 'recording' ? <MicOff size={20} /> : <Mic size={20} />}
+          </button>
+          <button
+            style={{...S.searchBtn, background:'#1f6f63', color:'#FFFFFF', borderRadius:999, minWidth:112, height:46, padding:'0 22px', fontSize:16, fontWeight:700, display:'inline-flex', alignItems:'center', justifyContent:'center'}}
             onClick={handleSearch}
-            disabled={query.trim().length < 2}
             aria-label="Buscar"
           >
-            <Search size={22} />
+            Buscar
           </button>
           {suggestOpen && suggestions.length > 0 && (
             <div id="farma-suggest-dropdown" style={S.dropdown} role="listbox" aria-label="Sugerencias de medicamentos">
@@ -601,90 +613,19 @@ export default function SearchScreen({ onSearch, initialQuery = '', onPersonalSp
         </div>
       </div>
 
-      {/* ── Voice CTA ── */}
-      <button
-        onPointerDown={startVoiceGrab}
-        onPointerUp={stopVoiceGrab}
-        onPointerLeave={stopVoiceGrab}
-        onPointerCancel={stopVoiceGrab}
-        disabled={micStatus === 'connecting'}
-        aria-label={micStatus === 'listening' || micStatus === 'recording' ? 'Detener grabación' : 'Buscar por voz'}
-        style={{
-          ...S.voiceBtn,
-          borderColor: micStatus === 'listening' || micStatus === 'recording' ? '#EF4444' : 'transparent',
-          background: micStatus === 'idle' ? 'linear-gradient(135deg, #08A878, #0DBB91)' : (micStatus === 'listening' || micStatus === 'recording' ? 'rgba(239,68,68,0.15)' : '#0A2847'),
-          color: micStatus === 'idle' ? '#FFFFFF' : (micStatus === 'listening' || micStatus === 'recording' ? '#EF4444' : '#A78BFA'),
-          opacity: micStatus === 'connecting' ? 0.6 : 1,
-        }}
-      >
-        {getMicIcon()}
-        <span>{getMicLabel()}</span>
-      </button>
-
-      <p style={S.hint}>{getMicHint()}</p>
-
-      {/* ── Personal Space ── */}
-      <PersonalSpaceCard onCta={onPersonalSpaceCta} onLoginCta={onLoginCta} sessionUser={sessionUser} />
-
-      {/* ── Three Value Props ── */}
-      <div style={S.cardsRow}>
-        <div style={S.card}>
-          <div style={{ ...S.cardIcon, background: 'rgba(59,130,246,0.12)', border: '1px solid rgba(59,130,246,0.2)' }}>
-            <ShieldCheck size={22} strokeWidth={2} color="#60A5FA" />
-          </div>
-          <strong style={S.cardTitle}>Información oficial</strong>
-          <span style={S.cardDesc}>Fuentes oficiales para consultar tus medicamentos.</span>
-        </div>
-
-        <div style={S.card}>
-          <div style={{ ...S.cardIcon, background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.2)' }}>
-            <HeartPulse size={22} strokeWidth={2} color="#34D399" />
-          </div>
-          <strong style={S.cardTitle}>Cuidado personalizado</strong>
-          <span style={S.cardDesc}>Herramientas para cuidar mejor de ti.</span>
-        </div>
-
-        <div style={S.card}>
-          <div style={{ ...S.cardIcon, background: 'rgba(168,85,247,0.12)', border: '1px solid rgba(168,85,247,0.2)' }}>
-            <Users size={22} strokeWidth={2} color="#C084FC" />
-          </div>
-          <strong style={S.cardTitle}>Para toda la familia</strong>
-          <span style={S.cardDesc}>Cuida y organiza la información de toda tu familia.</span>
-        </div>
+      <div className="farma-examples" style={{ marginTop: 14, color: '#56716C', fontSize: 15, display:'flex', gap:10, alignItems:'center', flexWrap:'wrap', width:'100%' }}>
+        <span>Ejemplos:</span>
+        <button type="button" onClick={() => { setQuery('Nolotil'); onSearch('Nolotil', 'text'); }} style={{ background:'#F3F5EF', border:'1px solid #D8E3DD', color:'#064e3b', borderRadius:999, padding:'6px 14px', cursor:'pointer', font:'inherit' }}>Nolotil</button>
+        <button type="button" onClick={() => { setQuery('Ozempic'); onSearch('Ozempic', 'text'); }} style={{ background:'#F3F5EF', border:'1px solid #D8E3DD', color:'#064e3b', borderRadius:999, padding:'6px 14px', cursor:'pointer', font:'inherit' }}>Ozempic</button>
+        <button type="button" onClick={() => { setQuery('712729'); onSearch('712729', 'text'); }} style={{ background:'#F3F5EF', border:'1px solid #D8E3DD', color:'#064e3b', borderRadius:999, padding:'6px 14px', cursor:'pointer', font:'inherit' }}>CN 712729</button>
       </div>
 
-      {/* ── Internal linking SEO (hub) ── */}
-          <div style={S.hubSection}>
-            <h2 style={S.h2}>Explora medicamentos y principios activos</h2>
-            <nav aria-label="Explorar medicamentos, principios activos y clasificación ATC" style={S.hubNav}>
-              <div style={S.hubCol}>
-                <Link href="/medicamentos" style={S.hubLink}>Todos los medicamentos</Link>
-                <Link href="/principios-activos" style={S.hubLink}>Principios activos</Link>
-                <div style={S.hubSubgroup}>
-                  <Link href="/principios-activos/paracetamol" style={S.hubSubLink}>Paracetamol</Link>
-                  <Link href="/principios-activos/ibuprofeno" style={S.hubSubLink}>Ibuprofeno</Link>
-                </div>
-              </div>
-              <div style={S.hubCol}>
-                <Link href="/atc" style={S.hubLink}>Clasificación ATC</Link>
-                <div style={S.hubSubgroup}>
-                  <Link href="/atc/A02BC" style={S.hubSubLink}>
-                    <div style={{ lineHeight: 1.3 }}>
-                      <div>Grupo de medicamentos</div>
-                      <div style={{ fontSize: '0.85rem', color: '#A78BFA', marginTop: '0.25rem' }}>Código ATC: A02BC</div>
-                      Inhibidores de la bomba de protones
-                    </div>
-                  </Link>
-                </div>
-              </div>
-              <div style={S.hubCol}>
-                <Link href="/suministro" style={S.hubLink}>Problemas de suministro</Link>
-                <div style={S.hubSubgroup}>
-                  <span style={S.hubSubLink}>Presentaciones afectadas según AEMPS/CIMA</span>
-                </div>
-              </div>
-            </nav>
-          </div>
+      {/* mic moved into search bar */}
+
+      {micStatus !== 'idle' && <p style={{...S.hint, margin:'10px 0 0'}}>{getMicHint()}</p>}
+
+      {/* ── Personal Space ── */}
+      {false && <PersonalSpaceCard onCta={onPersonalSpaceCta} onLoginCta={onLoginCta} sessionUser={sessionUser} />}
 
       <style>{`
         .farma-spin {

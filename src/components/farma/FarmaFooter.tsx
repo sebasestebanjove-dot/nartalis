@@ -21,7 +21,7 @@ const buttonLinkStyle: React.CSSProperties = {
 
 export default function FarmaFooter() {
   const pathname = usePathname();
-  if (pathname === "/") return null;
+  if (pathname === "/" || pathname.startsWith("/buscar")) return null;
 
   return (
     <footer style={{
