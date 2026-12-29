@@ -13,6 +13,7 @@ import styles from './busca.module.css';
 import AuthModal from '@/components/auth/AuthModal';
 import type { PublicSessionUser } from '@/lib/auth';
 import { track } from '@/lib/analytics';
+import { makeSlug } from '@/lib/slug';
 
 interface FarmaWrapperProps {
   initialSessionUser?: PublicSessionUser | null;
@@ -156,28 +157,15 @@ export default function FarmaWrapper({ initialSessionUser = null }: FarmaWrapper
   }, [fetchStats]);
 
   const handleSelect = useCallback(async (m: Medicamento) => {
-    setDetailLoading(true);
-    setView('detail');
-    setSelected(m);
-
-    // Historial personal: solo usuarios autenticados, fire-and-forget.
-    if (sessionUser && m.registro) {
+    if (!m.registro) return;
+    if (sessionUser) {
       fetch('/api/espacio/historial', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ nregistro: m.registro, nombre: m.nombre }),
-      }).catch(() => { /* nunca rompe la navegación */ });
+      }).catch(() => { /* nunca rompe la navegaci?n */ });
     }
-
-    if (m.registro) {
-      try {
-        const detail = await getMedicamentoDetail(m.registro);
-        setSelected(detail);
-      } catch {
-        // keep search-result data
-      }
-    }
-    setDetailLoading(false);
+    window.location.assign(`/prospectos/${makeSlug(m.nombre, m.registro)}`);
   }, [sessionUser]);
 
   const handleSave = useCallback(async (m: Medicamento) => {
@@ -322,19 +310,38 @@ export default function FarmaWrapper({ initialSessionUser = null }: FarmaWrapper
           <nav className={styles.bottomNav} aria-label="Navegaci?n inferior"><Link href="/"><Home/>Inicio</Link><Link className={styles.active} href="/buscar"><Search/>Busca</Link><Link href="/vigila"><Bell/>Vigila</Link><Link href="/registro"><BriefcaseMedical/>Protege</Link></nav>
         </div>
       ) : view === 'detail' && selected ? (
-        <div style={{ minHeight: '100dvh', background: '#F7F5EC', padding: '24px 16px 40px' }}>
-          <div style={{ maxWidth: 1100, margin: '0 auto' }}>
-            <DetailScreen
-              medicamento={selected}
-              onBack={handleBackToResults}
-              loading={detailLoading}
-              sessionUser={sessionUser}
-              isSaved={savedSet.has(selected.registro)}
-              isFavorite={favoriteMap.get(selected.registro) ?? false}
-              onSave={handleSave}
-              onToggleFavorite={handleToggleFavorite}
-            />
-          </div>
+        <div style={{ minHeight: '100dvh', background: '#F7F5EC' }}>
+          <main className={styles.shell} style={{ minHeight: 'auto', paddingBottom: 40 }}>
+            <header className={styles.topbar}>
+              <Link href="/" className={styles.brand}><span className={styles.brandMark} />Nartalis</Link>
+              <nav className={styles.nav} aria-label="Navegaci?n principal">
+                <Link href="/">Inicio</Link>
+                <Link className={styles.active} href="/buscar">Busca</Link>
+                <Link href="/vigila">Vigila</Link>
+                <Link href="/registro">Protege</Link>
+                <Link href="/politica-de-privacidad">Privacidad</Link>
+                <Link className={styles.access} href="/login">Acceder</Link>
+              </nav>
+            </header>
+            <div style={{ maxWidth: 1240, margin: '18px auto 0' }}>
+              <DetailScreen
+                medicamento={selected as any}
+                onBack={handleBackToResults}
+                loading={detailLoading}
+                sessionUser={sessionUser}
+                isSaved={savedSet.has(selected.registro)}
+                isFavorite={favoriteMap.get(selected.registro) ?? false}
+                onSave={handleSave as any}
+                onToggleFavorite={handleToggleFavorite as any}
+              />
+            </div>
+            <nav className={styles.bottomNav} aria-label="Navegaci?n inferior">
+              <Link href="/"><Home/>Inicio</Link>
+              <Link className={styles.active} href="/buscar"><Search/>Busca</Link>
+              <Link href="/vigila"><Bell/>Vigila</Link>
+              <Link href="/registro"><BriefcaseMedical/>Protege</Link>
+            </nav>
+          </main>
         </div>
       ) : (
         <BuscaShell>

@@ -8,9 +8,11 @@ import { makeSlug } from '@/lib/slug';
 import { ingestPrincipleIfPresent } from '@/lib/pa-principle';
 import { getCanonicalPaLinks, getRelatedByAtc, getRelatedByPa, getLetterCount } from '@/lib/prospect-cache';
 import { getClinicalDataForJsonLd, buildClinicalJsonLd, type ClinicalDataForJsonLd } from '@/lib/cima-clinical-public';
-import ProspectoView from '@/components/farma/screens/ProspectoView';
+import ProspectoFichaClient from '@/components/farma/screens/ProspectoFichaClient';
 import type { Medicamento } from '@/components/farma/types';
 import type { PaLink } from '@/components/farma/screens/ProspectoView';
+import styles from '@/components/farma/busca.module.css';
+import { Bell, BriefcaseMedical, Home, Search } from 'lucide-react';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://nartalis.com';
 
@@ -584,20 +586,43 @@ export default async function ProspectoPage({ params }: Props) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }}
       />
-      <div style={{ maxWidth: 720, margin: '0 auto', padding: '1rem 1.5rem 0', width: '100%' }}>
-        <nav aria-label="Breadcrumb" style={{ fontSize: 13, color: '#94A3B8', marginBottom: '0.5rem' }}>
-          <Link href="/" style={{ color: '#94A3B8', textDecoration: 'none' }}>Inicio</Link>
-          <span style={{ margin: '0 0.4rem' }}>/</span>
-          <Link href="/medicamentos" style={{ color: '#94A3B8', textDecoration: 'none' }}>Medicamentos</Link>
-          {letter ? (<>
+      <main className={styles.shell} style={{ minHeight: '100dvh', paddingBottom: 40 }}>
+        <header className={styles.topbar}>
+          <Link href="/" className={styles.brand}><span className={styles.brandMark} />Nartalis</Link>
+          <nav className={styles.nav} aria-label="Navegaci?n principal">
+            <Link href="/">Inicio</Link>
+            <Link className={styles.active} href="/buscar">Busca</Link>
+            <Link href="/vigila">Vigila</Link>
+            <Link href="/registro">Protege</Link>
+            <Link href="/politica-de-privacidad">Privacidad</Link>
+            <Link className={styles.access} href="/login">Acceder</Link>
+          </nav>
+        </header>
+
+        <div style={{ maxWidth: 1240, margin: '18px auto 0', width: '100%' }}>
+          <nav aria-label="Breadcrumb" style={{ fontSize: 13, color: '#4b6b63', marginBottom: '0.75rem' }}>
+            <Link href="/" style={{ color: '#4b6b63', textDecoration: 'none' }}>Inicio</Link>
             <span style={{ margin: '0 0.4rem' }}>/</span>
-            <Link href={`/medicamentos/${letter.toLowerCase()}`} style={{ color: '#94A3B8', textDecoration: 'none' }}>{letter}</Link>
-          </>) : null}
-          <span style={{ margin: '0 0.4rem' }}>/</span>
-          <span style={{ color: '#64748B' }}>{m.nombre}</span>
+            <Link href="/medicamentos" style={{ color: '#4b6b63', textDecoration: 'none' }}>Medicamentos</Link>
+            {letter ? (<>
+              <span style={{ margin: '0 0.4rem' }}>/</span>
+              <Link href={`/medicamentos/${letter.toLowerCase()}`} style={{ color: '#4b6b63', textDecoration: 'none' }}>{letter}</Link>
+            </>) : null}
+            <span style={{ margin: '0 0.4rem' }}>/</span>
+            <span style={{ color: '#064e3b', fontWeight: 600 }}>{m.nombre}</span>
+          </nav>
+          <div style={{ background: '#FFFFFF', border: '1px solid #D8E3DD', borderRadius: 28, boxShadow: '0 18px 45px rgba(6,78,59,.08)', overflow: 'hidden' }}>
+            <ProspectoFichaClient medicamento={m} />
+          </div>
+        </div>
+
+        <nav className={styles.bottomNav} aria-label="Navegaci?n inferior">
+          <Link href="/"><Home/>Inicio</Link>
+          <Link className={styles.active} href="/buscar"><Search/>Busca</Link>
+          <Link href="/vigila"><Bell/>Vigila</Link>
+          <Link href="/registro"><BriefcaseMedical/>Protege</Link>
         </nav>
-      </div>
-      <ProspectoView medicamento={m} relatedPa={relatedPa} relatedAtc={relatedAtc} canonicalPaLinks={canonicalPaLinks} initialSessionUser={null} initialIsSaved={false} initialIsFavorite={false} />
+      </main>
     </>
   );
 }
