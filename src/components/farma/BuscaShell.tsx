@@ -27,7 +27,7 @@ export default function BuscaShell({ children }: { children: React.ReactNode }) 
         <article><span><BriefcaseMedical/></span><h3>Protege tu botiquín</h3><p>Guarda tus medicamentos de forma segura</p></article>
       </section>
       <div className={styles.trust}><span><ShieldCheck size={16}/> Información oficial AEMPS/CIMA</span><span><Ban size={16}/> Sin publicidad</span><span><Lock size={16}/> Tus datos protegidos</span></div>
-      <p className={styles.notice}>Nartalis no sustituye la consulta con un médico o farmacéutico.</p>
+      <p className={styles.notice}>Nartalis no sustituye la consulta a ningún médico ni farmacéutico.</p>
       <nav className={styles.bottomNav} aria-label="Navegación inferior"><Link href="/"><Home/>Inicio</Link><Link className={styles.active} href="/buscar"><Search/>Busca</Link><Link href="/vigila"><Bell/>Vigila</Link><Link href="/registro"><BriefcaseMedical/>Protege</Link></nav>
     </main>
   );

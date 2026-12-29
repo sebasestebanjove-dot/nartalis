@@ -2,12 +2,15 @@
 import {useEffect,useMemo,useRef,useState} from "react";
 type S={id:string;title:string;text:string};
 export default function ProspectoScreen({nregistro,tipoInicial="prospecto"}:{nregistro:string;tipoInicial?:string}){
- const [tipo,setTipo]=useState(tipoInicial); const [data,setData]=useState<any>(null); const [error,setError]=useState(""); const [q,setQ]=useState(""); const [rate,setRate]=useState(1); const [speaking,setSpeaking]=useState(false);
- useEffect(()=>{setData(null);setError("");fetch(`/api/farma/documento?nregistro=${encodeURIComponent(nregistro)}&tipo=${tipo}`).then(async r=>{const j=await r.json();if(!r.ok)throw new Error(j.error||"Error");setData(j)}).catch(e=>setError(e.message))},[nregistro,tipo]);
+ const [tipo,setTipo]=useState(tipoInicial); const [data,setData]=useState<any>(null); const [error,setError]=useState(""); const [q,setQ]=useState(""); const [rate,setRate]=useState(1); const [speaking,setSpeaking]=useState(false); const [paused,setPaused]=useState(false);
+ const rateRef=useRef(rate); rateRef.current=rate; const queueRef=useRef<string[]>([]); const indexRef=useRef(0);
+ const stop=()=>{queueRef.current=[];indexRef.current=0;speechSynthesis.cancel();setSpeaking(false);setPaused(false)};
+ useEffect(()=>{stop();setData(null);setError("");fetch(`/api/farma/documento?nregistro=${encodeURIComponent(nregistro)}&tipo=${tipo}`).then(async r=>{const j=await r.json();if(!r.ok)throw new Error(j.error||"Error");setData(j)}).catch(e=>setError(e.message))},[nregistro,tipo]);
+ useEffect(()=>()=>{queueRef.current=[];speechSynthesis.cancel()},[]);
  const sections:S[]=useMemo(()=>{const all=data?.sections||[];if(!q.trim())return all;const needle=q.toLowerCase();return all.filter((s:S)=>(s.title+" "+s.text).toLowerCase().includes(needle))},[data,q]);
- const speak=()=>{if(!data?.text)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(data.text);u.lang="es-ES";u.rate=rate;u.onend=()=>setSpeaking(false);setSpeaking(true);speechSynthesis.speak(u)};
- const pause=()=>speechSynthesis.paused?speechSynthesis.resume():speechSynthesis.pause();
- const stop=()=>{speechSynthesis.cancel();setSpeaking(false)};
+ const speakNext=()=>{const chunk=queueRef.current[indexRef.current];if(!chunk){setSpeaking(false);setPaused(false);return}const u=new SpeechSynthesisUtterance(chunk);u.lang="es-ES";u.rate=rateRef.current;u.onend=()=>{indexRef.current+=1;speakNext()};u.onerror=()=>{indexRef.current+=1;speakNext()};speechSynthesis.speak(u)};
+ const speak=()=>{if(!data?.text)return;speechSynthesis.cancel();const chunks:string[]=[];let current="";for(const sentence of String(data.text).split(/(?<=[.!?;:])\s+/)){if(current&&current.length+sentence.length+1>220){chunks.push(current);current=sentence}else{current=current?`${current} ${sentence}`:sentence}while(current.length>220){const cut=current.lastIndexOf(" ",220);chunks.push(current.slice(0,cut>0?cut:220));current=current.slice(cut>0?cut+1:220)}}if(current)chunks.push(current);queueRef.current=chunks;indexRef.current=0;setSpeaking(true);setPaused(false);speakNext()};
+ const pause=()=>{if(!speaking)return;if(speechSynthesis.paused){speechSynthesis.resume();setPaused(false)}else{speechSynthesis.pause();setPaused(true)}};
  const tab=(t:string,label:string)=><button onClick={()=>setTipo(t)} style={{border:0,cursor:"pointer",borderRadius:999,padding:"12px 22px",fontWeight:800,background:tipo===t?"#065f46":"#fff",color:tipo===t?"#fff":"#064e3b"}}>{label}</button>;
  return <section style={{maxWidth:1240,margin:"0 auto",padding:"18px clamp(16px,4vw,48px) 36px",color:"#064e3b",fontFamily:"Inter,system-ui,sans-serif"}}>
   <a href="/buscar" style={{color:"#047857",fontWeight:800,textDecoration:"none"}}>← Busca</a>
@@ -17,7 +20,7 @@ export default function ProspectoScreen({nregistro,tipoInicial="prospecto"}:{nre
   <div style={{background:"linear-gradient(90deg,#dcfce7,#ccfbf1)",borderRadius:28,padding:24,display:"flex",gap:14,flexWrap:"wrap",alignItems:"center"}}>
    <strong style={{fontSize:26,flex:1}}>Lectura en voz alta</strong>
    <button onClick={speak} style={{border:0,borderRadius:999,padding:"14px 24px",background:"#065f46",color:"#fff",fontWeight:800,cursor:"pointer"}}>Escuchar prospecto</button>
-   <button onClick={pause} style={{borderRadius:999,padding:"12px 18px"}}>Pausar</button>
+   <button onClick={pause} style={{borderRadius:999,padding:"12px 18px"}}>{paused?"Continuar":"Pausar"}</button>
    <button onClick={stop} style={{borderRadius:999,padding:"12px 18px"}}>Parar</button>
    <label>Velocidad <select value={rate} onChange={e=>setRate(Number(e.target.value))}><option value={0.75}>0,75x</option><option value={1}>1x</option><option value={1.25}>1,25x</option><option value={1.5}>1,5x</option></select></label>
   </div>
@@ -35,7 +38,7 @@ export default function ProspectoScreen({nregistro,tipoInicial="prospecto"}:{nre
     {data&&sections.length===0?<p>Sin resultados en este documento.</p>:null}
    </article>
   </div>
-  <p>Nartalis no sustituye la consulta con un médico o farmacéutico.</p>
+  <p>Nartalis no sustituye la consulta a ningún médico ni farmacéutico.</p>
   <style>{`@media(max-width:820px){.prospecto-grid{grid-template-columns:1fr!important}}`}</style>
  </section>;
 }

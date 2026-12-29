@@ -39,7 +39,7 @@ export default function DetailScreen({medicamento:m,onBack,loading}:Props){
      {cn&&m.registro?<Link href={`/vigila?cn=${encodeURIComponent(cn)}&nregistro=${encodeURIComponent(m.registro)}`} style={action()}><Bell/><span><strong>Vigila este medicamento</strong><br/>Avisos de suministro</span></Link>:<div style={action()}><Bell/><span><strong>Vigila este medicamento</strong><br/>Elige presentación</span></div>}
      <div style={{...action(),opacity:.65}}><BriefcaseMedical/><span><strong>Añadir a Protege</strong><br/>Próximamente</span></div>
     </div>
-    <p>Información general de la fuente oficial.<br/>Nartalis no sustituye la consulta con un médico o farmacéutico.</p>
+    <p>Información general de la fuente oficial.<br/>Nartalis no sustituye la consulta a ningún médico ni farmacéutico.</p>
    </div>
   </div>
   <style>{`@media(max-width:860px){.busca-ficha-grid{grid-template-columns:1fr!important}}`}</style>
