@@ -32,9 +32,9 @@ export default function DetailScreen({medicamento:m,onBack,loading}:Props){
     <p>Receta médica<br/><strong>{m.receta?"Sí, con receta":"Sin receta indicada"}</strong></p>
    </div>
    <div style={{display:"grid",gap:18,alignContent:"start"}}>
-    {m.prospectoUrl?<a href={m.prospectoUrl} target="_blank" rel="noreferrer" style={action(true)}><FileText size={36}/><span style={{flex:1}}><strong style={{fontSize:30}}>Ver prospecto</strong><br/>Información oficial para pacientes</span><ChevronRight/></a>:null}
-    {m.fichaTecnicaUrl?<a href={m.fichaTecnicaUrl} target="_blank" rel="noreferrer" style={action()}><FileText size={36}/><span style={{flex:1}}><strong style={{fontSize:28}}>Ver ficha técnica</strong><br/>Información para profesionales</span><ChevronRight/></a>:null}
-    <div style={{...action(),background:"linear-gradient(90deg,#dcfce7,#ccfbf1)",opacity:.75}}><Volume2 size={36}/><span style={{flex:1}}><strong style={{fontSize:28}}>Escuchar prospecto</strong><br/>Próximamente con texto oficial CIMA</span></div>
+    {m.prospectoUrl?<a href={`/buscar/documento?nregistro=${m.registro}&tipo=prospecto`} style={action(true)}><FileText size={36}/><span style={{flex:1}}><strong style={{fontSize:30}}>Ver prospecto</strong><br/>Información oficial para pacientes</span><ChevronRight/></a>:null}
+    {m.fichaTecnicaUrl?<a href={`/buscar/documento?nregistro=${m.registro}&tipo=ficha`} style={action()}><FileText size={36}/><span style={{flex:1}}><strong style={{fontSize:28}}>Ver ficha técnica</strong><br/>Información para profesionales</span><ChevronRight/></a>:null}
+    <a href={`/buscar/documento?nregistro=${m.registro}&tipo=prospecto`} style={{...action(),background:"linear-gradient(90deg,#dcfce7,#ccfbf1)"}}><Volume2 size={36}/><span style={{flex:1}}><strong style={{fontSize:28}}>Escuchar prospecto</strong><br/>Audio de la información para pacientes</span></a>
     <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:18}}>
      {cn&&m.registro?<Link href={`/vigila?cn=${encodeURIComponent(cn)}&nregistro=${encodeURIComponent(m.registro)}`} style={action()}><Bell/><span><strong>Vigila este medicamento</strong><br/>Avisos de suministro</span></Link>:<div style={action()}><Bell/><span><strong>Vigila este medicamento</strong><br/>Elige presentación</span></div>}
      <div style={{...action(),opacity:.65}}><BriefcaseMedical/><span><strong>Añadir a Protege</strong><br/>Próximamente</span></div>
