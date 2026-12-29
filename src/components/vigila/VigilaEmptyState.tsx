@@ -12,7 +12,7 @@ export default function VigilaEmptyState() {
         <article style={card}>
           <div style={icon}><ShieldCheck size={22} /></div>
           <h3 style={{ margin: "0 0 8px", color: "#064e3b", fontSize: 22, lineHeight: 1.2 }}>Datos oficiales AEMPS/CIMA</h3>
-          <p style={{ margin: 0, color: "#4B5F5D", lineHeight: 1.6 }}>Consultamos el estado oficial comunicado para la presentaci?n exacta.</p>
+          <p style={{ margin: 0, color: "#4B5F5D", lineHeight: 1.6 }}>Consultamos el estado oficial comunicado para la presentaci&oacute;n exacta.</p>
         </article>
         <article style={card}>
           <div style={icon}><Ban size={22} /></div>
@@ -27,7 +27,7 @@ export default function VigilaEmptyState() {
       </div>
 
       <div style={{ ...card, padding: 24 }}>
-        <h3 style={{ margin: "0 0 18px", color: "#064e3b", fontSize: 28, lineHeight: 1.2 }}>?C?mo funciona?</h3>
+        <h3 style={{ margin: "0 0 18px", color: "#064e3b", fontSize: 28, lineHeight: 1.2 }}>&iquest;C&oacute;mo funciona?</h3>
         <div style={{ display: "grid", gap: 18 }}>
           <div style={{ display: "flex", gap: 14, alignItems: "flex-start" }}>
             <div style={stepIcon}><Search size={22} /></div>
@@ -35,7 +35,7 @@ export default function VigilaEmptyState() {
           </div>
           <div style={{ display: "flex", gap: 14, alignItems: "flex-start" }}>
             <div style={stepIcon}><ListChecks size={22} /></div>
-            <div><div style={{ color: "#065F46", fontWeight: 800, fontSize: 13, marginBottom: 4 }}>2</div><div style={{ color: "#064e3b", fontWeight: 800, fontSize: 20 }}>Elige la presentaci?n</div><div style={{ color: "#4B5F5D", lineHeight: 1.6 }}>Selecciona la presentaci?n exacta (CN) que usas.</div></div>
+            <div><div style={{ color: "#065F46", fontWeight: 800, fontSize: 13, marginBottom: 4 }}>2</div><div style={{ color: "#064e3b", fontWeight: 800, fontSize: 20 }}>Elige la presentaci&oacute;n</div><div style={{ color: "#4B5F5D", lineHeight: 1.6 }}>Selecciona la presentaci&oacute;n exacta (CN) que usas.</div></div>
           </div>
           <div style={{ display: "flex", gap: 14, alignItems: "flex-start" }}>
             <div style={stepIcon}><Bell size={22} /></div>

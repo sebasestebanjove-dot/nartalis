@@ -92,7 +92,7 @@ export default function VigilaShell({ initialCn = null, initialNregistro = null 
       try {
         const med = await getMedicamentoDetail(nregistro);
         if (!presentationBelongsToNregistro(med.presentaciones || [], cn)) {
-          setError("El enlace no coincide con una presentaci?n concreta. Busca el medicamento y selecciona su CN.");
+          setError("El enlace no coincide con una presentaci&oacute;n concreta. Busca el medicamento y selecciona su CN.");
           return;
         }
         setSelectedMed(med);
@@ -100,7 +100,7 @@ export default function VigilaShell({ initialCn = null, initialNregistro = null 
         setQuery(med.nombre || "");
         setMobileTab("detail");
       } catch {
-        setError("No se pudo cargar la presentaci?n indicada. Puedes buscarla manualmente.");
+        setError("No se pudo cargar la presentaci&oacute;n indicada. Puedes buscarla manualmente.");
       } finally {
         setDetailLoading(false);
       }
@@ -366,7 +366,7 @@ export default function VigilaShell({ initialCn = null, initialNregistro = null 
         </section>
       </div>
 
-      <p className={b.notice}>Nartalis no sustituye la consulta a ning?n m?dico ni farmac?utico.</p>
+      <p className={b.notice}>Nartalis no sustituye la consulta a ning&uacute;n m&eacute;dico ni farmac&eacute;utico.</p>
 
       {process.env.NEXT_PUBLIC_VIGILA_PREVIEW_ADMIN === "1" && (
         <div style={{ marginTop: 16, textAlign: "center" }}>
