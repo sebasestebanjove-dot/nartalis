@@ -3,7 +3,7 @@ import {useMemo,useState} from "react";
 import Link from "next/link";
 import {Bell,BriefcaseMedical,ChevronRight,FileText,ShieldCheck,Volume2} from "lucide-react";
 type P={nombre?:string;cn?:string|number;comerc?:boolean;psum?:boolean};
-type M={nombre:string;dosis?:string;formaFarmaceutica?:string;laboratorio?:string;registro?:string;prospectoUrl?:string;fichaTecnicaUrl?:string;psum?:boolean;receta?:boolean;pactivos?:string;presentaciones?:P[];[k:string]:unknown};
+type M={nombre:string;dosis?:string|null;formaFarmaceutica?:string|null;laboratorio?:string|null;registro?:string|null;prospectoUrl?:string|null;fichaTecnicaUrl?:string|null;psum?:boolean|null;receta?:boolean|null;pactivos?:string|null;presentaciones?:P[]};
 type Props={medicamento:M;onBack:()=>void;loading?:boolean;onDAtcDetected?:(b:boolean)=>void;sessionUser?:unknown;isSaved?:boolean;isFavorite?:boolean;onSave?:(m:M)=>void;onToggleFavorite?:(m:M)=>void};
 export default function DetailScreen({medicamento:m,onBack,loading}:Props){
  const pres=m.presentaciones||[]; const [sel,setSel]=useState(0); const cur=pres[sel];
