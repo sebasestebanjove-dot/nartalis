@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AlertTriangle, Loader2, Shield } from "lucide-react";
+import Link from "next/link";
+import { AlertTriangle, Bell, BriefcaseMedical, Home, Loader2, Lock, Ban, Search, ShieldCheck } from "lucide-react";
 import { getMedicamentoDetail, getSupplyStatusByCns } from "@/components/farma/api";
 import type { Medicamento } from "@/components/farma/types";
 import { getVigilaSupplyState, normalizeCnValue, normalizeNregistroValue, presentationBelongsToNregistro } from "@/lib/vigila-cn";
@@ -12,6 +13,7 @@ import VigilaDetailPanel from "./VigilaDetailPanel";
 import VigilaMobileNav from "./VigilaMobileNav";
 import VigilaEmptyState from "./VigilaEmptyState";
 import styles from "./vigila.module.css";
+import b from "../farma/busca.module.css";
 
 type Props = { initialCn?: string | null; initialNregistro?: string | null };
 
@@ -48,6 +50,7 @@ export default function VigilaShell({ initialCn = null, initialNregistro = null 
   const initDone = useRef(false);
   const pageViewSentRef = useRef(false);
   const lastSearchMetricRef = useRef<{ key: string; at: number } | null>(null);
+  const detailRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const w = window as any;
@@ -89,15 +92,15 @@ export default function VigilaShell({ initialCn = null, initialNregistro = null 
       try {
         const med = await getMedicamentoDetail(nregistro);
         if (!presentationBelongsToNregistro(med.presentaciones || [], cn)) {
-          setError("El enlace no coincide con una presentación concreta. Busca el medicamento y selecciona su CN.");
+          setError("El enlace no coincide con una presentaci?n concreta. Busca el medicamento y selecciona su CN.");
           return;
         }
         setSelectedMed(med);
-        setSelectedCn(cn); // precarga: no cuenta como selecciÃ³n usuario
+        setSelectedCn(cn); // precarga: no cuenta como selecci?n usuario
         setQuery(med.nombre || "");
         setMobileTab("detail");
       } catch {
-        setError("No se pudo cargar la presentación indicada. Puedes buscarla manualmente.");
+        setError("No se pudo cargar la presentaci?n indicada. Puedes buscarla manualmente.");
       } finally {
         setDetailLoading(false);
       }
@@ -186,7 +189,7 @@ export default function VigilaShell({ initialCn = null, initialNregistro = null 
         if (!r.ok || !data?.ok) {
           setSuggestions([]);
           setSuggestOpen(false);
-          setSearchError(data?.error || "No se pudo completar la búsqueda.");
+          setSearchError(data?.error || "No se pudo completar la b?squeda.");
           return;
         }
         list = mapResults(data.results || []);
@@ -202,7 +205,7 @@ export default function VigilaShell({ initialCn = null, initialNregistro = null 
       if (!controller.signal.aborted) {
         setSuggestions([]);
         setSuggestOpen(false);
-        setSearchError("No se pudo completar la búsqueda.");
+        setSearchError("No se pudo completar la b?squeda.");
       }
     } finally {
       if (!controller.signal.aborted) setSuggestLoading(false);
@@ -237,8 +240,9 @@ export default function VigilaShell({ initialCn = null, initialNregistro = null 
         return nextCn;
       });
       setMobileTab("detail");
+      requestAnimationFrame(() => { detailRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); });
     } catch {
-      setError("No se pudo cargar el medicamento. Inténtalo de nuevo.");
+      setError("No se pudo cargar el medicamento. Int?ntalo de nuevo.");
     } finally {
       setDetailLoading(false);
     }
@@ -260,7 +264,7 @@ export default function VigilaShell({ initialCn = null, initialNregistro = null 
     setVoiceMsg(null);
     const w = window as any;
     const Ctor = w.SpeechRecognition || w.webkitSpeechRecognition;
-    if (!Ctor) { setVoiceMsg("La voz no está disponible en este navegador. Puedes escribir el nombre del medicamento."); return; }
+    if (!Ctor) { setVoiceMsg("La voz no est? disponible en este navegador. Puedes escribir el nombre del medicamento."); return; }
     try {
       const rec = new Ctor();
       recognitionRef.current = rec;
@@ -271,13 +275,13 @@ export default function VigilaShell({ initialCn = null, initialNregistro = null 
         const text = ev?.results?.[0]?.[0]?.transcript || "";
         if (text) { setQuery(text); void runSearch(text, { forceCima: true }); }
       };
-      rec.onerror = () => { setVoiceActive(false); setVoiceMsg("No se pudo usar el micrófono. Puedes escribir el nombre del medicamento."); };
+      rec.onerror = () => { setVoiceActive(false); setVoiceMsg("No se pudo usar el micr?fono. Puedes escribir el nombre del medicamento."); };
       rec.onend = () => { setVoiceActive(false); };
       setVoiceActive(true);
       rec.start();
     } catch {
       setVoiceActive(false);
-      setVoiceMsg("La voz no está disponible en este navegador. Puedes escribir el nombre del medicamento.");
+      setVoiceMsg("La voz no est? disponible en este navegador. Puedes escribir el nombre del medicamento.");
     }
   };
 
@@ -292,22 +296,33 @@ export default function VigilaShell({ initialCn = null, initialNregistro = null 
     setMobileTab("detail");
   };
 
-  return (
-    <main className={styles.page}>
-      <div className={styles.shell}>
-        <header className={styles.header}>
-          <div>
-            <div className={styles.brandRow}><span className={styles.brandMark}>N</span><span className={styles.brandName}>Nartalis Vigila</span></div>
-            <h1 className={styles.h1}>Avisos si cambia el suministro de tu medicamento</h1>
-            <p className={styles.lead}>Busca un medicamento, elige la presentación exacta (CN) y revisa su estado oficial de suministro AEMPS. Sin promesas de stock en farmacia.</p>
-          </div>
-          <div className={styles.trust}><Shield size={16} /> <span>Dato oficial AEMPS. No es consejo médico.</span></div>
-        </header>
+  const onExampleSearch = (q: string) => {
+    setQuery(q);
+    void runSearch(q, { forceCima: true });
+  };
 
-        <div className={styles.grid}>
-          <section className={`${styles.panel} ${mobileTab === "detail" ? styles.mobileHidden : ""}`}>
-            <p className={styles.panelTitle}>Buscar medicamento</p>
-            <p className={styles.panelSub}>Elige la presentación exacta para consultar su estado oficial.</p>
+  return (
+    <main className={b.shell}>
+      <header className={b.topbar}>
+        <Link href="/" className={b.brand}><span className={b.brandMark} />Nartalis</Link>
+        <nav className={b.nav} aria-label="Navegaci?n principal">
+          <Link href="/">Inicio</Link>
+          <Link href="/buscar">Busca</Link>
+          <Link className={b.active} href="/vigila">Vigila</Link>
+          <Link href="/registro">Protege</Link>
+          <Link href="/politica-de-privacidad">Privacidad</Link>
+          <Link className={b.access} href="/login">Acceder</Link>
+        </nav>
+      </header>
+
+      <section className={`${b.hero} vigila-hero`} style={{ gridTemplateColumns: "1fr", textAlign: "center" }}>
+        <div style={{ minWidth: 0, width: "100%", display: "flex", flexDirection: "column", alignItems: "center" }}>
+          <span className={b.kicker} style={{ marginLeft: "auto", marginRight: "auto" }}><Bell size={16}/> VIGILA</span>
+          <h1 style={{ fontFamily: "Georgia, serif", fontSize: "72px", lineHeight: .95, letterSpacing: "-.05em", margin: "16px 0 10px", color: "#064e3b" }}>Avisos de suministro</h1>
+          <p style={{ margin: "0 0 18px", fontSize: 24, color: "#14532d", lineHeight: 1.4, maxWidth: 760 }}>
+            Te avisamos solo si cambia el estado de suministro de tu medicamento
+          </p>
+          <div style={{ width: "100%", maxWidth: 760, textAlign: "left" }}>
             <VigilaListPanel
               query={query}
               onQueryChange={onQueryChange}
@@ -326,39 +341,47 @@ export default function VigilaShell({ initialCn = null, initialNregistro = null 
               voiceMsg={voiceMsg}
               searchMsg={searchMsg}
               searchError={searchError}
+              onExampleSearch={onExampleSearch}
             />
-            <div className={styles.helperBox}>
-              <p className={styles.helperTitle}>Antes de activar avisos</p>
-              <ul className={styles.helperList}>
-                <li>Selecciona la presentación exacta por CN.</li>
-                <li>Comprobamos problemas de suministro comunicados por AEMPS/CIMA.</li>
-                <li>Deja tu correo y confirma el aviso para esa presentación.</li>
-              </ul>
-            </div>
-          </section>
-
-          <section className={`${styles.panel} ${mobileTab === "list" ? styles.mobileHidden : ""}`}>
-            {error && <div className={styles.errorBox} role="status"><AlertTriangle size={16} /><span>{error}</span></div>}
-            {detailLoading && <div className={styles.loading}><Loader2 size={18} className={styles.spin} /><span>Cargando medicamento...</span></div>}
-            {!detailLoading && !selectedMed && <VigilaEmptyState />}
-            {!detailLoading && selectedMed && (
-              <VigilaDetailPanel
-                med={selectedMed}
-                selectedCn={selectedCn}
-                onSelectPresentation={onSelectPresentation}
-                supply={supply}
-                originCode={originCode}
-              />
-            )}
-          </section>
+          </div>
         </div>
+      </section>
+
+      <div className={b.trust}><span><ShieldCheck size={16}/> Datos oficiales AEMPS/CIMA</span><span><Ban size={16}/> No prometemos stock en farmacia</span><span><Lock size={16}/> Baja en un clic</span></div>
+
+      <div ref={detailRef} style={{ maxWidth: 1240, margin: "24px auto 0", width: "100%" }}>
+        <section className={styles.panel}>
+          {error && <div className={styles.errorBox} role="status"><AlertTriangle size={16} /><span>{error}</span></div>}
+          {detailLoading && <div className={styles.loading}><Loader2 size={18} className={styles.spin} /><span>Cargando medicamento...</span></div>}
+          {!detailLoading && !selectedMed && <VigilaEmptyState />}
+          {!detailLoading && selectedMed && (
+            <VigilaDetailPanel
+              med={selectedMed}
+              selectedCn={selectedCn}
+              onSelectPresentation={onSelectPresentation}
+              supply={supply}
+              originCode={originCode}
+            />
+          )}
+        </section>
       </div>
+
+      <p className={b.notice}>Nartalis no sustituye la consulta a ning?n m?dico ni farmac?utico.</p>
+
       {process.env.NEXT_PUBLIC_VIGILA_PREVIEW_ADMIN === "1" && (
         <div style={{ marginTop: 16, textAlign: "center" }}>
           <a href="/admin?tab=vigila" style={{ fontSize: 12, color: "#6B7280", textDecoration: "underline" }}>Admin</a>
         </div>
       )}
-      <VigilaMobileNav active={mobileTab} onChange={setMobileTab} hasSelection={!!selectedMed} />
+
+      <VigilaMobileNav />
+
+      <style>{`
+        @media (max-width: 820px) {
+          .vigila-hero { grid-template-columns: minmax(0,1fr) !important; }
+          .vigila-hero-art { height: 170px !important; margin-top: 10px !important; }
+        }
+      `}</style>
     </main>
   );
 }
