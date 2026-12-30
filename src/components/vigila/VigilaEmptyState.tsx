@@ -34,15 +34,15 @@ export default function VigilaEmptyState({ onOpenManage }: Props) {
           <div style={{ display: "grid", gap: 18 }}>
             <div style={{ display: "flex", gap: 14, alignItems: "flex-start" }}>
               <div style={stepIcon}><Search size={22} /></div>
-              <div><div style={{ color: "#065F46", fontWeight: 800, fontSize: 13, marginBottom: 4 }}>1</div><div style={{ color: "#064e3b", fontWeight: 800, fontSize: 20 }}>Busca</div><div style={{ color: "#4B5F5D", lineHeight: 1.6 }}>Escribe el nombre del medicamento o su CN.</div></div>
+              <div><div style={{ color: "#064e3b", fontWeight: 800, fontSize: 20 }}>Busca</div><div style={{ color: "#4B5F5D", lineHeight: 1.6 }}>Escribe el nombre del medicamento o su CN.</div></div>
             </div>
             <div style={{ display: "flex", gap: 14, alignItems: "flex-start" }}>
               <div style={stepIcon}><ListChecks size={22} /></div>
-              <div><div style={{ color: "#065F46", fontWeight: 800, fontSize: 13, marginBottom: 4 }}>2</div><div style={{ color: "#064e3b", fontWeight: 800, fontSize: 20 }}>Elige la presentación</div><div style={{ color: "#4B5F5D", lineHeight: 1.6 }}>Selecciona la presentación exacta (CN) que usas.</div></div>
+              <div><div style={{ color: "#064e3b", fontWeight: 800, fontSize: 20 }}>Elige la presentación</div><div style={{ color: "#4B5F5D", lineHeight: 1.6 }}>Selecciona la presentación exacta (CN) que usas.</div></div>
             </div>
             <div style={{ display: "flex", gap: 14, alignItems: "flex-start" }}>
               <div style={stepIcon}><Bell size={22} /></div>
-              <div><div style={{ color: "#065F46", fontWeight: 800, fontSize: 13, marginBottom: 4 }}>3</div><div style={{ color: "#064e3b", fontWeight: 800, fontSize: 20 }}>Activa tu aviso</div><div style={{ color: "#4B5F5D", lineHeight: 1.6 }}>Te avisamos solo si cambia el estado oficial de suministro.</div></div>
+              <div><div style={{ color: "#064e3b", fontWeight: 800, fontSize: 20 }}>Activa tu aviso</div><div style={{ color: "#4B5F5D", lineHeight: 1.6 }}>Te avisamos solo si cambia el estado oficial de suministro.</div></div>
             </div>
           </div>
         </div>

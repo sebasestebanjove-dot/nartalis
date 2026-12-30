@@ -21,7 +21,7 @@ export async function POST(request: NextRequest) {
   try { body = await request.json(); } catch { return json({ ok: false, error: "invalid_request", message: "Solicitud no v?lida." }, 400); }
   const token = (body as { token?: unknown })?.token;
   if (!isValidTokenFormat(token)) {
-    return json({ ok: false, error: "invalid_or_expired", message: "Este enlace no es v?lido o ha caducado." }, 400);
+    return json({ ok: false, error: "invalid_or_expired", message: "Este enlace no es válido o ha caducado." }, 400);
   }
 
   const rlToken = checkRateLimit(`manage:list:tok:${hashForRateLimit(token)}`, VIGILA_RATE_LIMITS.manageTokenIp.limit, VIGILA_RATE_LIMITS.manageTokenIp.windowMs);
@@ -30,7 +30,7 @@ export async function POST(request: NextRequest) {
   try {
     const result = await listManageSubscriptionsByToken(token);
     if (!result.ok) {
-      return json({ ok: false, error: "invalid_or_expired", message: "Este enlace no es v?lido o ha caducado." }, 400);
+      return json({ ok: false, error: "invalid_or_expired", message: "Este enlace no es válido o ha caducado." }, 400);
     }
     return json({
       ok: true,

@@ -52,7 +52,7 @@ export async function POST(request: NextRequest) {
   const raw = (body || {}) as Record<string, unknown>;
   const token = raw.token;
   if (!isValidTokenFormat(token)) {
-    return json({ ok: false, error: "invalid_or_expired", message: "Este enlace no es v?lido o ha caducado." }, 400);
+    return json({ ok: false, error: "invalid_or_expired", message: "Este enlace no es válido o ha caducado." }, 400);
   }
   const rlToken = checkRateLimit(`manage:sub:tok:${hashForRateLimit(token)}`, VIGILA_RATE_LIMITS.manageTokenIp.limit, VIGILA_RATE_LIMITS.manageTokenIp.windowMs);
   if (!rlToken.allowed) return json({ ok: false, error: "rate_limited", message: "Espera un momento antes de volver a intentarlo." }, 429);
@@ -74,7 +74,7 @@ export async function POST(request: NextRequest) {
   } catch {
     return json({ ok: false, error: "internal_error", message: "No se ha podido activar el aviso ahora mismo." }, 500);
   }
-  if (!ctx) return json({ ok: false, error: "invalid_or_expired", message: "Este enlace no es v?lido o ha caducado." }, 400);
+  if (!ctx) return json({ ok: false, error: "invalid_or_expired", message: "Este enlace no es válido o ha caducado." }, 400);
   if (!ctx.emailConfirmedAt) return json({ ok: false, error: "not_allowed", message: "Confirma antes tu correo desde el primer aviso para gestionar m?s avisos sin una nueva confirmaci?n." }, 403);
 
   const pres = await fetchPresentation(nregistro, cn);
@@ -117,7 +117,7 @@ export async function POST(request: NextRequest) {
 
   if (!result) return json({ ok: false, error: "internal_error", message: "No se ha podido activar el aviso ahora mismo." }, 500);
   if (!result.ok) {
-    if (result.reason === "invalid_or_expired") return json({ ok: false, error: "invalid_or_expired", message: "Este enlace no es v?lido o ha caducado." }, 400);
+    if (result.reason === "invalid_or_expired") return json({ ok: false, error: "invalid_or_expired", message: "Este enlace no es válido o ha caducado." }, 400);
     if (result.reason === "email_not_confirmed") return json({ ok: false, error: "not_allowed", message: "Confirma antes tu correo desde el primer aviso para gestionar m?s avisos sin una nueva confirmaci?n." }, 403);
     return json({ ok: false, error: "internal_error", message: "No se ha podido activar el aviso ahora mismo." }, 500);
   }
