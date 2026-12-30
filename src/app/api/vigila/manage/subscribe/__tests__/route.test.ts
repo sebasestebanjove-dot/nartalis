@@ -66,7 +66,7 @@ describe("POST /api/vigila/manage/subscribe", () => {
     expect(r.status).toBe(200);
     const body = await r.json();
     expect(body.status).toBe("already_active");
-    expect(body.message).toContain("ya est? en tu seguimiento");
+    expect(body.message).toContain("ya está en tu seguimiento");
     vi.unstubAllGlobals();
   });
 

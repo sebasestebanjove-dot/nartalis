@@ -117,7 +117,7 @@ export async function POST(request: NextRequest) {
   }
 
   if (upsert.kind === "active") {
-    return json({ ok: true, status: "already_active", message: "Este medicamento ya est? en tu seguimiento en Nartalis-Vigila." }, 200);
+    return json({ ok: true, status: "already_active", message: "Este medicamento ya está en tu seguimiento en Nartalis-Vigila." }, 200);
   }
   if (upsert.kind === "pending_cooldown") {
     return json(GENERIC_OK, 200);

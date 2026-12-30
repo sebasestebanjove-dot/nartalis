@@ -21,8 +21,16 @@ export default async function VigilaMisAvisosPage({
     <main className={styles.page}>
       <div className={styles.shell} style={{ maxWidth: 980 }}>
         <div className={styles.panel}>
-          <p className={styles.kicker}>Nartalis-Vigila</p>
-          <h1 className={styles.h1} style={{ fontSize: "clamp(28px,4vw,36px)" }}>Mis avisos</h1>
+          <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "flex-start", flexWrap: "wrap" }}>
+            <div>
+              <p className={styles.kicker}>Nartalis-Vigila</p>
+              <h1 className={styles.h1} style={{ fontSize: "clamp(28px,4vw,36px)" }}>Mis avisos</h1>
+            </div>
+            <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+              <a href="/vigila" className={styles.docLink}>Volver a Nartalis-Vigila</a>
+              <a href="/" className={styles.docLink}>Volver a Inicio</a>
+            </div>
+          </div>
           <p className={styles.lead}>
             Gestiona tus avisos de suministro. Nartalis no garantiza stock en farmacia ni recomienda sustituciones.
           </p>

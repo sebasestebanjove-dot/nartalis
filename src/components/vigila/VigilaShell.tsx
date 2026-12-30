@@ -344,7 +344,7 @@ export default function VigilaShell({ initialCn = null, initialNregistro = null 
                 <p className={styles.kicker}>Mis avisos</p>
                 <h2 className={styles.h3} style={{ marginBottom: 8 }}>Recibir enlace seguro</h2>
                 <p className={styles.ctaText} style={{ marginBottom: 12 }}>Te enviaremos un enlace para gestionar tus avisos si este correo tiene avisos en Nartalis-Vigila.</p>
-                <form className={styles.ctaBox} onSubmit={async (e) => {
+                <form className={styles.ctaBox} style={{ gap: 12 }} onSubmit={async (e) => {
                   e.preventDefault();
                   if (manageStatus === "loading") return;
                   setManageStatus("loading");
@@ -377,10 +377,10 @@ export default function VigilaShell({ initialCn = null, initialNregistro = null 
                     <label htmlFor="vigila-manage-website-link">Web</label>
                     <input id="vigila-manage-website-link" tabIndex={-1} autoComplete="off" value={manageWebsite} onChange={(e) => setManageWebsite(e.target.value)} />
                   </div>
-                  <button type="submit" className={styles.ctaBtn} disabled={manageStatus === "loading" || !manageEmail}>
+                  <button type="submit" className={styles.ctaBtn} style={{ marginTop: 4 }} disabled={manageStatus === "loading" || !manageEmail}>
                     {manageStatus === "loading" ? "Enviando..." : "Enviar enlace seguro"}
                   </button>
-                  {manageMsg ? <p className={styles.voiceFallback} role="status" style={{ marginTop: 10 }}>{manageMsg}</p> : null}
+                  {manageMsg ? <p className={styles.voiceFallback} role="status" style={{ marginTop: 2 }}>{manageMsg}</p> : null}
                 </form>
               </div>
             )}

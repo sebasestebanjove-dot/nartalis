@@ -208,7 +208,15 @@ export default function VigilaDetailPanel({ med, selectedCn, onSelectPresentatio
             <button type="submit" className={styles.ctaBtn} disabled={submitStatus === "loading" || !consent || !email}>
               {submitStatus === "loading" ? "Enviando..." : "Activar aviso"}
             </button>
-            {submitMsg ? <p className={styles.voiceFallback} role="status" style={{ marginTop: 10 }}>{submitMsg}</p> : null}
+            {submitMsg ? (
+              <p
+                className={`${styles.stateBox} ${submitMsg.includes("ya est? en tu seguimiento") ? styles.stateWarn : (submitStatus === "error" ? styles.stateDanger : styles.stateOk)}`}
+                role="status"
+                style={{ marginTop: 10, padding: "12px 14px" }}
+              >
+                {submitMsg}
+              </p>
+            ) : null}
           </form>
         )}
 

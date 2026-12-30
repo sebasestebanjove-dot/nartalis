@@ -401,7 +401,15 @@ export default function VigilaManageAlerts({ token }: { token: string | null }) 
                 </button>
               </>
             )}
-            {addMsg ? <p className={styles.voiceFallback} role="status" style={{ marginTop: 10 }}>{addMsg}</p> : null}
+            {addMsg ? (
+              <p
+                className={`${styles.stateBox} ${addMsg.includes("ya est? en tu seguimiento") ? styles.stateWarn : (addStatus === "error" ? styles.stateDanger : styles.stateOk)}`}
+                role="status"
+                style={{ marginTop: 10, padding: "12px 14px" }}
+              >
+                {addMsg}
+              </p>
+            ) : null}
           </form>
         )}
       </div>
