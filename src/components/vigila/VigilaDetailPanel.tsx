@@ -49,7 +49,7 @@ export default function VigilaDetailPanel({ med, selectedCn, onSelectPresentatio
       const data = await res.json().catch(() => null);
       if (res.ok && data?.ok) {
         setSubmitStatus("ok");
-        setSubmitMsg(typeof data.message === "string" ? data.message : "Si la solicitud es v?lida, recibir?s un correo para confirmar el aviso.");
+        setSubmitMsg(typeof data.message === "string" ? data.message : "Si la solicitud es válida, recibirás un correo para confirmar el aviso.");
         setEmail("");
         setConsent(false);
         setWebsite("");
@@ -94,7 +94,7 @@ export default function VigilaDetailPanel({ med, selectedCn, onSelectPresentatio
                     aria-label={`Seleccionar CN ${p.cn}`}
                   />
                   <div style={{ minWidth: 0 }}>
-                    <div className={styles.presName}>{p.nombre || "Presentaci?n"}</div>
+                    <div className={styles.presName}>{p.nombre || "Presentación"}</div>
                     <div className={styles.presCn}>CN: <strong className={styles.presCnStrong}>{p.cn}</strong>{p.comerc === false ? <span className={styles.presMuted}> ? no comercializada</span> : null}</div>
                   </div>
                 </label>
@@ -146,7 +146,7 @@ export default function VigilaDetailPanel({ med, selectedCn, onSelectPresentatio
           )}
 
           <div className={styles.keyGrid}>
-            <div className={styles.keyItem}><span className={styles.keyLabel}>Presentaci?n</span><span className={styles.keyValue}>{selected?.nombre || "Selecciona un CN"}</span></div>
+            <div className={styles.keyItem}><span className={styles.keyLabel}>Presentación</span><span className={styles.keyValue}>{selected?.nombre || "Selecciona un CN"}</span></div>
             <div className={styles.keyItem}><span className={styles.keyLabel}>CN</span><span className={styles.keyValue}>{selectedCn || "?"}</span></div>
             <div className={styles.keyItem}><span className={styles.keyLabel}>Laboratorio</span><span className={styles.keyValue}>{med.laboratorio || "No disponible"}</span></div>
             <div className={styles.keyItem}><span className={styles.keyLabel}>Fuente</span><span className={styles.keyValue}>AEMPS/CIMA</span></div>
@@ -169,8 +169,8 @@ export default function VigilaDetailPanel({ med, selectedCn, onSelectPresentatio
           <div className={styles.stateBoxNeutral}>
             <p className={styles.stateLabel}>
               {comerc === false
-                ? "Esta presentación no est? comercializada."
-                : "Estado de comercializaci?n no comprobable para esta presentación."}
+                ? "Esta presentación no está comercializada."
+                : "Estado de comercialización no comprobable para esta presentación."}
             </p>
             <p className={styles.stateSub}>
               {comerc === false

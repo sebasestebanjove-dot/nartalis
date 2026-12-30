@@ -96,7 +96,7 @@ export default function VigilaShell({ initialCn = null, initialNregistro = null 
           return;
         }
         setSelectedMed(med);
-        setSelectedCn(cn); // precarga: no cuenta como selecci?n usuario
+        setSelectedCn(cn); // precarga: no cuenta como selección usuario
         setQuery(med.nombre || "");
         setMobileTab("detail");
       } catch {

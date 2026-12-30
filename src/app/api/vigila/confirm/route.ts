@@ -21,7 +21,7 @@ export async function POST(request: NextRequest) {
   if (!rl.allowed) return json({ ok: false, error: "rate_limited", message: "Espera un momento antes de volver a intentarlo." }, 429);
 
   let body: unknown;
-  try { body = await request.json(); } catch { return json({ ok: false, error: "invalid_request", message: "Solicitud no vǭlida." }, 400); }
+  try { body = await request.json(); } catch { return json({ ok: false, error: "invalid_request", message: "Solicitud no válida." }, 400); }
   const token = (body as { token?: unknown })?.token;
   if (!isValidTokenFormat(token)) {
     return json({ ok: false, error: "invalid_or_expired", message: "Este enlace no es vǭlido o ha caducado. Solicita un nuevo aviso." }, 400);
@@ -42,12 +42,12 @@ export async function POST(request: NextRequest) {
     try {
       supply = await getProblemsForCns([sub.cn]);
     } catch {
-      return json({ ok: false, error: "baseline_unavailable", message: "No hemos podido confirmar el estado actual. IntǸntalo de nuevo en unos minutos." }, 503);
+      return json({ ok: false, error: "baseline_unavailable", message: "No hemos podido confirmar el estado actual. Inténtalo de nuevo en unos minutos." }, 503);
     }
     const snapshot = supply.status.ok ? supply.status.snapshot : null;
     const fresh = isBaselineFresh(snapshot?.syncedAtMs ?? null, supply.status.stale, supply.status.ok, Date.now());
     if (!fresh || !snapshot || !supply.status.ok) {
-      return json({ ok: false, error: "baseline_unavailable", message: "No hemos podido confirmar el estado actual. IntǸntalo de nuevo en unos minutos." }, 503);
+      return json({ ok: false, error: "baseline_unavailable", message: "No hemos podido confirmar el estado actual. Inténtalo de nuevo en unos minutos." }, 503);
     }
     const problems = supply.results[sub.cn] || [];
     const baseline = buildVigilaBaselineFromProblems(problems);
@@ -68,7 +68,7 @@ export async function POST(request: NextRequest) {
         console.error("vigila_metric_increment_failed", { eventName: "confirm_success" });
       }
     }
-    return json({ ok: true, status: "active", message: "Aviso confirmado para esta presentaci��n." }, 200);
+    return json({ ok: true, status: "active", message: "Aviso confirmado para esta presentación." }, 200);
   }
 
   const result = await confirmSubscriptionByToken(token, {
@@ -79,5 +79,5 @@ export async function POST(request: NextRequest) {
   }).catch(() => null);
   if (!result) return json({ ok: false, error: "internal_error", message: "No se ha podido confirmar el aviso ahora mismo." }, 500);
   if (!result.ok) return json({ ok: false, error: "invalid_or_expired", message: "Este enlace no es vǭlido o ha caducado. Solicita un nuevo aviso." }, 400);
-  return json({ ok: true, status: "active", message: "Aviso confirmado para esta presentaci��n." }, 200);
+  return json({ ok: true, status: "active", message: "Aviso confirmado para esta presentación." }, 200);
 }

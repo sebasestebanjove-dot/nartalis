@@ -5,7 +5,7 @@ import { normalizeMetricOrigin } from "./vigila-metrics";
 
 export const VIGILA_CONSENT_VERSION = "vigila-v1";
 export const VIGILA_CONSENT_TEXT =
-  "Quiero recibir un correo de Nartalis si cambia el estado oficial de suministro AEMPS/CIMA de esta presentaci��n. Puedo darme de baja en cualquier momento.";
+  "Quiero recibir un correo de Nartalis si cambia el estado oficial de suministro AEMPS/CIMA de esta presentación. Puedo darme de baja en cualquier momento.";
 export const VIGILA_CONSENT_SOURCE = "vigila_web";
 export const VIGILA_CONFIRM_TTL_MS = 48 * 60 * 60 * 1000;
 export const VIGILA_RESEND_COOLDOWN_MS = 120 * 1000;
@@ -63,10 +63,10 @@ export function validateSubscribeRequest(input: SubscribeRequestInput): { ok: tr
   const originCode = normalizeMetricOrigin(input.origin);
 
   if (!cn || !nregistro) {
-    return { ok: false, status: 400, error: "invalid_request", message: "La presentaci��n seleccionada no es vǭlida." };
+    return { ok: false, status: 400, error: "invalid_request", message: "La presentación seleccionada no es válida." };
   }
   if (!email) {
-    return { ok: false, status: 400, error: "invalid_email", message: "Revisa el correo electr��nico." };
+    return { ok: false, status: 400, error: "invalid_email", message: "Revisa el correo electrónico." };
   }
   if (!consent) {
     return { ok: false, status: 400, error: "consent_required", message: "Necesitamos tu consentimiento para enviarte este aviso." };
