@@ -22,7 +22,7 @@ type ManageSub = {
 
 type ListResponse = { ok: true; emailMasked: string; emailConfirmedAt: string | null; subscriptions: ManageSub[] };
 
-const CONSENT_TEXT = "Quiero recibir un correo de Nartalis si cambia el estado oficial de suministro AEMPS/CIMA de esta presentaci?n. Puedo darme de baja en cualquier momento.";
+const CONSENT_TEXT = "Quiero recibir un correo de Nartalis si cambia el estado oficial de suministro AEMPS/CIMA de esta presentación. Puedo darme de baja en cualquier momento.";
 
 export default function VigilaManageAlerts({ token }: { token: string | null }) {
   const [loading, setLoading] = useState(true);
@@ -78,7 +78,7 @@ export default function VigilaManageAlerts({ token }: { token: string | null }) 
       }
       setData(body as ListResponse);
     } catch {
-      setError("No se ha podido cargar la informaci?n ahora mismo.");
+      setError("No se ha podido cargar la información ahora mismo.");
     } finally {
       setLoading(false);
     }
@@ -249,7 +249,7 @@ export default function VigilaManageAlerts({ token }: { token: string | null }) 
       const body = await res.json().catch(() => null);
       if (res.ok && body?.ok) {
         setAddStatus("ok");
-        setAddMsg(typeof body.message === "string" ? body.message : "Aviso activado para esta presentaci?n.");
+        setAddMsg(typeof body.message === "string" ? body.message : "Aviso activado para esta presentación.");
         setSelectedMed(null);
         setSelectedCn(null);
         setConsent(false);
@@ -332,9 +332,9 @@ export default function VigilaManageAlerts({ token }: { token: string | null }) 
 
       <div className={styles.section}>
         <div className={styles.sectionHead}>
-          <h2 className={styles.h3}>A?adir otro medicamento</h2>
+          <h2 className={styles.h3}>Añadir otro medicamento</h2>
         </div>
-        <p className={styles.help}>Busca un medicamento, elige la presentaci?n exacta (CN) y confirma el consentimiento para activar el aviso.</p>
+        <p className={styles.help}>Busca un medicamento, elige la presentación exacta (CN) y confirma el consentimiento para activar el aviso.</p>
 
         <VigilaListPanel
           query={query}
@@ -379,12 +379,12 @@ export default function VigilaManageAlerts({ token }: { token: string | null }) 
             </div>
 
             {!selectedCn ? (
-              <p className={styles.ctaText}>Selecciona una presentaci?n concreta (CN).</p>
+              <p className={styles.ctaText}>Selecciona una presentación concreta (CN).</p>
             ) : !canAdd ? (
-              <p className={styles.ctaText}>Esta presentaci?n no admite avisos por correo.</p>
+              <p className={styles.ctaText}>Esta presentación no admite avisos por correo.</p>
             ) : (
               <>
-                <p className={styles.ctaText}>Te avisaremos solo si cambia el estado oficial de suministro AEMPS/CIMA de esta presentaci?n. No garantiza stock en farmacia ni recomienda sustituciones.</p>
+                <p className={styles.ctaText}>Te avisaremos solo si cambia el estado oficial de suministro AEMPS/CIMA de esta presentación. No garantiza stock en farmacia ni recomienda sustituciones.</p>
                 <label className={styles.checkRow}>
                   <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} required />
                   <span>{CONSENT_TEXT}</span>
@@ -404,7 +404,7 @@ export default function VigilaManageAlerts({ token }: { token: string | null }) 
       </div>
 
       <div className={styles.disclaimer}>
-        Nartalis no conoce existencias de farmacias concretas ni recomienda sustituciones. Esta informaci?n no sustituye el consejo de tu farmac?utico o m?dico.
+        Nartalis no conoce existencias de farmacias concretas ni recomienda sustituciones. Esta información no sustituye el consejo de tu farmacéutico o médico.
       </div>
     </div>
   );
