@@ -133,8 +133,8 @@ export default function EspacioDashboard({ name, welcome: _welcome, role: _role,
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, flexWrap: 'wrap' }}>
           <div>
             <p style={{ fontSize: 13, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#0F766E', marginBottom: 8 }}>Nartalis</p>
-            <h1 style={{ fontSize: 30, lineHeight: 1.2, color: '#134E4A', margin: 0 }}>Mi botiqu\u00edn</h1>
-            <p style={{ marginTop: 10, color: '#526160', fontSize: 15 }}>Hola{name ? `, ${name}` : ''}. Este es tu botiqu\u00edn personal en Nartalis-Protege.</p>
+            <h1 style={{ fontSize: 30, lineHeight: 1.2, color: '#134E4A', margin: 0 }}>{'Mi botiqu\u00edn'}</h1>
+            <p style={{ marginTop: 10, color: '#526160', fontSize: 15 }}>Hola{name ? `, ${name}` : ''}. Este es tu {'botiqu\u00edn'} personal en Nartalis-Protege.</p>
           </div>
           <Link href="/buscar" style={{ color: '#0F766E', fontSize: 14, textDecoration: 'underline', textUnderlineOffset: 3 }}>Ir a buscar medicamentos</Link>
         </div>

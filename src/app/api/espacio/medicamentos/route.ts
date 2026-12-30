@@ -100,13 +100,6 @@ export async function POST(req: Request) {
   }
 
   try {
-    const exists = await sql`
-      SELECT 1 FROM farma_name_cache WHERE nregistro = ${nr.nregistro} LIMIT 1
-    `
-    if (exists.length === 0) {
-      return NextResponse.json({ error: 'Medicamento no encontrado' }, { status: 404 })
-    }
-
     const nombre = await resolveNombre(nr.nregistro, nm.nombre)
 
     const result = await sql`
