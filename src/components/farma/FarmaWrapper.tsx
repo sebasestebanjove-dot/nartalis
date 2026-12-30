@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useCallback, useEffect } from 'react';
+import HeaderAuthActions from '@/components/auth/HeaderAuthActions';
 import Link from 'next/link';
 import { Bell, BriefcaseMedical, Home, Search } from 'lucide-react';
 import type { Medicamento, FarmaView } from './types';
@@ -281,7 +282,7 @@ export default function FarmaWrapper({ initialSessionUser = null }: FarmaWrapper
             <header className={styles.topbar}>
               <Link href="/" className={styles.brand}><span className={styles.brandMark} />Nartalis</Link>
               <nav className={styles.nav} aria-label="Navegaci?n principal">
-                <Link href="/">Inicio</Link><Link className={styles.active} href="/buscar">Busca</Link><Link href="/vigila">Vigila</Link><Link href="/registro">Protege</Link><Link href="/politica-de-privacidad">Privacidad</Link><Link className={styles.access} href="/login">Acceder</Link>
+                <Link href="/">Inicio</Link><Link className={styles.active} href="/buscar">Busca</Link><Link href="/vigila">Vigila</Link><Link href="/registro">Protege</Link><Link href="/politica-de-privacidad">Privacidad</Link><HeaderAuthActions loginClassName={styles.access} />
               </nav>
             </header>
             <div style={{ maxWidth: 1240, margin: '20px auto 0', position: 'relative', zIndex: 30 }}>
@@ -320,7 +321,7 @@ export default function FarmaWrapper({ initialSessionUser = null }: FarmaWrapper
                 <Link href="/vigila">Vigila</Link>
                 <Link href="/registro">Protege</Link>
                 <Link href="/politica-de-privacidad">Privacidad</Link>
-                <Link className={styles.access} href="/login">Acceder</Link>
+                <HeaderAuthActions loginClassName={styles.access} />
               </nav>
             </header>
             <div style={{ maxWidth: 1240, margin: '18px auto 0' }}>

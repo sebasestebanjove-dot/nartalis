@@ -1,4 +1,5 @@
 import Link from "next/link";
+import HeaderAuthActions from '@/components/auth/HeaderAuthActions';
 import { Bell, BriefcaseMedical, Headphones, Home, Lock, Ban, Search, ShieldCheck } from "lucide-react";
 import styles from "./busca.module.css";
 
@@ -8,7 +9,7 @@ export default function BuscaShell({ children }: { children: React.ReactNode }) 
       <header className={styles.topbar}>
         <Link href="/" className={styles.brand}><span className={styles.brandMark} />Nartalis</Link>
         <nav className={styles.nav} aria-label="Navegación principal">
-          <Link href="/">Inicio</Link><Link className={styles.active} href="/buscar">Busca</Link><Link href="/vigila">Vigila</Link><Link href="/registro">Protege</Link><Link href="/politica-de-privacidad">Privacidad</Link><Link className={styles.access} href="/login">Acceder</Link>
+          <Link href="/">Inicio</Link><Link className={styles.active} href="/buscar">Busca</Link><Link href="/vigila">Vigila</Link><Link href="/registro">Protege</Link><Link href="/politica-de-privacidad">Privacidad</Link><HeaderAuthActions loginClassName={styles.access} />
         </nav>
       </header>
       <section className={`${styles.hero} busca-hero`}>

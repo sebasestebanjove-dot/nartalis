@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import HeaderAuthActions from '@/components/auth/HeaderAuthActions';
 import Link from "next/link";
 import { AlertTriangle, Bell, BriefcaseMedical, Home, Loader2, Lock, Ban, Search, ShieldCheck } from "lucide-react";
 import { getMedicamentoDetail, getSupplyStatusByCns } from "@/components/farma/api";
@@ -316,7 +317,7 @@ export default function VigilaShell({ initialCn = null, initialNregistro = null 
           <Link className={b.active} href="/vigila">Vigila</Link>
           <Link href="/registro">Protege</Link>
           <Link href="/politica-de-privacidad">Privacidad</Link>
-          <Link className={b.access} href="/login">Acceder</Link>
+          <HeaderAuthActions loginClassName={b.access} />
         </nav>
       </header>
 

@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useState, useTransition } from 'react'
+import { useEffect, useState, useTransition } from 'react'
 import EspacioAccountActions from './EspacioAccountActions'
 
 type Medicamento = {
@@ -40,6 +40,8 @@ export default function EspacioDashboard({ name, welcome: _welcome, role: _role,
   const router = useRouter()
   const [medicamentos, setMedicamentos] = useState(initialMeds)
   const [query, setQuery] = useState('')
+  const [suggestions, setSuggestions] = useState<Array<{ nombre: string; registro: string }>>([])
+  const [searchMsg, setSearchMsg] = useState('')
   const [accountDeleted, setAccountDeleted] = useState(false)
   const [isPending, startTransition] = useTransition()
 
@@ -69,11 +71,46 @@ export default function EspacioDashboard({ name, welcome: _welcome, role: _role,
     )
   }
 
+  useEffect(() => {
+    const q = query.trim()
+    if (q.length < 2) { setSuggestions([]); return }
+    const controller = new AbortController()
+    const timer = setTimeout(async () => {
+      try {
+        const r = await fetch('/api/farma/suggest?q=' + encodeURIComponent(q), { signal: controller.signal })
+        const data = await r.json()
+        let list = (data.resultados || []).slice(0, 8)
+        if (list.length === 0) {
+          const r2 = await fetch('/api/farma/search?q=' + encodeURIComponent(q) + '&type=text&source=espacio&source_page=/espacio', { signal: controller.signal })
+          const data2 = await r2.json()
+          list = (data2.resultados || []).map((item: any) => ({ nombre: item.nombre, registro: item.registro })).filter((item: any) => item.nombre && item.registro).slice(0, 8)
+        }
+        setSuggestions(list)
+      } catch { setSuggestions([]) }
+    }, 250)
+    return () => { clearTimeout(timer); controller.abort() }
+  }, [query])
+
+  const saveMed = (item: { nombre: string; registro: string }) => {
+    startTransition(async () => {
+      const res = await fetch('/api/espacio/medicamentos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nregistro: item.registro, nombre: item.nombre }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) { setSearchMsg(data.error || 'No se pudo guardar el medicamento.'); return }
+      if (data.alreadySaved) { setSearchMsg('Este medicamento ya est\u00e1 en tu botiqu\u00edn.'); return }
+      setMedicamentos((prev) => [{ nregistro: item.registro, nombre: item.nombre, is_favorite: false }, ...prev])
+      setSearchMsg('Guardado en Mi botiqu\u00edn.')
+      setSuggestions([])
+      setQuery('')
+    })
+  }
+
   const onSearch = (e: React.FormEvent) => {
     e.preventDefault()
-    const q = query.trim()
-    if (!q) return
-    router.push(`/?q=${encodeURIComponent(q)}`)
+    if (suggestions.length > 0) saveMed(suggestions[0])
   }
 
   const toggleFavorite = (nregistro: string, current: boolean) => {
@@ -96,8 +133,8 @@ export default function EspacioDashboard({ name, welcome: _welcome, role: _role,
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, flexWrap: 'wrap' }}>
           <div>
             <p style={{ fontSize: 13, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#0F766E', marginBottom: 8 }}>Nartalis</p>
-            <h1 style={{ fontSize: 30, lineHeight: 1.2, color: '#134E4A', margin: 0 }}>Mi espacio</h1>
-            <p style={{ marginTop: 10, color: '#526160', fontSize: 15 }}>Hola{name ? `, ${name}` : ''}. Este es tu espacio personal de Nartalis.</p>
+            <h1 style={{ fontSize: 30, lineHeight: 1.2, color: '#134E4A', margin: 0 }}>Mi botiqu\u00edn</h1>
+            <p style={{ marginTop: 10, color: '#526160', fontSize: 15 }}>Hola{name ? `, ${name}` : ''}. Este es tu botiqu\u00edn personal en Nartalis-Protege.</p>
           </div>
           <Link href="/buscar" style={{ color: '#0F766E', fontSize: 14, textDecoration: 'underline', textUnderlineOffset: 3 }}>Ir a buscar medicamentos</Link>
         </div>
@@ -115,6 +152,17 @@ export default function EspacioDashboard({ name, welcome: _welcome, role: _role,
             />
             <button type="submit" style={{ border: 'none', background: '#0F766E', color: '#fff', borderRadius: 10, padding: '11px 16px', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>Buscar</button>
           </form>
+          {suggestions.length > 0 && (
+            <ul style={{ listStyle: 'none', padding: 0, margin: '12px 0 0', display: 'grid', gap: 8 }}>
+              {suggestions.map((item) => (
+                <li key={item.registro} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center', border: '1px solid #DCEAE7', borderRadius: 12, padding: '10px 12px' }}>
+                  <span style={{ fontSize: 14, color: '#134E4A', fontWeight: 600 }}>{item.nombre}</span>
+                  <button type="button" onClick={() => saveMed(item)} disabled={isPending} style={{ border: 'none', background: '#0F766E', color: '#fff', borderRadius: 999, padding: '8px 12px', fontSize: 13, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}>Guardar</button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {searchMsg && <p role="status" aria-live="polite" style={{ marginTop: 12, fontSize: 14, color: '#166534', fontWeight: 700 }}>{searchMsg}</p>}
         </section>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16, marginTop: 16 }}>

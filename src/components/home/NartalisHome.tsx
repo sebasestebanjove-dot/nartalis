@@ -1,6 +1,7 @@
 ﻿"use client";
 
 import Link from "next/link";
+import HeaderAuthActions from '@/components/auth/HeaderAuthActions';
 import { Search, Bell, Plus, ChevronRight, ShieldCheck, Ban, Lock, Home, BriefcaseMedical } from "lucide-react";
 import type { PublicSessionUser } from "@/lib/auth";
 import styles from "./home.module.css";
@@ -23,7 +24,7 @@ export default function NartalisHome({ user }: Props) {
           <Link href="/vigila">Vigila</Link>
           <Link href={protegeHref}>Protege</Link>
           <Link href="/politica-de-privacidad">Privacidad</Link>
-          <Link href="/login" className={styles.access}>Acceder</Link>
+          <HeaderAuthActions loginClassName={styles.access} />
         </nav>
       </header>
 
