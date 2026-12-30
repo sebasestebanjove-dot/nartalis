@@ -662,6 +662,22 @@ export async function getManageTokenContext(token: string, now = new Date()): Pr
   };
 }
 
+export async function getConfirmedSubscriberForManageLink(emailNormalized: string): Promise<{ subscriberId: string } | null> {
+  const rows = asRows<{ subscriber_id: string }>(await sql`
+    SELECT s.id as subscriber_id
+    FROM vigila_subscribers s
+    WHERE s.email_normalized = ${emailNormalized}
+      AND s.email_confirmed_at IS NOT NULL
+      AND EXISTS (
+        SELECT 1 FROM vigila_subscriptions sub
+        WHERE sub.subscriber_id = s.id AND sub.status IN ('pending_confirmation','active')
+      )
+    LIMIT 1
+  `);
+  const id = rows[0]?.subscriber_id;
+  return id ? { subscriberId: id } : null;
+}
+
 export async function createManageTokenForSubscriber(subscriberId: string, now = new Date()): Promise<{ token: string; tokenId: string; expiresAt: Date }> {
   const token = generateActionToken();
   const tokenHash = hashActionToken(token);

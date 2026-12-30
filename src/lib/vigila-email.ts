@@ -51,6 +51,10 @@ export type UnsubscribeAllEmailInput = {
   vigilaUrl: string;
 };
 
+export type ManageLinkEmailInput = {
+  manageUrl: string;
+};
+
 function escapeHtml(value: string): string {
   return value
     .replace(/&/g, "&amp;")
@@ -436,4 +440,59 @@ export function buildVigilaUnsubscribeEmail(input: UnsubscribeEmailInput): Vigil
     text,
     headers: {},
   };
+}
+
+
+export function buildVigilaManageLinkEmail(input: ManageLinkEmailInput): VigilaEmailContent {
+  const manageUrl = escapeHtml(input.manageUrl);
+  const subject = "Tu enlace para gestionar tus avisos en Nartalis";
+  const preheader = "Accede a gestionar tus avisos de suministro en Nartalis.";
+
+  const html = `<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="x-apple-disable-message-reformatting">
+  <title>${subject}</title>
+</head>
+<body style="margin:0;padding:0;background:#F6FAF9;color:#1F2937;font-family:Arial,Helvetica,sans-serif;">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;">${escapeHtml(preheader)}</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F6FAF9;padding:24px 12px;">
+    <tr><td align="center">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:620px;background:#FFFFFF;border:1px solid #DCEAE7;border-radius:16px;padding:24px;">
+        <tr><td style="font-size:14px;font-weight:700;color:#0F766E;padding-bottom:8px;">Nartalis</td></tr>
+        <tr><td style="font-size:24px;line-height:1.3;font-weight:700;color:#134E4A;padding-bottom:12px;">Gestionar mis avisos</td></tr>
+        <tr><td style="font-size:15px;line-height:1.7;color:#374151;padding-bottom:16px;">
+          Has solicitado un enlace para gestionar tus avisos de suministro en Nartalis.
+        </td></tr>
+        <tr><td style="padding:8px 0 10px 0;">
+          <a href="${manageUrl}" style="display:inline-block;background:#0F766E;color:#FFFFFF;text-decoration:none;padding:12px 18px;border-radius:10px;font-weight:700;font-size:14px;">Gestionar mis avisos</a>
+        </td></tr>
+        <tr><td style="font-size:13px;line-height:1.7;color:#6B7280;padding-bottom:16px;">
+          Si el bot?n no funciona, copia y pega este enlace en tu navegador:<br>
+          <a href="${manageUrl}" style="color:#0F766E;word-break:break-all;">${manageUrl}</a>
+        </td></tr>
+        <tr><td style="font-size:12px;line-height:1.7;color:#6B7280;border-top:1px solid #E5EFED;padding-top:14px;">
+          Si no has solicitado este enlace, puedes ignorar este correo.
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`;
+
+  const text = [
+    "Nartalis",
+    "",
+    "Gestionar mis avisos",
+    "",
+    "Has solicitado un enlace para gestionar tus avisos de suministro en Nartalis.",
+    "",
+    `Gestionar mis avisos: ${input.manageUrl}`,
+    "",
+    "Si no has solicitado este enlace, puedes ignorar este correo.",
+  ].join("\n");
+
+  return { subject, html, text, headers: {} };
 }

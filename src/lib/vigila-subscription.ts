@@ -23,6 +23,8 @@ export const VIGILA_RATE_LIMITS = {
   manageIp: { limit: 30, windowMs: 10 * 60 * 1000 },
   manageTokenIp: { limit: 30, windowMs: 10 * 60 * 1000 },
   manageSubscribeIp: { limit: 10, windowMs: 10 * 60 * 1000 },
+  manageRequestLinkIp: { limit: 5, windowMs: 10 * 60 * 1000 },
+  manageRequestLinkEmail: { limit: 3, windowMs: 10 * 60 * 1000 },
 } as const;
 
 export type VigilaSubscriptionStatus = "pending_confirmation" | "active" | "unsubscribed";

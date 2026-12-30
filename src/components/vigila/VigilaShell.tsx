@@ -39,6 +39,11 @@ export default function VigilaShell({ initialCn = null, initialNregistro = null 
   const [selectedCn, setSelectedCn] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [supply, setSupply] = useState<SupplyView>({ state: { kind: "unknown", label: "Estado no comprobable ahora", tone: "warn" }, syncedAt: null, problems: [] });
+  const [manageOpen, setManageOpen] = useState(false);
+  const [manageEmail, setManageEmail] = useState("");
+  const [manageWebsite, setManageWebsite] = useState("");
+  const [manageStatus, setManageStatus] = useState<"idle" | "loading" | "ok" | "error">("idle");
+  const [manageMsg, setManageMsg] = useState<string | null>(null);
   const [mobileTab, setMobileTab] = useState<"list" | "detail">("list");
   const [voiceSupported, setVoiceSupported] = useState(false);
   const [voiceActive, setVoiceActive] = useState(false);
@@ -322,6 +327,56 @@ export default function VigilaShell({ initialCn = null, initialNregistro = null 
           <p style={{ margin: "0 0 18px", fontSize: 24, color: "#14532d", lineHeight: 1.4, maxWidth: 760 }}>
             Te avisamos solo si cambia el estado de suministro de tu medicamento
           </p>
+          <div style={{ marginBottom: 18 }}>
+            <button type="button" className={styles.docLink} onClick={() => { setManageOpen((v) => !v); setManageMsg(null); }}>
+              Mis avisos
+            </button>
+          </div>
+          {manageOpen && (
+            <div className={styles.panel} style={{ width: "100%", maxWidth: 760, margin: "0 auto 18px", textAlign: "left" }}>
+              <p className={styles.kicker}>Mis avisos</p>
+              <h2 className={styles.h3} style={{ marginBottom: 8 }}>Recibir enlace seguro</h2>
+              <p className={styles.ctaText} style={{ marginBottom: 12 }}>Te enviaremos un enlace para gestionar tus avisos si este correo tiene avisos en Nartalis.</p>
+              <form className={styles.ctaBox} onSubmit={async (e) => {
+                e.preventDefault();
+                if (manageStatus === "loading") return;
+                setManageStatus("loading");
+                setManageMsg(null);
+                try {
+                  const res = await fetch("/api/vigila/manage/request-link", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ email: manageEmail, website: manageWebsite }),
+                    cache: "no-store",
+                  });
+                  const data = await res.json().catch(() => null);
+                  if (res.ok && data?.ok) {
+                    setManageStatus("ok");
+                    setManageMsg(typeof data.message === "string" ? data.message : "Si el correo tiene avisos en Nartalis, recibir?s un enlace para gestionarlos.");
+                    setManageEmail("");
+                    setManageWebsite("");
+                    return;
+                  }
+                  setManageStatus("error");
+                  setManageMsg(typeof data?.message === "string" ? data.message : "No se ha podido procesar la solicitud ahora mismo.");
+                } catch {
+                  setManageStatus("error");
+                  setManageMsg("No se ha podido procesar la solicitud ahora mismo.");
+                }
+              }}>
+                <label className={styles.fieldLabel} htmlFor="vigila-manage-email">Correo electr?nico</label>
+                <input id="vigila-manage-email" type="email" inputMode="email" autoComplete="email" className={styles.emailInput} value={manageEmail} onChange={(e) => setManageEmail(e.target.value)} placeholder="tu@correo.com" required maxLength={254} />
+                <div className={styles.hpField} aria-hidden="true">
+                  <label htmlFor="vigila-manage-website-link">Web</label>
+                  <input id="vigila-manage-website-link" tabIndex={-1} autoComplete="off" value={manageWebsite} onChange={(e) => setManageWebsite(e.target.value)} />
+                </div>
+                <button type="submit" className={styles.ctaBtn} disabled={manageStatus === "loading" || !manageEmail}>
+                  {manageStatus === "loading" ? "Enviando..." : "Enviar enlace seguro"}
+                </button>
+                {manageMsg ? <p className={styles.voiceFallback} role="status" style={{ marginTop: 10 }}>{manageMsg}</p> : null}
+              </form>
+            </div>
+          )}
           <div style={{ width: "100%", maxWidth: 760, textAlign: "left" }}>
             <VigilaListPanel
               query={query}
