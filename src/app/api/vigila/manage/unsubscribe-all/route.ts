@@ -1,12 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
   VIGILA_RATE_LIMITS,
+  canSendVigilaEmailInProduction,
   checkRateLimit,
   getTrustedClientIp,
+  getVigilaPublicBaseUrl,
   hashForRateLimit,
+  isLocalOrPreviewSendDisabled,
+  isVigilaRealProduction,
   isValidTokenFormat,
 } from "../../../../../lib/vigila-subscription";
 import { unsubscribeAllManageByToken } from "../../../../../lib/vigila-subscription-db";
+import { buildVigilaUnsubscribeAllEmail } from "../../../../../lib/vigila-email";
+import { sendVigilaEmail } from "../../../../../lib/vigila-mailer";
 import { incrementVigilaMetric } from "../../../../../lib/vigila-metrics";
 
 const NO_STORE = { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" };
@@ -36,6 +42,38 @@ export async function POST(request: NextRequest) {
       try { await incrementVigilaMetric({ eventName: "unsubscribe_all_success", originCode: eventOrigin }); } catch { console.error("vigila_metric_increment_failed", { eventName: "unsubscribe_all_success" }); }
       for (const item of originCounts) {
         try { await incrementVigilaMetric({ eventName: "unsubscribe_subscription_total", originCode: item.originCode || "directo", amount: item.count }); } catch { console.error("vigila_metric_increment_failed", { eventName: "unsubscribe_subscription_total" }); }
+      }
+
+      const env = process.env;
+      const sendEnabled = env.VIGILA_EMAIL_SEND_ENABLED === "1";
+      const baseUrl = getVigilaPublicBaseUrl(env);
+      const from = (env.EMAIL_FROM_VIGILA || "").trim();
+      const hasConfig = Boolean((env.RESEND_API_KEY || "").trim() && from && baseUrl);
+      const isRealProduction = isVigilaRealProduction(env);
+      const canSend = isRealProduction
+        ? (hasConfig && sendEnabled && canSendVigilaEmailInProduction(env))
+        : (sendEnabled && hasConfig && !isLocalOrPreviewSendDisabled(env));
+
+      if (canSend && baseUrl && result.emailNormalized && result.maxUnsubscribedAt && result.subscriberId) {
+        try {
+          const vigilaUrl = new URL("/vigila", baseUrl).toString();
+          // No se genera enlace de gesti?n: la baja total invalida los tokens de gesti?n.
+          const content = buildVigilaUnsubscribeAllEmail({
+            unsubscribedAt: result.maxUnsubscribedAt,
+            vigilaUrl,
+          });
+          const sendResult = await sendVigilaEmail({
+            to: result.emailNormalized,
+            from,
+            content,
+            idempotencyKey: `vigila-unsubscribe-all:${result.subscriberId}:${result.maxUnsubscribedAt}`,
+          });
+          if (!sendResult.ok) {
+            console.error("[vigila] unsubscribe_all_email_send_failed", { context: "manage_unsubscribe_all", reason: sendResult.reason });
+          }
+        } catch {
+          console.error("[vigila] unsubscribe_all_email_send_failed", { context: "manage_unsubscribe_all", reason: "unexpected" });
+        }
       }
     }
     return json(GENERIC_OK, 200);

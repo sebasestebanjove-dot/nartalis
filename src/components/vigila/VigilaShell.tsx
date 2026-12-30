@@ -327,57 +327,63 @@ export default function VigilaShell({ initialCn = null, initialNregistro = null 
           <p style={{ margin: "0 0 18px", fontSize: 24, color: "#14532d", lineHeight: 1.4, maxWidth: 760 }}>
             Te avisamos solo si cambia el estado de suministro de tu medicamento
           </p>
-          <div style={{ marginBottom: 18 }}>
-            <button type="button" className={styles.docLink} onClick={() => { setManageOpen((v) => !v); setManageMsg(null); }}>
-              Mis avisos
-            </button>
-          </div>
-          {manageOpen && (
-            <div className={styles.panel} style={{ width: "100%", maxWidth: 760, margin: "0 auto 18px", textAlign: "left" }}>
-              <p className={styles.kicker}>Mis avisos</p>
-              <h2 className={styles.h3} style={{ marginBottom: 8 }}>Recibir enlace seguro</h2>
-              <p className={styles.ctaText} style={{ marginBottom: 12 }}>Te enviaremos un enlace para gestionar tus avisos si este correo tiene avisos en Nartalis.</p>
-              <form className={styles.ctaBox} onSubmit={async (e) => {
-                e.preventDefault();
-                if (manageStatus === "loading") return;
-                setManageStatus("loading");
-                setManageMsg(null);
-                try {
-                  const res = await fetch("/api/vigila/manage/request-link", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ email: manageEmail, website: manageWebsite }),
-                    cache: "no-store",
-                  });
-                  const data = await res.json().catch(() => null);
-                  if (res.ok && data?.ok) {
-                    setManageStatus("ok");
-                    setManageMsg(typeof data.message === "string" ? data.message : "Si el correo tiene avisos en Nartalis, recibir?s un enlace para gestionarlos.");
-                    setManageEmail("");
-                    setManageWebsite("");
-                    return;
-                  }
-                  setManageStatus("error");
-                  setManageMsg(typeof data?.message === "string" ? data.message : "No se ha podido procesar la solicitud ahora mismo.");
-                } catch {
-                  setManageStatus("error");
-                  setManageMsg("No se ha podido procesar la solicitud ahora mismo.");
-                }
-              }}>
-                <label className={styles.fieldLabel} htmlFor="vigila-manage-email">Correo electr?nico</label>
-                <input id="vigila-manage-email" type="email" inputMode="email" autoComplete="email" className={styles.emailInput} value={manageEmail} onChange={(e) => setManageEmail(e.target.value)} placeholder="tu@correo.com" required maxLength={254} />
-                <div className={styles.hpField} aria-hidden="true">
-                  <label htmlFor="vigila-manage-website-link">Web</label>
-                  <input id="vigila-manage-website-link" tabIndex={-1} autoComplete="off" value={manageWebsite} onChange={(e) => setManageWebsite(e.target.value)} />
-                </div>
-                <button type="submit" className={styles.ctaBtn} disabled={manageStatus === "loading" || !manageEmail}>
-                  {manageStatus === "loading" ? "Enviando..." : "Enviar enlace seguro"}
-                </button>
-                {manageMsg ? <p className={styles.voiceFallback} role="status" style={{ marginTop: 10 }}>{manageMsg}</p> : null}
-              </form>
-            </div>
-          )}
           <div style={{ width: "100%", maxWidth: 760, textAlign: "left" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginBottom: 10, flexWrap: "wrap" }}>
+              <p className={styles.microcopy} style={{ margin: 0 }}>?Ya tienes avisos? Gestiona tus avisos en Nartalis-Vigila.</p>
+              <button
+                type="button"
+                className={styles.ctaBtn}
+                style={{ width: "auto", minHeight: 46, padding: "10px 20px", fontSize: 15, display: "inline-flex", alignItems: "center", justifyContent: "center", whiteSpace: "nowrap" }}
+                onClick={() => { setManageOpen((v) => !v); setManageMsg(null); }}
+              >
+                Mis avisos
+              </button>
+            </div>
+            {manageOpen && (
+              <div className={styles.panel} style={{ width: "100%", margin: "0 0 14px", textAlign: "left" }}>
+                <p className={styles.kicker}>Mis avisos</p>
+                <h2 className={styles.h3} style={{ marginBottom: 8 }}>Recibir enlace seguro</h2>
+                <p className={styles.ctaText} style={{ marginBottom: 12 }}>Te enviaremos un enlace para gestionar tus avisos si este correo tiene avisos en Nartalis-Vigila.</p>
+                <form className={styles.ctaBox} onSubmit={async (e) => {
+                  e.preventDefault();
+                  if (manageStatus === "loading") return;
+                  setManageStatus("loading");
+                  setManageMsg(null);
+                  try {
+                    const res = await fetch("/api/vigila/manage/request-link", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ email: manageEmail, website: manageWebsite }),
+                      cache: "no-store",
+                    });
+                    const data = await res.json().catch(() => null);
+                    if (res.ok && data?.ok) {
+                      setManageStatus("ok");
+                      setManageMsg(typeof data.message === "string" ? data.message : "Si el correo tiene avisos en Nartalis-Vigila, recibir?s un enlace para gestionarlos.");
+                      setManageEmail("");
+                      setManageWebsite("");
+                      return;
+                    }
+                    setManageStatus("error");
+                    setManageMsg(typeof data?.message === "string" ? data.message : "No se ha podido procesar la solicitud ahora mismo.");
+                  } catch {
+                    setManageStatus("error");
+                    setManageMsg("No se ha podido procesar la solicitud ahora mismo.");
+                  }
+                }}>
+                  <label className={styles.fieldLabel} htmlFor="vigila-manage-email">Correo electr?nico</label>
+                  <input id="vigila-manage-email" type="email" inputMode="email" autoComplete="email" className={styles.emailInput} value={manageEmail} onChange={(e) => setManageEmail(e.target.value)} placeholder="tu@correo.com" required maxLength={254} />
+                  <div className={styles.hpField} aria-hidden="true">
+                    <label htmlFor="vigila-manage-website-link">Web</label>
+                    <input id="vigila-manage-website-link" tabIndex={-1} autoComplete="off" value={manageWebsite} onChange={(e) => setManageWebsite(e.target.value)} />
+                  </div>
+                  <button type="submit" className={styles.ctaBtn} disabled={manageStatus === "loading" || !manageEmail}>
+                    {manageStatus === "loading" ? "Enviando..." : "Enviar enlace seguro"}
+                  </button>
+                  {manageMsg ? <p className={styles.voiceFallback} role="status" style={{ marginTop: 10 }}>{manageMsg}</p> : null}
+                </form>
+              </div>
+            )}
             <VigilaListPanel
               query={query}
               onQueryChange={onQueryChange}
@@ -404,11 +410,11 @@ export default function VigilaShell({ initialCn = null, initialNregistro = null 
 
       <div className={b.trust}><span><ShieldCheck size={16}/> Datos oficiales AEMPS/CIMA</span><span><Ban size={16}/> No prometemos stock en farmacia</span><span><Lock size={16}/> Baja en un clic</span></div>
 
-      <div ref={detailRef} style={{ maxWidth: 1240, margin: "24px auto 0", width: "100%" }}>
+      <div ref={detailRef} id="vigila-estado" style={{ maxWidth: 1240, margin: "24px auto 0", width: "100%" }}>
         <section className={styles.panel}>
           {error && <div className={styles.errorBox} role="status"><AlertTriangle size={16} /><span>{error}</span></div>}
           {detailLoading && <div className={styles.loading}><Loader2 size={18} className={styles.spin} /><span>Cargando medicamento...</span></div>}
-          {!detailLoading && !selectedMed && <VigilaEmptyState />}
+          {!detailLoading && !selectedMed && <VigilaEmptyState onOpenManage={() => { setManageOpen(true); setManageMsg(null); requestAnimationFrame(() => { document.getElementById("vigila-manage-email")?.scrollIntoView({ behavior: "smooth", block: "center" }); }); }} />}
           {!detailLoading && selectedMed && (
             <VigilaDetailPanel
               med={selectedMed}

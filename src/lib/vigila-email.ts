@@ -49,6 +49,7 @@ export type AlertEmailInput = {
 export type UnsubscribeAllEmailInput = {
   unsubscribedAt: string;
   vigilaUrl: string;
+  manageUrl?: string;
 };
 
 export type ManageLinkEmailInput = {
@@ -308,6 +309,7 @@ export function buildVigilaAlertEmail(input: AlertEmailInput): VigilaEmailConten
 
 export function buildVigilaUnsubscribeAllEmail(input: UnsubscribeAllEmailInput): VigilaEmailContent {
   const vigilaUrl = escapeHtml(input.vigilaUrl);
+  const manageUrl = input.manageUrl ? escapeHtml(input.manageUrl) : "";
   const when = formatMadridDateTime(input.unsubscribedAt);
   const whenEsc = escapeHtml(when);
   const subject = "Baja total confirmada de tus avisos en Nartalis-Vigila";
@@ -339,7 +341,8 @@ export function buildVigilaUnsubscribeAllEmail(input: UnsubscribeAllEmailInput):
         </td></tr>
         <tr><td style="padding:4px 0 10px 0;">
           <a href="${vigilaUrl}" style="display:inline-block;background:#0F766E;color:#FFFFFF;text-decoration:none;padding:12px 18px;border-radius:10px;font-weight:700;font-size:14px;">Ir a Nartalis-Vigila</a>
-        </td></tr>
+        </td></tr>${manageUrl ? `
+        <tr><td style="font-size:12px;line-height:1.7;color:#6B7280;padding-top:10px;">Gestionar mis avisos: <a href="${manageUrl}" style="color:#0F766E;">Gestionar mis avisos en Nartalis-Vigila</a></td></tr>` : ""}
         <tr><td style="font-size:12px;line-height:1.7;color:#6B7280;border-top:1px solid #E5EFED;padding-top:14px;">
           Si necesitas ejercer tus derechos de privacidad, puedes escribir a <a href="mailto:privacidad@nartalis.com" style="color:#0F766E;">privacidad@nartalis.com</a>.
         </td></tr>
@@ -360,6 +363,7 @@ export function buildVigilaUnsubscribeAllEmail(input: UnsubscribeAllEmailInput):
     "",
     "Si quieres volver a activar un aviso, puedes hacerlo desde Nartalis-Vigila:",
     input.vigilaUrl,
+    ...(input.manageUrl ? ["", `Gestionar mis avisos en Nartalis-Vigila: ${input.manageUrl}`] : []),
     "",
     "Contacto de privacidad: privacidad@nartalis.com",
   ].join("\n");

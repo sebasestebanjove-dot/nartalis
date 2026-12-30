@@ -742,13 +742,44 @@ export async function listManageSubscriptionsByToken(token: string, now = new Da
   };
 }
 
-export type ManageUnsubscribeResult = { ok: true; found: boolean; transitioned: boolean; originCode?: string };
-export type ManageUnsubscribeAllResult = { ok: true; found: boolean; transitionedCount: number; originCounts?: UnsubscribeAllOriginCount[] };
+export type ManageUnsubscribeResult = {
+  ok: true;
+  found: boolean;
+  transitioned: boolean;
+  originCode?: string;
+  subscription?: {
+    subscriptionId: string;
+    emailNormalized: string;
+    medName: string;
+    presentationName: string;
+    cn: string;
+    labName: string | null;
+    unsubscribedAt: string;
+  };
+};
+export type ManageUnsubscribeAllResult = {
+  ok: true;
+  found: boolean;
+  transitionedCount: number;
+  originCounts?: UnsubscribeAllOriginCount[];
+  subscriberId?: string;
+  emailNormalized?: string;
+  maxUnsubscribedAt?: string;
+};
 
 export async function unsubscribeManageSubscriptionByToken(token: string, subscriptionId: string, now = new Date()): Promise<ManageUnsubscribeResult> {
   const ctx = await getManageTokenContext(token, now);
   if (!ctx) return { ok: true, found: false, transitioned: false };
-  const transitioned = asRows<{ id: string; origin_code: string | null }>(await sql`
+  const transitioned = asRows<{
+    id: string;
+    origin_code: string | null;
+    email_normalized: string;
+    med_name: string;
+    presentation_name: string;
+    cn: string;
+    lab_name: string | null;
+    unsubscribed_at: string;
+  }>(await sql`
     WITH target AS (
       SELECT id FROM vigila_subscriptions
       WHERE id = ${subscriptionId} AND subscriber_id = ${ctx.subscriberId}
@@ -759,7 +790,7 @@ export async function unsubscribeManageSubscriptionByToken(token: string, subscr
           updated_at = now()
       WHERE id IN (SELECT id FROM target)
         AND status IN ('pending_confirmation', 'active')
-      RETURNING id, origin_code
+      RETURNING id, origin_code, unsubscribed_at::text AS unsubscribed_at
     ), inv_confirm AS (
       UPDATE vigila_action_tokens
       SET invalidated_at = COALESCE(invalidated_at, now()),
@@ -778,17 +809,36 @@ export async function unsubscribeManageSubscriptionByToken(token: string, subscr
         AND n.status IN ('pending', 'failed')
       RETURNING n.id
     )
-    SELECT id, origin_code FROM upd_sub
+    SELECT u.id, u.origin_code, sub.email_normalized, s.med_name, s.presentation_name, s.cn, s.lab_name, u.unsubscribed_at
+    FROM upd_sub u
+    JOIN vigila_subscriptions s ON s.id = u.id
+    JOIN vigila_subscribers sub ON sub.id = s.subscriber_id
+    LIMIT 1
   `);
-  if (!transitioned[0]) return { ok: true, found: false, transitioned: false };
-  return { ok: true, found: true, transitioned: true, originCode: transitioned[0].origin_code || "directo" };
+  const t = transitioned[0];
+  if (!t) return { ok: true, found: false, transitioned: false };
+  return {
+    ok: true,
+    found: true,
+    transitioned: true,
+    originCode: t.origin_code || "directo",
+    subscription: {
+      subscriptionId: t.id,
+      emailNormalized: t.email_normalized,
+      medName: t.med_name,
+      presentationName: t.presentation_name,
+      cn: t.cn,
+      labName: t.lab_name,
+      unsubscribedAt: t.unsubscribed_at,
+    },
+  };
 }
 
 export async function unsubscribeAllManageByToken(token: string, now = new Date()): Promise<ManageUnsubscribeAllResult> {
   const ctx = await getManageTokenContext(token, now);
   if (!ctx) return { ok: true, found: false, transitionedCount: 0 };
 
-  const rows = asRows<{ transitioned_count: number | string; origin_counts: unknown }>(await sql`
+  const rows = asRows<{ transitioned_count: number | string; origin_counts: unknown; max_unsubscribed_at: string | null }>(await sql`
     WITH target_subs AS (
       SELECT s.id, s.origin_code
       FROM vigila_subscriptions s
@@ -800,7 +850,7 @@ export async function unsubscribeAllManageByToken(token: string, now = new Date(
           unsubscribed_at = COALESCE(s.unsubscribed_at, now()),
           updated_at = now()
       WHERE s.id IN (SELECT id FROM target_subs)
-      RETURNING s.id, s.origin_code
+      RETURNING s.id, s.origin_code, s.unsubscribed_at::text AS unsubscribed_at
     ), inv_confirm AS (
       UPDATE vigila_action_tokens t
       SET invalidated_at = COALESCE(t.invalidated_at, now()),
@@ -827,21 +877,36 @@ export async function unsubscribeAllManageByToken(token: string, now = new Date(
       SELECT COALESCE(NULLIF(origin_code, ''), 'directo') AS origin_code, COUNT(*)::int AS count
       FROM upd_sub
       GROUP BY 1
+    ), stats AS (
+      SELECT COUNT(*)::int AS transitioned_count,
+             MAX(unsubscribed_at) AS max_unsubscribed_at,
+             COALESCE((SELECT json_agg(json_build_object('originCode', origin_code, 'count', count) ORDER BY origin_code) FROM origin_counts), '[]'::json) AS origin_counts
+      FROM upd_sub
     )
-    SELECT COALESCE((SELECT COUNT(*)::int FROM upd_sub), 0) AS transitioned_count,
-           COALESCE((SELECT json_agg(json_build_object('originCode', origin_code, 'count', count) ORDER BY origin_code) FROM origin_counts), '[]'::json) AS origin_counts
+    SELECT COALESCE(st.transitioned_count, 0) AS transitioned_count,
+           st.max_unsubscribed_at::text AS max_unsubscribed_at,
+           COALESCE(st.origin_counts, '[]'::json) AS origin_counts
+    FROM stats st
   `);
 
   const transitionedCount = Number(rows[0]?.transitioned_count || 0);
   if (transitionedCount <= 0) {
     await invalidateAllManageTokensForSubscriber(ctx.subscriberId);
-    return { ok: true, found: true, transitionedCount: 0 };
+    return { ok: true, found: true, transitionedCount: 0, subscriberId: ctx.subscriberId };
   }
   const rawCounts = Array.isArray(rows[0]?.origin_counts) ? rows[0]?.origin_counts : [];
   const originCounts = (rawCounts as Array<{ originCode?: unknown; count?: unknown }>).
     map((x) => ({ originCode: typeof x.originCode === "string" && x.originCode ? x.originCode : "directo", count: Number(x.count || 0) })).
     filter((x) => x.count > 0);
-  return { ok: true, found: true, transitionedCount, originCounts };
+  return {
+    ok: true,
+    found: true,
+    transitionedCount,
+    originCounts,
+    subscriberId: ctx.subscriberId,
+    emailNormalized: ctx.emailNormalized,
+    maxUnsubscribedAt: rows[0]?.max_unsubscribed_at ?? undefined,
+  };
 }
 
 export type ManageActivateResult =

@@ -1,12 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
   VIGILA_RATE_LIMITS,
+  buildVigilaManageUrl,
+  canSendVigilaEmailInProduction,
   checkRateLimit,
   getTrustedClientIp,
+  getVigilaPublicBaseUrl,
   hashForRateLimit,
+  isLocalOrPreviewSendDisabled,
+  isVigilaRealProduction,
   isValidTokenFormat,
 } from "../../../../../lib/vigila-subscription";
-import { unsubscribeManageSubscriptionByToken } from "../../../../../lib/vigila-subscription-db";
+import { unsubscribeManageSubscriptionByToken, createManageTokenForSubscription } from "../../../../../lib/vigila-subscription-db";
+import { buildVigilaUnsubscribeEmail } from "../../../../../lib/vigila-email";
+import { sendVigilaEmail } from "../../../../../lib/vigila-mailer";
 import { incrementVigilaMetric } from "../../../../../lib/vigila-metrics";
 
 const NO_STORE = { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" };
@@ -39,6 +46,51 @@ export async function POST(request: NextRequest) {
         await incrementVigilaMetric({ eventName: "unsubscribe_subscription_total", originCode: result.originCode || "directo", amount: 1 });
       } catch {
         console.error("vigila_metric_increment_failed", { eventName: "unsubscribe_success" });
+      }
+
+      if (result.subscription) {
+        const env = process.env;
+        const sendEnabled = env.VIGILA_EMAIL_SEND_ENABLED === "1";
+        const baseUrl = getVigilaPublicBaseUrl(env);
+        const from = (env.EMAIL_FROM_VIGILA || "").trim();
+        const hasConfig = Boolean((env.RESEND_API_KEY || "").trim() && from && baseUrl);
+        const isRealProduction = isVigilaRealProduction(env);
+        const canSend = isRealProduction
+          ? (hasConfig && sendEnabled && canSendVigilaEmailInProduction(env))
+          : (sendEnabled && hasConfig && !isLocalOrPreviewSendDisabled(env));
+
+        if (canSend && baseUrl) {
+          try {
+            const vigilaUrl = new URL("/vigila", baseUrl).toString();
+            let manageUrl: string | undefined;
+            try {
+              const manage = await createManageTokenForSubscription(result.subscription.subscriptionId);
+              manageUrl = buildVigilaManageUrl(baseUrl, manage.token);
+            } catch {
+              console.error("vigila_manage_token_create_failed", { context: "manage_unsubscribe_email" });
+            }
+            const content = buildVigilaUnsubscribeEmail({
+              medName: result.subscription.medName,
+              presentationName: result.subscription.presentationName,
+              cn: result.subscription.cn,
+              labName: result.subscription.labName,
+              unsubscribedAt: result.subscription.unsubscribedAt,
+              vigilaUrl,
+              manageUrl,
+            });
+            const sendResult = await sendVigilaEmail({
+              to: result.subscription.emailNormalized,
+              from,
+              content,
+              idempotencyKey: `vigila-unsubscribe:${result.subscription.cn}:${result.subscription.unsubscribedAt}`,
+            });
+            if (!sendResult.ok) {
+              console.error("[vigila] unsubscribe_email_send_failed", { context: "manage_unsubscribe", reason: sendResult.reason });
+            }
+          } catch {
+            console.error("[vigila] unsubscribe_email_send_failed", { context: "manage_unsubscribe", reason: "unexpected" });
+          }
+        }
       }
     }
     return json(GENERIC_OK, 200);
