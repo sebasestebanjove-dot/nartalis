@@ -153,6 +153,7 @@ describe("vigila-subscription-db", () => {
     expect(sqlText).toContain("WITH target_token AS");
     expect(sqlText).toContain("baseline_signature");
     expect(sqlText).toContain("last_known_signature");
+    expect(sqlText).toContain("email_confirmed_at");
     expect(tx).not.toHaveBeenCalled();
   });
 
@@ -175,7 +176,7 @@ describe("vigila-subscription-db", () => {
       .mockResolvedValueOnce([{ subscription_id: "s1", invalidated_at: null }])
       .mockResolvedValueOnce([{ email_normalized: "a@b.com", med_name: "Med", presentation_name: "Pres", cn: "712729", lab_name: "Lab", unsubscribed_at: "2026-01-01T00:00:00Z" }]);
     const res = await unsubscribeByToken("token");
-    expect(res).toEqual({ ok: true, found: true, transitioned: true, subscription: { emailNormalized: "a@b.com", medName: "Med", presentationName: "Pres", cn: "712729", labName: "Lab", unsubscribedAt: "2026-01-01T00:00:00Z" } });
+    expect(res).toEqual({ ok: true, found: true, transitioned: true, originCode: "directo", subscription: { emailNormalized: "a@b.com", medName: "Med", presentationName: "Pres", cn: "712729", labName: "Lab", unsubscribedAt: "2026-01-01T00:00:00Z" } });
     const sqlText = String((q.mock.calls[1] as unknown[] | undefined)?.[0]);
     expect(sqlText).toContain("status = 'unsubscribed'");
     expect(sqlText).toContain("unsubscribed_at = COALESCE(unsubscribed_at, now())");
@@ -209,6 +210,7 @@ describe("vigila-unsubscribe-all", () => {
       ok: true,
       found: true,
       transitionedCount: 2,
+      originCounts: [],
       subscriberId: "subr-1",
       emailNormalized: "a@b.com",
       maxUnsubscribedAt: "2026-01-01T00:00:00Z",

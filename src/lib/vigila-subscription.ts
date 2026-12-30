@@ -11,6 +11,7 @@ export const VIGILA_CONFIRM_TTL_MS = 48 * 60 * 60 * 1000;
 export const VIGILA_RESEND_COOLDOWN_MS = 120 * 1000;
 export const VIGILA_BASELINE_MAX_AGE_MS = 15 * 60 * 1000;
 export const VIGILA_TOKEN_BYTES = 32;
+export const VIGILA_MANAGE_TOKEN_TTL_MS = 90 * 24 * 60 * 60 * 1000;
 
 export const VIGILA_RATE_LIMITS = {
   subscribeIp: { limit: 5, windowMs: 10 * 60 * 1000 },
@@ -19,6 +20,9 @@ export const VIGILA_RATE_LIMITS = {
   confirmIp: { limit: 20, windowMs: 10 * 60 * 1000 },
   unsubscribeIp: { limit: 20, windowMs: 10 * 60 * 1000 },
   unsubscribeAllIp: { limit: 10, windowMs: 10 * 60 * 1000 },
+  manageIp: { limit: 30, windowMs: 10 * 60 * 1000 },
+  manageTokenIp: { limit: 30, windowMs: 10 * 60 * 1000 },
+  manageSubscribeIp: { limit: 10, windowMs: 10 * 60 * 1000 },
 } as const;
 
 export type VigilaSubscriptionStatus = "pending_confirmation" | "active" | "unsubscribed";
@@ -37,6 +41,14 @@ export type NormalizedSubscribeInput = {
   cn: string;
   nregistro: string;
   email: string;
+  consent: true;
+  website: string;
+  originCode: string;
+};
+
+export type NormalizedManageSubscribeInput = {
+  cn: string;
+  nregistro: string;
   consent: true;
   website: string;
   originCode: string;
@@ -63,15 +75,31 @@ export function validateSubscribeRequest(input: SubscribeRequestInput): { ok: tr
   const originCode = normalizeMetricOrigin(input.origin);
 
   if (!cn || !nregistro) {
-    return { ok: false, status: 400, error: "invalid_request", message: "La presentación seleccionada no es válida." };
+    return { ok: false, status: 400, error: "invalid_request", message: "La presentaci\u00f3n seleccionada no es v\u00e1lida." };
   }
   if (!email) {
-    return { ok: false, status: 400, error: "invalid_email", message: "Revisa el correo electrónico." };
+    return { ok: false, status: 400, error: "invalid_email", message: "Revisa el correo electr\u00f3nico." };
   }
   if (!consent) {
     return { ok: false, status: 400, error: "consent_required", message: "Necesitamos tu consentimiento para enviarte este aviso." };
   }
   return { ok: true, data: { cn, nregistro, email, consent: true, website, originCode } };
+}
+
+export function validateManageSubscribeRequest(input: SubscribeRequestInput): { ok: true; data: NormalizedManageSubscribeInput } | ValidationError {
+  const cn = normalizeCnValue(input.cn);
+  const nregistro = normalizeNregistroValue(input.nregistro);
+  const consent = input.consent === true;
+  const website = typeof input.website === "string" ? input.website.trim() : "";
+  const originCode = normalizeMetricOrigin(input.origin);
+
+  if (!cn || !nregistro) {
+    return { ok: false, status: 400, error: "invalid_request", message: "La presentaci\u00f3n seleccionada no es v\u00e1lida." };
+  }
+  if (!consent) {
+    return { ok: false, status: 400, error: "consent_required", message: "Necesitamos tu consentimiento para enviarte este aviso." };
+  }
+  return { ok: true, data: { cn, nregistro, consent: true, website, originCode } };
 }
 
 export function isCommercializedValue(comerc: unknown): boolean {
@@ -117,6 +145,17 @@ export function getConfirmExpiresAt(now = new Date()): Date {
 }
 
 export function isConfirmTokenExpired(expiresAt: Date | string | null, now = new Date()): boolean {
+  if (!expiresAt) return true;
+  const d = typeof expiresAt === "string" ? new Date(expiresAt) : expiresAt;
+  if (Number.isNaN(d.getTime())) return true;
+  return d.getTime() <= now.getTime();
+}
+
+export function getManageTokenExpiresAt(now = new Date()): Date {
+  return new Date(now.getTime() + VIGILA_MANAGE_TOKEN_TTL_MS);
+}
+
+export function isManageTokenExpired(expiresAt: Date | string | null, now = new Date()): boolean {
   if (!expiresAt) return true;
   const d = typeof expiresAt === "string" ? new Date(expiresAt) : expiresAt;
   if (Number.isNaN(d.getTime())) return true;
@@ -193,6 +232,23 @@ export function buildVigilaActionUrl(baseUrl: string, path: "/vigila/confirmar" 
   const u = new URL(path, baseUrl);
   u.searchParams.set("token", token);
   return u.toString();
+}
+
+export function buildVigilaManageUrl(baseUrl: string, token: string): string {
+  const u = new URL("/vigila/mis-avisos", baseUrl);
+  u.searchParams.set("token", token);
+  return u.toString();
+}
+
+export function maskEmailForDisplay(email: string): string {
+  const [localRaw = "", domainRaw = ""] = email.split("@");
+  const local = localRaw || "x";
+  const domainParts = domainRaw.split(".");
+  const domainName = domainParts[0] || "x";
+  const tld = domainParts.length > 1 ? domainParts.slice(1).join(".") : "";
+  const localMasked = local.length <= 1 ? "*" : `${local.slice(0, 1)}${"*".repeat(Math.min(local.length - 1, 3))}`;
+  const domainMasked = domainName.length <= 1 ? "*" : `${domainName.slice(0, 1)}${"*".repeat(Math.min(domainName.length - 1, 3))}`;
+  return tld ? `${localMasked}@${domainMasked}.${tld}` : `${localMasked}@${domainMasked}`;
 }
 
 export function isVigilaEmailSendEnabled(env: NodeJS.ProcessEnv = process.env): boolean {

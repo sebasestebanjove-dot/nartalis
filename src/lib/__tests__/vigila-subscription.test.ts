@@ -3,13 +3,18 @@ import {
   VIGILA_CONSENT_VERSION,
   VIGILA_RATE_LIMITS,
   buildVigilaActionUrl,
+  buildVigilaManageUrl,
   checkRateLimit,
+  getManageTokenExpiresAt,
   getVigilaPublicBaseUrl,
   hashActionToken,
   isBaselineFresh,
   isCommercializedValue,
+  isManageTokenExpired,
   isValidTokenFormat,
+  maskEmailForDisplay,
   normalizeEmail,
+  validateManageSubscribeRequest,
   validateSubscribeRequest,
   _resetRateLimitForTests,
 } from "../vigila-subscription";
@@ -83,6 +88,32 @@ describe("vigila-subscription", () => {
 
   it("incluye rate limit para baja total por IP", () => {
     expect(VIGILA_RATE_LIMITS.unsubscribeAllIp).toEqual({ limit: 10, windowMs: 10 * 60 * 1000 });
+  });
+
+  it("incluye rate limits manage", () => {
+    expect(VIGILA_RATE_LIMITS.manageIp.limit).toBe(30);
+    expect(VIGILA_RATE_LIMITS.manageSubscribeIp.limit).toBe(10);
+  });
+
+  it("manage url y expiracion 90 dias", () => {
+    const url = buildVigilaManageUrl("https://nartalis.com", "abc");
+    expect(url).toBe("https://nartalis.com/vigila/mis-avisos?token=abc");
+    const now = new Date("2026-01-01T00:00:00Z");
+    expect(getManageTokenExpiresAt(now).toISOString()).toBe("2026-04-01T00:00:00.000Z");
+    expect(isManageTokenExpired("2026-03-01T00:00:00Z", now)).toBe(false);
+    expect(isManageTokenExpired("2025-12-31T00:00:00Z", now)).toBe(true);
+  });
+
+  it("valida manage subscribe sin email", () => {
+    const ok = validateManageSubscribeRequest({ cn: "712729", nregistro: "51347", consent: true } as unknown as Parameters<typeof validateManageSubscribeRequest>[0]);
+    expect(ok.ok).toBe(true);
+    const bad = validateManageSubscribeRequest({ cn: "712729", nregistro: "51347", consent: false } as unknown as Parameters<typeof validateManageSubscribeRequest>[0]);
+    expect(bad.ok).toBe(false);
+  });
+
+  it("enmascara email", () => {
+    expect(maskEmailForDisplay("persona@example.com")).toBe("p***@e***.com");
+    expect(maskEmailForDisplay("a@b.io")).toBe("*@*.io");
   });
 });
 
