@@ -4,6 +4,7 @@ import { sendVigilaEmail } from "../../../../lib/vigila-mailer";
 import {
   VIGILA_RATE_LIMITS,
   buildVigilaActionUrl,
+  buildVigilaManageUrl,
   canSendVigilaEmailInProduction,
   checkRateLimit,
   getCooldownRemainingMs,
@@ -15,7 +16,7 @@ import {
   isValidTokenFormat,
   validateSubscribeRequest,
 } from "../../../../lib/vigila-subscription";
-import { upsertPendingSubscription } from "../../../../lib/vigila-subscription-db";
+import { upsertPendingSubscription, createManageTokenForSubscription } from "../../../../lib/vigila-subscription-db";
 import { incrementVigilaMetric } from "../../../../lib/vigila-metrics";
 
 const NO_STORE = { "Cache-Control": "no-store" };
@@ -127,9 +128,17 @@ export async function POST(request: NextRequest) {
 
   const confirmUrl = buildVigilaActionUrl(baseUrl, "/vigila/confirmar", confirmToken);
   const unsubscribeUrl = buildVigilaActionUrl(baseUrl, "/vigila/baja", unsubscribeToken);
+  let manageUrl: string | undefined;
+  try {
+    const manage = await createManageTokenForSubscription(upsert.subscriptionId);
+    manageUrl = buildVigilaManageUrl(baseUrl, manage.token);
+  } catch {
+    console.error("vigila_manage_token_create_failed", { context: "subscribe_confirm_email" });
+  }
   const content = buildVigilaConfirmEmail({
     confirmUrl,
     unsubscribeUrl,
+    manageUrl,
     medName: pres.medName,
     presentationName: pres.presentationName,
     cn,

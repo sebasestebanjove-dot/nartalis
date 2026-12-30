@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
   VIGILA_RATE_LIMITS,
+  buildVigilaManageUrl,
   canSendVigilaEmailInProduction,
   checkRateLimit,
   getTrustedClientIp,
@@ -10,7 +11,7 @@ import {
   isVigilaRealProduction,
   isValidTokenFormat,
 } from "../../../../lib/vigila-subscription";
-import { unsubscribeByToken } from "../../../../lib/vigila-subscription-db";
+import { unsubscribeByToken, createManageTokenForSubscription } from "../../../../lib/vigila-subscription-db";
 import { buildVigilaUnsubscribeEmail } from "../../../../lib/vigila-email";
 import { sendVigilaEmail } from "../../../../lib/vigila-mailer";
 import { incrementVigilaMetric } from "../../../../lib/vigila-metrics";
@@ -91,6 +92,13 @@ export async function POST(request: NextRequest) {
     if (canSend && baseUrl) {
       try {
         const vigilaUrl = new URL("/vigila", baseUrl).toString();
+        let manageUrl: string | undefined;
+        try {
+          const manage = await createManageTokenForSubscription(result.subscription.subscriptionId);
+          manageUrl = buildVigilaManageUrl(baseUrl, manage.token);
+        } catch {
+          console.error("vigila_manage_token_create_failed", { context: "unsubscribe_email" });
+        }
         const content = buildVigilaUnsubscribeEmail({
           medName: result.subscription.medName,
           presentationName: result.subscription.presentationName,
@@ -98,6 +106,7 @@ export async function POST(request: NextRequest) {
           labName: result.subscription.labName,
           unsubscribedAt: result.subscription.unsubscribedAt,
           vigilaUrl,
+          manageUrl,
         });
         const sendResult = await sendVigilaEmail({
           to: result.subscription.emailNormalized,

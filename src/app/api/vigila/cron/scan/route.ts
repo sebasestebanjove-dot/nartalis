@@ -34,6 +34,7 @@ import {
 } from "../../../../../lib/vigila-scan";
 import {
   buildVigilaActionUrl,
+  buildVigilaManageUrl,
   canRunVigilaAlertDrainInEnvironment,
   getVigilaAlertBaseUrl,
   hasVigilaAlertSendConfig,
@@ -43,7 +44,7 @@ import {
   parseVigilaAlertTestAllowlist,
   timingSafeEqualString,
 } from "../../../../../lib/vigila-subscription";
-import { createUnsubscribeTokenForSubscription } from "../../../../../lib/vigila-subscription-db";
+import { createUnsubscribeTokenForSubscription, createManageTokenForSubscription } from "../../../../../lib/vigila-subscription-db";
 import { buildVigilaAlertEmail } from "../../../../../lib/vigila-email";
 import { sendVigilaEmail } from "../../../../../lib/vigila-mailer";
 
@@ -113,6 +114,13 @@ async function drainPendingAlerts(input: { limit: number; allowlist: string[]; b
 
     const unsubscribeUrl = buildVigilaActionUrl(input.baseUrl, "/vigila/baja", token.token);
     const vigilaUrl = new URL("/vigila", input.baseUrl).toString();
+    let manageUrl: string | undefined;
+    try {
+      const manage = await createManageTokenForSubscription(state.subscription_id);
+      manageUrl = buildVigilaManageUrl(input.baseUrl, manage.token);
+    } catch {
+      console.error("vigila_manage_token_create_failed", { context: "alert_email" });
+    }
     const labels = getAlertEmailStatusLabels(n.event_type);
     const details = extractAlertEmailDetails(n.payload);
     const content = buildVigilaAlertEmail({
@@ -129,6 +137,7 @@ async function drainPendingAlerts(input: { limit: number; allowlist: string[]; b
       lastCheckedAt: new Date().toISOString(),
       vigilaUrl,
       unsubscribeUrl,
+      manageUrl,
     });
 
     const sendResult = await sendVigilaEmail({ to: emailNorm, from: input.from, content, idempotencyKey: n.idempotency_key });

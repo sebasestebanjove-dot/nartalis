@@ -4,6 +4,7 @@ import { NextRequest } from "next/server";
 vi.mock("../../../../../lib/vigila-subscription-db", () => ({
   upsertPendingSubscription: vi.fn(),
   invalidateConfirmTokenByValue: vi.fn(),
+  createManageTokenForSubscription: vi.fn(),
 }));
 vi.mock("../../../../../lib/vigila-mailer", () => ({
   sendVigilaEmail: vi.fn(),
@@ -12,7 +13,7 @@ vi.mock("../../../../../lib/vigila-metrics", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../../../../lib/vigila-metrics")>();
   return { ...actual, incrementVigilaMetric: vi.fn() };
 });
-import { upsertPendingSubscription, invalidateConfirmTokenByValue } from "../../../../../lib/vigila-subscription-db";
+import { upsertPendingSubscription, invalidateConfirmTokenByValue, createManageTokenForSubscription } from "../../../../../lib/vigila-subscription-db";
 import { sendVigilaEmail } from "../../../../../lib/vigila-mailer";
 import { incrementVigilaMetric } from "../../../../../lib/vigila-metrics";
 import { POST } from "../route";
@@ -22,6 +23,7 @@ const mockedUpsert = vi.mocked(upsertPendingSubscription);
 const mockedSend = vi.mocked(sendVigilaEmail);
 const mockedInvalidate = vi.mocked(invalidateConfirmTokenByValue);
 const mockedMetric = vi.mocked(incrementVigilaMetric);
+const mockedManage = vi.mocked(createManageTokenForSubscription);
 
 function req(body: unknown, ip = "1.2.3.4") {
   return new NextRequest("http://localhost/api/vigila/subscribe", {
@@ -36,6 +38,7 @@ const validBody = { cn: "712729", nregistro: "51347", email: "a@b.com", consent:
 describe("POST /api/vigila/subscribe", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockedManage.mockResolvedValue({ token: "manage-token", tokenId: "mt1", expiresAt: new Date("2026-04-01T00:00:00Z") } as never);
     _resetRateLimitForTests();
     process.env.NODE_ENV = "test";
     delete process.env.VERCEL_ENV;
@@ -221,6 +224,7 @@ describe("POST /api/vigila/subscribe", () => {
     expect(mockedMetric).toHaveBeenCalledWith({ eventName: "subscribe_pending_started", originCode: "farmacia-001" });
 
     vi.clearAllMocks();
+    mockedManage.mockResolvedValue({ token: "manage-token", tokenId: "mt1", expiresAt: new Date("2026-04-01T00:00:00Z") } as never);
     const token3 = Buffer.alloc(32, 3).toString("base64url");
     const token4 = Buffer.alloc(32, 4).toString("base64url");
     mockedUpsert.mockResolvedValue({ kind: "pending_created", subscriptionId: "sub2", confirmToken: token3, unsubscribeToken: token4 } as Awaited<ReturnType<typeof upsertPendingSubscription>>);

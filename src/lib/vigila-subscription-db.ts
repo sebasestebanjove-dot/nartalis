@@ -489,6 +489,7 @@ export type UnsubscribeResult = {
   transitioned: boolean;
   originCode?: string;
   subscription?: {
+    subscriptionId: string;
     emailNormalized: string;
     medName: string;
     presentationName: string;
@@ -668,6 +669,22 @@ export async function createManageTokenForSubscriber(subscriberId: string, now =
   const rows = asRows<{ id: string }>(await sql`
     INSERT INTO vigila_manage_tokens (subscriber_id, token_hash, expires_at, created_at)
     VALUES (${subscriberId}, ${tokenHash}, ${expiresAt}, ${now})
+    RETURNING id
+  `);
+  const tokenId = rows[0]?.id;
+  if (!tokenId) throw new Error("manage_token_insert_failed");
+  return { token, tokenId, expiresAt };
+}
+
+export async function createManageTokenForSubscription(subscriptionId: string, now = new Date()): Promise<{ token: string; tokenId: string; expiresAt: Date }> {
+  const token = generateActionToken();
+  const tokenHash = hashActionToken(token);
+  const expiresAt = getManageTokenExpiresAt(now);
+  const rows = asRows<{ id: string }>(await sql`
+    INSERT INTO vigila_manage_tokens (subscriber_id, token_hash, expires_at, created_at)
+    SELECT s.subscriber_id, ${tokenHash}, ${expiresAt}, ${now}
+    FROM vigila_subscriptions s
+    WHERE s.id = ${subscriptionId}
     RETURNING id
   `);
   const tokenId = rows[0]?.id;
@@ -937,6 +954,7 @@ export async function unsubscribeByToken(token: string): Promise<UnsubscribeResu
   if (!row || row.invalidated_at) return { ok: true, found: false, transitioned: false };
 
   const transitioned = asRows<{
+    subscription_id: string;
     email_normalized: string;
     med_name: string;
     presentation_name: string;
@@ -970,7 +988,7 @@ export async function unsubscribeByToken(token: string): Promise<UnsubscribeResu
         AND invalidated_at IS NULL
       RETURNING id
     )
-    SELECT sub.email_normalized, s.med_name, s.presentation_name, s.cn, s.lab_name, u.unsubscribed_at, u.origin_code
+    SELECT s.id as subscription_id, sub.email_normalized, s.med_name, s.presentation_name, s.cn, s.lab_name, u.unsubscribed_at, u.origin_code
     FROM upd_sub u
     JOIN vigila_subscriptions s ON s.id = u.id
     JOIN vigila_subscribers sub ON sub.id = s.subscriber_id
@@ -985,6 +1003,7 @@ export async function unsubscribeByToken(token: string): Promise<UnsubscribeResu
     transitioned: true,
     originCode: t.origin_code || "directo",
     subscription: {
+      subscriptionId: t.subscription_id,
       emailNormalized: t.email_normalized,
       medName: t.med_name,
       presentationName: t.presentation_name,

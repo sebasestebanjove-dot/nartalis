@@ -11,6 +11,7 @@ export type ConfirmEmailInput = {
   confirmUrl: string;
   unsubscribeUrl: string;
   unsubscribeAllUrl?: string;
+  manageUrl?: string | null;
   medName: string;
   presentationName: string;
   cn: string;
@@ -24,6 +25,7 @@ export type UnsubscribeEmailInput = {
   labName?: string | null;
   unsubscribedAt: string;
   vigilaUrl: string;
+  manageUrl?: string | null;
 };
 
 export type AlertEmailInput = {
@@ -41,6 +43,7 @@ export type AlertEmailInput = {
   vigilaUrl: string;
   unsubscribeUrl: string;
   unsubscribeAllUrl?: string;
+  manageUrl?: string | null;
 };
 
 export type UnsubscribeAllEmailInput = {
@@ -66,6 +69,7 @@ export function buildVigilaConfirmEmail(input: ConfirmEmailInput): VigilaEmailCo
   const unsubscribeUrl = escapeHtml(input.unsubscribeUrl);
   const unsubscribeAllUrlRaw = input.unsubscribeAllUrl || deriveUnsubscribeAllUrl(input.unsubscribeUrl);
   const unsubscribeAllUrl = unsubscribeAllUrlRaw ? escapeHtml(unsubscribeAllUrlRaw) : "";
+  const manageUrl = input.manageUrl ? escapeHtml(input.manageUrl) : "";
   const subject = "Confirma tu aviso de suministro en Nartalis";
   const preheader = "Confirma tu correo para recibir avisos solo si cambia el estado oficial de suministro AEMPS/CIMA.";
 
@@ -108,6 +112,7 @@ export function buildVigilaConfirmEmail(input: ConfirmEmailInput): VigilaEmailCo
         <tr><td style="font-size:12px;line-height:1.7;color:#6B7280;border-top:1px solid #E5EFED;padding-top:14px;">
           Si no has solicitado este aviso, puedes ignorar este correo o darte de baja aquí:
           <a href="${unsubscribeUrl}" style="color:#0F766E;">Darme de baja</a>.${unsubscribeAllUrl ? `<br>Darte de baja de todos los avisos de este correo: <a href="${unsubscribeAllUrl}" style="color:#0F766E;">Baja total de Vigila</a>.` : ""}
+        ${manageUrl ? `<br>Gestionar mis avisos: <a href="${manageUrl}" style="color:#0F766E;">Mis avisos</a>.` : ""}
         </td></tr>
       </table>
     </td></tr>
@@ -135,6 +140,7 @@ export function buildVigilaConfirmEmail(input: ConfirmEmailInput): VigilaEmailCo
     "",
     `Darme de baja: ${input.unsubscribeUrl}`,
     ...(unsubscribeAllUrlRaw ? [`Darte de baja de todos los avisos de este correo: ${unsubscribeAllUrlRaw}`] : []),
+    ...(input.manageUrl ? [`Gestionar mis avisos: ${input.manageUrl}`] : []),
   ].join("\n");
 
   return {
@@ -205,6 +211,7 @@ export function buildVigilaAlertEmail(input: AlertEmailInput): VigilaEmailConten
   const unsubscribeUrl = escapeHtml(input.unsubscribeUrl);
   const unsubscribeAllUrlRaw = input.unsubscribeAllUrl || deriveUnsubscribeAllUrl(input.unsubscribeUrl);
   const unsubscribeAllUrl = unsubscribeAllUrlRaw ? escapeHtml(unsubscribeAllUrlRaw) : "";
+  const manageUrl = input.manageUrl ? escapeHtml(input.manageUrl) : "";
   const lastChecked = escapeHtml(formatMadridDateTime(input.lastCheckedAt));
   const expectedStart = input.expectedStart ? escapeHtml(input.expectedStart) : "No indicada";
   const expectedEnd = input.expectedEnd ? escapeHtml(input.expectedEnd) : "No indicada";
@@ -251,7 +258,7 @@ export function buildVigilaAlertEmail(input: AlertEmailInput): VigilaEmailConten
         <tr><td style="font-size:12px;line-height:1.7;color:#6B7280;border-top:1px solid #E5EFED;padding-top:14px;">
           Si ya no quieres recibir este aviso, puedes darte de baja aquí:
           <a href="${unsubscribeUrl}" style="color:#0F766E;">Darme de baja</a>.${unsubscribeAllUrl ? `<br>Darte de baja de todos los avisos de este correo: <a href="${unsubscribeAllUrl}" style="color:#0F766E;">Baja total de Vigila</a>.` : ""}
-        </td></tr>
+        ${manageUrl ? `<br>Gestionar mis avisos: <a href="${manageUrl}" style="color:#0F766E;">Mis avisos</a>.` : ""}</td></tr>
       </table>
     </td></tr>
   </table>
@@ -281,6 +288,7 @@ export function buildVigilaAlertEmail(input: AlertEmailInput): VigilaEmailConten
     `Ver en Nartalis Vigila: ${input.vigilaUrl}`,
     `Darme de baja: ${input.unsubscribeUrl}`,
     ...(unsubscribeAllUrlRaw ? [`Darte de baja de todos los avisos de este correo: ${unsubscribeAllUrlRaw}`] : []),
+    ...(input.manageUrl ? [`Gestionar mis avisos: ${input.manageUrl}`] : []),
   ].join("\n");
 
   return {
@@ -361,6 +369,7 @@ export function buildVigilaUnsubscribeEmail(input: UnsubscribeEmailInput): Vigil
   const cn = escapeHtml(input.cn);
   const lab = input.labName ? escapeHtml(input.labName) : "";
   const vigilaUrl = escapeHtml(input.vigilaUrl);
+  const manageUrl = input.manageUrl ? escapeHtml(input.manageUrl) : "";
   const when = formatMadridDateTime(input.unsubscribedAt);
   const whenEsc = escapeHtml(when);
   const subject = "Baja confirmada de tu aviso en Nartalis";
@@ -395,7 +404,8 @@ export function buildVigilaUnsubscribeEmail(input: UnsubscribeEmailInput): Vigil
         </td></tr>
         <tr><td style="padding:4px 0 0 0;">
           <a href="${vigilaUrl}" style="display:inline-block;background:#0F766E;color:#FFFFFF;text-decoration:none;padding:12px 18px;border-radius:10px;font-weight:700;font-size:14px;">Ir a Nartalis Vigila</a>
-        </td></tr>
+        </td></tr>${manageUrl ? `
+        <tr><td style="font-size:12px;line-height:1.7;color:#6B7280;padding-top:10px;">Gestionar mis avisos: <a href="${manageUrl}" style="color:#0F766E;">Mis avisos</a></td></tr>` : ""}
       </table>
     </td></tr>
   </table>
@@ -417,6 +427,7 @@ export function buildVigilaUnsubscribeEmail(input: UnsubscribeEmailInput): Vigil
     "",
     "Si quieres volver a activar un aviso, puedes hacerlo desde Nartalis Vigila:",
     input.vigilaUrl,
+    ...(input.manageUrl ? ["", `Gestionar mis avisos: ${input.manageUrl}`] : []),
   ].join("\n");
 
   return {

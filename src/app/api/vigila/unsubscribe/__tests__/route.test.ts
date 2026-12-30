@@ -3,6 +3,7 @@ import { NextRequest } from "next/server";
 
 vi.mock("../../../../../lib/vigila-subscription-db", () => ({
   unsubscribeByToken: vi.fn(),
+  createManageTokenForSubscription: vi.fn(),
 }));
 vi.mock("../../../../../lib/vigila-mailer", () => ({
   sendVigilaEmail: vi.fn(),
@@ -10,13 +11,14 @@ vi.mock("../../../../../lib/vigila-mailer", () => ({
 vi.mock("../../../../../lib/vigila-metrics", () => ({
   incrementVigilaMetric: vi.fn(),
 }));
-import { unsubscribeByToken } from "../../../../../lib/vigila-subscription-db";
+import { unsubscribeByToken, createManageTokenForSubscription } from "../../../../../lib/vigila-subscription-db";
 import { sendVigilaEmail } from "../../../../../lib/vigila-mailer";
 import { incrementVigilaMetric } from "../../../../../lib/vigila-metrics";
 import { POST } from "../route";
 import { _resetRateLimitForTests } from "../../../../../lib/vigila-subscription";
 
 const mockedUnsub = vi.mocked(unsubscribeByToken);
+const mockedManage = vi.mocked(createManageTokenForSubscription);
 const mockedSend = vi.mocked(sendVigilaEmail);
 const mockedMetric = vi.mocked(incrementVigilaMetric);
 const token = Buffer.alloc(32, 9).toString("base64url");
@@ -34,6 +36,7 @@ function req(body?: unknown, queryToken?: string, contentType = "application/jso
 describe("POST /api/vigila/unsubscribe", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockedManage.mockResolvedValue({ token: "manage-token", tokenId: "mt1", expiresAt: new Date("2026-04-01T00:00:00Z") } as never);
     _resetRateLimitForTests();
     process.env.NODE_ENV = "test";
     delete process.env.VERCEL_ENV;
@@ -78,7 +81,7 @@ describe("POST /api/vigila/unsubscribe", () => {
     process.env.VIGILA_PUBLIC_BASE_URL = "http://localhost:3011";
     process.env.EMAIL_FROM_VIGILA = "Nartalis <avisos@nartalis.com>";
     process.env.RESEND_API_KEY = "test";
-    mockedUnsub.mockResolvedValue({ ok: true, found: true, transitioned: true, originCode: "farmacia-001", subscription: { emailNormalized: "a@b.com", medName: "Med", presentationName: "Pres 1", cn: "712729", labName: "Lab", unsubscribedAt: "2026-01-01T00:00:00Z" } } as Awaited<ReturnType<typeof unsubscribeByToken>>);
+    mockedUnsub.mockResolvedValue({ ok: true, found: true, transitioned: true, originCode: "farmacia-001", subscription: { subscriptionId: "s1", emailNormalized: "a@b.com", medName: "Med", presentationName: "Pres 1", cn: "712729", labName: "Lab", unsubscribedAt: "2026-01-01T00:00:00Z" } } as Awaited<ReturnType<typeof unsubscribeByToken>>);
     mockedSend.mockResolvedValue({ ok: true, id: "x" });
     const r = await POST(req({ token }));
     expect(r.status).toBe(200);
@@ -121,7 +124,7 @@ describe("POST /api/vigila/unsubscribe", () => {
     process.env.VIGILA_PUBLIC_BASE_URL = "http://localhost:3011";
     process.env.EMAIL_FROM_VIGILA = "Nartalis <avisos@nartalis.com>";
     process.env.RESEND_API_KEY = "test";
-    mockedUnsub.mockResolvedValue({ ok: true, found: true, transitioned: true, subscription: { emailNormalized: "a@b.com", medName: "Med", presentationName: "Pres 1", cn: "712729", labName: null, unsubscribedAt: "2026-01-01T00:00:00Z" } } as Awaited<ReturnType<typeof unsubscribeByToken>>);
+    mockedUnsub.mockResolvedValue({ ok: true, found: true, transitioned: true, subscription: { subscriptionId: "s1", emailNormalized: "a@b.com", medName: "Med", presentationName: "Pres 1", cn: "712729", labName: null, unsubscribedAt: "2026-01-01T00:00:00Z" } } as Awaited<ReturnType<typeof unsubscribeByToken>>);
     mockedSend.mockResolvedValue({ ok: true, id: "x" });
     const r = await POST(req(undefined, token, "application/x-www-form-urlencoded"));
     expect(r.status).toBe(200);
@@ -133,7 +136,7 @@ describe("POST /api/vigila/unsubscribe", () => {
     process.env.VIGILA_PUBLIC_BASE_URL = "http://localhost:3011";
     process.env.EMAIL_FROM_VIGILA = "Nartalis <avisos@nartalis.com>";
     process.env.RESEND_API_KEY = "test";
-    mockedUnsub.mockResolvedValue({ ok: true, found: true, transitioned: true, subscription: { emailNormalized: "a@b.com", medName: "Med", presentationName: "Pres 1", cn: "712729", labName: null, unsubscribedAt: "2026-01-01T00:00:00Z" } } as Awaited<ReturnType<typeof unsubscribeByToken>>);
+    mockedUnsub.mockResolvedValue({ ok: true, found: true, transitioned: true, subscription: { subscriptionId: "s1", emailNormalized: "a@b.com", medName: "Med", presentationName: "Pres 1", cn: "712729", labName: null, unsubscribedAt: "2026-01-01T00:00:00Z" } } as Awaited<ReturnType<typeof unsubscribeByToken>>);
     mockedSend.mockResolvedValue({ ok: false, reason: "send_failed" });
     const r = await POST(req({ token }));
     expect(r.status).toBe(200);
@@ -147,7 +150,7 @@ describe("POST /api/vigila/unsubscribe", () => {
     process.env.VIGILA_PUBLIC_BASE_URL = "http://localhost:3011";
     process.env.EMAIL_FROM_VIGILA = "Nartalis <avisos@nartalis.com>";
     process.env.RESEND_API_KEY = "test";
-    mockedUnsub.mockResolvedValue({ ok: true, found: true, transitioned: true, subscription: { emailNormalized: "a@b.com", medName: "Med", presentationName: "Pres 1", cn: "712729", labName: null, unsubscribedAt: "2026-01-01T00:00:00Z" } } as Awaited<ReturnType<typeof unsubscribeByToken>>);
+    mockedUnsub.mockResolvedValue({ ok: true, found: true, transitioned: true, subscription: { subscriptionId: "s1", emailNormalized: "a@b.com", medName: "Med", presentationName: "Pres 1", cn: "712729", labName: null, unsubscribedAt: "2026-01-01T00:00:00Z" } } as Awaited<ReturnType<typeof unsubscribeByToken>>);
     const r = await POST(req({ token }));
     expect(r.status).toBe(200);
     expect(mockedSend).not.toHaveBeenCalled();
@@ -160,7 +163,7 @@ describe("POST /api/vigila/unsubscribe", () => {
     process.env.VIGILA_PUBLIC_BASE_URL = "http://localhost:3011";
     process.env.EMAIL_FROM_VIGILA = "Nartalis <avisos@nartalis.com>";
     process.env.RESEND_API_KEY = "test";
-    mockedUnsub.mockResolvedValue({ ok: true, found: true, transitioned: true, subscription: { emailNormalized: "a@b.com", medName: "Med", presentationName: "Pres 1", cn: "712729", labName: null, unsubscribedAt: "2026-01-01T00:00:00Z" } } as Awaited<ReturnType<typeof unsubscribeByToken>>);
+    mockedUnsub.mockResolvedValue({ ok: true, found: true, transitioned: true, subscription: { subscriptionId: "s1", emailNormalized: "a@b.com", medName: "Med", presentationName: "Pres 1", cn: "712729", labName: null, unsubscribedAt: "2026-01-01T00:00:00Z" } } as Awaited<ReturnType<typeof unsubscribeByToken>>);
     const r = await POST(req({ token }));
     expect(r.status).toBe(200);
     const body = await r.json();
@@ -177,7 +180,7 @@ describe("POST /api/vigila/unsubscribe", () => {
     process.env.VIGILA_PUBLIC_BASE_URL = "http://localhost:3011";
     process.env.EMAIL_FROM_VIGILA = "Nartalis <avisos@nartalis.com>";
     process.env.RESEND_API_KEY = "test";
-    mockedUnsub.mockResolvedValue({ ok: true, found: true, transitioned: true, subscription: { emailNormalized: "a@b.com", medName: "Med", presentationName: "Pres 1", cn: "712729", labName: null, unsubscribedAt: "2026-01-01T00:00:00Z" } } as Awaited<ReturnType<typeof unsubscribeByToken>>);
+    mockedUnsub.mockResolvedValue({ ok: true, found: true, transitioned: true, subscription: { subscriptionId: "s1", emailNormalized: "a@b.com", medName: "Med", presentationName: "Pres 1", cn: "712729", labName: null, unsubscribedAt: "2026-01-01T00:00:00Z" } } as Awaited<ReturnType<typeof unsubscribeByToken>>);
     const r = await POST(req({ token }));
     expect(r.status).toBe(200);
     const body = await r.json();
