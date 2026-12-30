@@ -141,21 +141,18 @@ describe("POST /api/vigila/subscribe", () => {
     vi.unstubAllGlobals();
   });
 
-  it("si ya esta activa devuelve mensaje claro y no envia correo", async () => {
-    process.env.NODE_ENV = "development";
-    process.env.VIGILA_EMAIL_SEND_ENABLED = "1";
-    process.env.VIGILA_PUBLIC_BASE_URL = "http://localhost:3011";
-    process.env.EMAIL_FROM_VIGILA = "Nartalis <avisos@nartalis.com>";
-    process.env.RESEND_API_KEY = "test";
-    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({ nombre: "Med", labtitular: "Lab", presentaciones: [{ cn: "712729", nombre: "P", comerc: true }] }) })));
-    mockedUpsert.mockResolvedValue({ kind: "active", subscriptionId: "sub1" } as Awaited<ReturnType<typeof upsertPendingSubscription>>);
-    const r = await POST(req(validBody));
-    expect(r.status).toBe(200);
-    const body = await r.json();
-    expect(body.status).toBe("already_active");
-    expect(body.message).toContain("ya está en tu seguimiento");
-    expect(mockedSend).not.toHaveBeenCalled();
-    vi.unstubAllGlobals();
+  it("si ya esta activa no revela estado y responde generico (sin filtrar seguimiento)", async () => {
+    mockCima({ nregistro: "12345", nombre: "Medicamento X", labtitular: "Lab", presentaciones: [{ cn: "1234567", nombre: "1 comprimido", comerc: true }] });
+    mockedUpsert.mockResolvedValue({ kind: "active", subscriptionId: "sub-1" } as any);
+
+    const res = await POST(makeReq("1234567", "12345"));
+    const body = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(body.status).toBe("pending_confirmation");
+    expect(body.message).toContain("Si la solicitud es v\u00e1lida");
+    expect(body.message).not.toContain("seguimiento");
+    expect(body.message).not.toContain("ya est\u00e1");
   });
 
   it("rechaza comerc null/undefined", async () => {

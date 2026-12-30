@@ -95,7 +95,7 @@ describe("vigila-subscription", () => {
     expect(VIGILA_RATE_LIMITS.manageSubscribeIp.limit).toBe(10);
   });
 
-  it("manage url y expiracion 90 dias", () => {
+  it("manage url y expiracion 30 dias", () => {
     const url = buildVigilaManageUrl("https://nartalis.com", "abc");
     expect(url).toBe("https://nartalis.com/vigila/mis-avisos?token=abc");
     const now = new Date("2026-01-01T00:00:00Z");

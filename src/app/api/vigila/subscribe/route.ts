@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { buildVigilaConfirmEmail } from "../../../../lib/vigila-email";
+import { buildVigilaConfirmEmail, buildVigilaAlreadyActiveEmail } from "../../../../lib/vigila-email";
 import { sendVigilaEmail } from "../../../../lib/vigila-mailer";
 import {
   VIGILA_RATE_LIMITS,
@@ -16,7 +16,7 @@ import {
   isValidTokenFormat,
   validateSubscribeRequest,
 } from "../../../../lib/vigila-subscription";
-import { upsertPendingSubscription, createManageTokenForSubscription } from "../../../../lib/vigila-subscription-db";
+import { upsertPendingSubscription, createManageTokenForSubscription, getActiveSubscriptionDetailsById } from "../../../../lib/vigila-subscription-db";
 import { incrementVigilaMetric } from "../../../../lib/vigila-metrics";
 
 const NO_STORE = { "Cache-Control": "no-store" };
@@ -117,7 +117,50 @@ export async function POST(request: NextRequest) {
   }
 
   if (upsert.kind === "active") {
-    return json({ ok: true, status: "already_active", message: "Este medicamento ya está en tu seguimiento en Nartalis-Vigila." }, 200);
+    // No revelar en pantalla si el correo+CN ya est? en seguimiento.
+    // Se intenta avisar al titular por correo (si est? configurado) con enlace a Mis avisos.
+    try {
+      const isRealProduction = isVigilaRealProduction(env);
+      const sendEnabled = env.VIGILA_EMAIL_SEND_ENABLED === "1";
+      const from = (env.EMAIL_FROM_VIGILA || "").trim();
+      const hasConfig = Boolean((env.RESEND_API_KEY || "").trim() && from && baseUrl);
+      const canSend = isRealProduction
+        ? (hasConfig && sendEnabled && canSendVigilaEmailInProduction(env))
+        : (sendEnabled && hasConfig && !isLocalOrPreviewSendDisabled(env));
+      if (canSend && baseUrl) {
+        const details = await getActiveSubscriptionDetailsById(upsert.subscriptionId);
+        if (details) {
+          let manageUrl: string | undefined;
+          try {
+            const manage = await createManageTokenForSubscription(upsert.subscriptionId);
+            manageUrl = buildVigilaManageUrl(baseUrl, manage.token);
+          } catch {
+            console.error("vigila_manage_token_create_failed", { context: "already_active_email" });
+          }
+          const vigilaUrl = new URL("/vigila", baseUrl).toString();
+          const content = buildVigilaAlreadyActiveEmail({
+            medName: details.medName,
+            presentationName: details.presentationName,
+            cn: details.cn,
+            labName: details.labName,
+            vigilaUrl,
+            manageUrl,
+          });
+          const sendResult = await sendVigilaEmail({
+            to: details.emailNormalized,
+            from,
+            content,
+            idempotencyKey: `vigila-already-active:${details.cn}:${details.subscriptionId}:${new Date().toISOString().slice(0, 10)}`,
+          });
+          if (!sendResult.ok) {
+            console.error("[vigila] already_active_email_send_failed", { cn: details.cn, reason: sendResult.reason });
+          }
+        }
+      }
+    } catch {
+      console.error("[vigila] already_active_email_send_failed", { reason: "unexpected" });
+    }
+    return json({ ok: true, status: "pending_confirmation", message: "Si la solicitud es v?lida, revisa tu correo." }, 200);
   }
   if (upsert.kind === "pending_cooldown") {
     return json(GENERIC_OK, 200);

@@ -11,7 +11,7 @@ export const VIGILA_CONFIRM_TTL_MS = 48 * 60 * 60 * 1000;
 export const VIGILA_RESEND_COOLDOWN_MS = 120 * 1000;
 export const VIGILA_BASELINE_MAX_AGE_MS = 15 * 60 * 1000;
 export const VIGILA_TOKEN_BYTES = 32;
-export const VIGILA_MANAGE_TOKEN_TTL_MS = 90 * 24 * 60 * 60 * 1000;
+export const VIGILA_MANAGE_TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 export const VIGILA_RATE_LIMITS = {
   subscribeIp: { limit: 5, windowMs: 10 * 60 * 1000 },

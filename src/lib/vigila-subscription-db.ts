@@ -692,6 +692,41 @@ export async function createManageTokenForSubscriber(subscriberId: string, now =
   return { token, tokenId, expiresAt };
 }
 
+export async function getActiveSubscriptionDetailsById(subscriptionId: string): Promise<{
+  subscriptionId: string;
+  emailNormalized: string;
+  medName: string;
+  presentationName: string;
+  cn: string;
+  labName: string | null;
+} | null> {
+  const rows = asRows<{
+    id: string;
+    email_normalized: string;
+    med_name: string;
+    presentation_name: string;
+    cn: string;
+    lab_name: string | null;
+  }>(await sql`
+    SELECT s.id, sub.email_normalized, s.med_name, s.presentation_name, s.cn, s.lab_name
+    FROM vigila_subscriptions s
+    JOIN vigila_subscribers sub ON sub.id = s.subscriber_id
+    WHERE s.id = ${subscriptionId}
+      AND s.status = 'active'
+    LIMIT 1
+  `);
+  const r = rows[0];
+  if (!r) return null;
+  return {
+    subscriptionId: r.id,
+    emailNormalized: r.email_normalized,
+    medName: r.med_name,
+    presentationName: r.presentation_name,
+    cn: r.cn,
+    labName: r.lab_name,
+  };
+}
+
 export async function createManageTokenForSubscription(subscriptionId: string, now = new Date()): Promise<{ token: string; tokenId: string; expiresAt: Date }> {
   const token = generateActionToken();
   const tokenHash = hashActionToken(token);

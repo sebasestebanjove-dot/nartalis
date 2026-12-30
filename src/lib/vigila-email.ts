@@ -7,6 +7,15 @@ export type VigilaEmailContent = {
   headers: Record<string, string>;
 };
 
+export type AlreadyActiveEmailInput = {
+  medName: string;
+  presentationName: string;
+  cn: string;
+  labName?: string | null;
+  vigilaUrl: string;
+  manageUrl?: string;
+};
+
 export type ConfirmEmailInput = {
   confirmUrl: string;
   unsubscribeUrl: string;
@@ -446,6 +455,75 @@ export function buildVigilaUnsubscribeEmail(input: UnsubscribeEmailInput): Vigil
   };
 }
 
+
+export function buildVigilaAlreadyActiveEmail(input: AlreadyActiveEmailInput): VigilaEmailContent {
+  const med = escapeHtml(input.medName);
+  const pres = escapeHtml(input.presentationName);
+  const cn = escapeHtml(input.cn);
+  const lab = input.labName ? escapeHtml(input.labName) : "";
+  const vigilaUrl = escapeHtml(input.vigilaUrl);
+  const manageUrl = input.manageUrl ? escapeHtml(input.manageUrl) : "";
+  const subject = "Este medicamento ya est? en tu seguimiento en Nartalis-Vigila";
+  const preheader = "Ya tienes un aviso activo para esta presentaci?n en Nartalis-Vigila.";
+
+  const html = `<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="x-apple-disable-message-reformatting">
+  <title>${escapeHtml(subject)}</title>
+</head>
+<body style="margin:0;padding:0;background:#F6FAF9;color:#1F2937;font-family:Arial,Helvetica,sans-serif;">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;">${escapeHtml(preheader)}</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F6FAF9;padding:24px 12px;">
+    <tr><td align="center">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:620px;background:#FFFFFF;border:1px solid #DCEAE7;border-radius:16px;padding:24px;">
+        <tr><td style="font-size:14px;font-weight:700;color:#0F766E;padding-bottom:8px;">Nartalis</td></tr>
+        <tr><td style="font-size:24px;line-height:1.3;font-weight:700;color:#134E4A;padding-bottom:12px;">Ya tienes este aviso activo</td></tr>
+        <tr><td style="font-size:15px;line-height:1.7;color:#374151;padding-bottom:16px;">
+          Este medicamento ya est? en tu seguimiento en Nartalis-Vigila. No hace falta que hagas nada m?s.
+        </td></tr>
+        <tr><td style="padding:14px 16px;background:#F7FBFA;border:1px solid #DCEAE7;border-radius:12px;font-size:14px;line-height:1.7;color:#1F2937;">
+          <strong>Medicamento:</strong> ${med}<br>
+          <strong>Presentaci?n:</strong> ${pres}<br>
+          <strong>CN:</strong> ${cn}${lab ? `<br><strong>Laboratorio:</strong> ${lab}` : ""}
+        </td></tr>
+        <tr><td style="font-size:13px;line-height:1.7;color:#4B5563;padding:16px 0 14px 0;">
+          Puedes gestionar tus avisos desde Nartalis-Vigila.
+        </td></tr>
+        <tr><td style="padding:4px 0 10px 0;">
+          <a href="${vigilaUrl}" style="display:inline-block;background:#0F766E;color:#FFFFFF;text-decoration:none;padding:12px 18px;border-radius:10px;font-weight:700;font-size:14px;">Ir a Nartalis-Vigila</a>
+        </td></tr>${manageUrl ? `
+        <tr><td style="font-size:12px;line-height:1.7;color:#6B7280;padding-top:10px;">Gestionar mis avisos: <a href="${manageUrl}" style="color:#0F766E;">Gestionar mis avisos en Nartalis-Vigila</a></td></tr>` : ""}
+        <tr><td style="font-size:12px;line-height:1.7;color:#6B7280;border-top:1px solid #E5EFED;padding-top:14px;">
+          Si no has solicitado este aviso, puedes ignorar este correo.
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`;
+
+  const text = [
+    "Nartalis",
+    "",
+    subject,
+    "",
+    "Este medicamento ya est? en tu seguimiento en Nartalis-Vigila. No hace falta que hagas nada m?s.",
+    "",
+    `Medicamento: ${input.medName}`,
+    `Presentaci?n: ${input.presentationName}`,
+    `CN: ${input.cn}`,
+    ...(input.labName ? [`Laboratorio: ${input.labName}`] : []),
+    "",
+    "Gestionar tus avisos:",
+    input.vigilaUrl,
+    ...(input.manageUrl ? ["", `Gestionar mis avisos en Nartalis-Vigila: ${input.manageUrl}`] : []),
+  ].join("\n");
+
+  return { subject, html, text, headers: { "X-Auto-Response-Suppress": "All" } };
+}
 
 export function buildVigilaManageLinkEmail(input: ManageLinkEmailInput): VigilaEmailContent {
   const manageUrl = escapeHtml(input.manageUrl);
