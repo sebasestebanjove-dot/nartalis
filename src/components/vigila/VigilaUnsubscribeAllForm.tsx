@@ -44,10 +44,10 @@ export default function VigilaUnsubscribeAllForm({ token }: Props) {
   return (
     <form onSubmit={onSubmit} className={styles.ctaBox}>
       <p className={styles.ctaText}>
-        Si confirmas la baja total, dejarás de recibir todos los avisos de Nartalis Vigila asociados a este correo.
+        Si confirmas la baja total, dejarás de recibir todos los avisos de Nartalis-Vigila asociados a este correo.
       </p>
       <button type="submit" className={styles.ctaBtn} disabled={status === "loading" || status === "ok"}>
-        {status === "loading" ? "Dando de baja..." : "Dar de baja todos los avisos"}
+        {status === "loading" ? "Dando de baja..." : "Dar de baja total en Nartalis-Vigila"}
       </button>
       {message ? <p className={styles.voiceFallback} role="status" style={{ marginTop: 10 }}>{message}</p> : null}
     </form>

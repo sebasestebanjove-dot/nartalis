@@ -23,7 +23,7 @@ export default function VigilaTokenActionForm({ token, action }: Props) {
   const [manageUrl, setManageUrl] = useState<string | null>(null);
 
   const endpoint = action === "confirm" ? "/api/vigila/confirm" : "/api/vigila/unsubscribe";
-  const label = action === "confirm" ? "Confirmar aviso" : "Dar de baja este aviso";
+  const label = action === "confirm" ? "Confirmar aviso" : "Dar de baja en Nartalis-Vigila";
   const pendingLabel = action === "confirm" ? "Confirmando..." : "Dando de baja...";
 
   async function onSubmit(e: React.FormEvent) {
@@ -54,7 +54,7 @@ export default function VigilaTokenActionForm({ token, action }: Props) {
   }
 
   if (!token) {
-    return <p className={styles.voiceFallback} role="status">Este enlace no es v?lido. Solicita un nuevo aviso desde Nartalis Vigila.</p>;
+    return <p className={styles.voiceFallback} role="status">Este enlace no es v?lido. Solicita un nuevo aviso desde Nartalis-Vigila.</p>;
   }
 
   return (
@@ -72,9 +72,9 @@ export default function VigilaTokenActionForm({ token, action }: Props) {
         <div className={styles.docLinks} style={{ marginTop: 14 }}>
           <a className={styles.docLink} href="/">Volver a Nartalis</a>
           {manageUrl ? (
-            <a className={styles.docLink} href={manageUrl}>Gestionar mis avisos</a>
+            <a className={styles.docLink} href={manageUrl}>Gestionar mis avisos en Nartalis-Vigila</a>
           ) : (
-            <a className={styles.docLink} href="/vigila">Volver a Vigila</a>
+            <a className={styles.docLink} href="/vigila">Volver a Nartalis-Vigila</a>
           )}
         </div>
       ) : null}

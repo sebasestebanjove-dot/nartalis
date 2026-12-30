@@ -57,6 +57,19 @@ describe("POST /api/vigila/manage/subscribe", () => {
     vi.unstubAllGlobals();
   });
 
+  it("si ya estaba activa devuelve mensaje de seguimiento existente", async () => {
+    mockedCtx.mockResolvedValue({ tokenId: "t1", subscriberId: "sub1", emailNormalized: "a@b.com", emailConfirmedAt: "2026-01-01T00:00:00Z" });
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({ nombre: "Med", labtitular: "Lab", presentaciones: [{ cn: "712729", nombre: "P", comerc: true }] }) })));
+    mockedSupply.mockResolvedValue({ status: { ok: true, stale: false, syncedAt: "2026-01-01T00:00:00Z", snapshot: { syncedAtMs: Date.now() - 1000 } }, results: { "712729": [] } } as unknown as Awaited<ReturnType<typeof getProblemsForCns>>);
+    mockedActivate.mockResolvedValue({ ok: true, status: "active", subscriptionId: "s1", idempotent: true });
+    const r = await POST(req(valid));
+    expect(r.status).toBe(200);
+    const body = await r.json();
+    expect(body.status).toBe("already_active");
+    expect(body.message).toContain("ya est? en tu seguimiento");
+    vi.unstubAllGlobals();
+  });
+
   it("activa con token manage valido y baseline fresco", async () => {
     mockedCtx.mockResolvedValue({ tokenId: "t1", subscriberId: "sub1", emailNormalized: "a@b.com", emailConfirmedAt: "2026-01-01T00:00:00Z" });
     vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({ nombre: "Med", labtitular: "Lab", presentaciones: [{ cn: "712729", nombre: "P", comerc: true }] }) })));

@@ -122,5 +122,8 @@ export async function POST(request: NextRequest) {
     return json({ ok: false, error: "internal_error", message: "No se ha podido activar el aviso ahora mismo." }, 500);
   }
 
+  if (result.idempotent) {
+    return json({ ok: true, status: "already_active", message: "Este medicamento ya est? en tu seguimiento en Nartalis-Vigila." }, 200);
+  }
   return json({ ok: true, status: "active", message: "Aviso activado para esta presentaci?n." }, 200);
 }

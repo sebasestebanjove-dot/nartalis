@@ -3,7 +3,7 @@ import VigilaTokenActionForm from "@/components/vigila/VigilaTokenActionForm";
 import styles from "@/components/vigila/vigila.module.css";
 
 export const metadata: Metadata = {
-  title: "Confirmar aviso | Nartalis Vigila",
+  title: "Confirmar aviso | Nartalis-Vigila",
   robots: { index: false, follow: false },
   referrer: "no-referrer",
 };
@@ -21,7 +21,7 @@ export default async function VigilaConfirmarPage({
     <main className={styles.page}>
       <div className={styles.shell} style={{ maxWidth: 760 }}>
         <div className={styles.panel}>
-          <p className={styles.kicker}>Nartalis Vigila</p>
+          <p className={styles.kicker}>Nartalis-Vigila</p>
           <h1 className={styles.h1} style={{ fontSize: "clamp(28px,4vw,36px)" }}>Confirmar aviso por correo</h1>
           <p className={styles.lead}>
             Esta confirmación activa el aviso para una presentación concreta. Nartalis no garantiza stock en farmacia ni recomienda sustituciones.

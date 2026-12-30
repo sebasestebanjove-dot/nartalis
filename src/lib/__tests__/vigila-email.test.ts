@@ -29,7 +29,7 @@ describe("vigila-email", () => {
     expect(out.text).toContain("CN: 712729");
     expect(out.text).toContain("Has pedido recibir un aviso si cambia el estado oficial de suministro AEMPS/CIMA de esta presentación.");
     expect(out.text).toContain("Te avisaremos solo si cambia el estado oficial de suministro AEMPS/CIMA de esta presentación. No garantiza stock en farmacia ni recomienda sustituciones.");
-    expect(out.text).toContain("Darme de baja: https://nartalis.com/vigila/baja?token=def");
+    expect(out.text).toContain("Darme de baja en Nartalis-Vigila: https://nartalis.com/vigila/baja?token=def");
     expect(out.text).toContain(VIGILA_CONSENT_TEXT);
   });
 
@@ -47,7 +47,7 @@ describe("vigila-email", () => {
     expect(out.html).toContain("<strong>Presentación:</strong> Nolotil 575 mg cápsulas<br>");
     expect(out.html).toContain("<strong>CN:</strong> 712729");
     expect(out.html).toContain("<strong>Laboratorio:</strong> Boehringer<br>");
-    expect(out.html).toContain("Si quieres volver a activar un aviso para esta u otra presentación, puedes hacerlo desde Nartalis Vigila.");
+    expect(out.html).toContain("Si quieres volver a activar un aviso para esta u otra presentación, puedes hacerlo desde Nartalis-Vigila.");
     expect(out.html).toContain("https://nartalis.com/vigila");
     expect(out.html).not.toContain("token=");
     expect(out.text).toContain("Tu baja ha sido efectiva. Ya no recibirás avisos por correo sobre cambios de suministro de esta presentación.");
@@ -63,8 +63,8 @@ describe("vigila-email", () => {
       unsubscribedAt: "2026-12-18T10:00:00.000Z",
       vigilaUrl: "https://nartalis.com/vigila",
     });
-    expect(out.subject).toBe("Baja total confirmada de tus avisos en Nartalis");
-    expect(out.html).toContain("Se han dado de baja todos los avisos de Vigila asociados a este correo.");
+    expect(out.subject).toBe("Baja total confirmada de tus avisos en Nartalis-Vigila");
+    expect(out.html).toContain("Se han dado de baja todos los avisos en Nartalis-Vigila asociados a este correo.");
     expect(out.html).toContain("privacidad@nartalis.com");
     expect(out.html).toContain("https://nartalis.com/vigila");
     expect(out.html).not.toContain("token=");
@@ -106,7 +106,7 @@ describe("vigila-alert-email 4B", () => {
     expect(out.text).toContain("Observación: Incidencia de fabricación");
     expect(out.text).toContain("Última comprobación: ");
     expect(out.text).toContain("Este aviso es informativo y se basa en datos oficiales de AEMPS/CIMA. No garantiza stock en farmacia ni recomienda sustituciones. Consulta con tu farmacéutico o profesional sanitario.");
-    expect(out.text).toContain("Darme de baja: http://localhost:3011/vigila/baja?token=abc");
+    expect(out.text).toContain("Darme de baja en Nartalis-Vigila: http://localhost:3011/vigila/baja?token=abc");
     expect(out.text).toContain("Darte de baja de todos los avisos de este correo: http://localhost:3011/vigila/baja-total?token=abc");
     expect(out.html).toContain("/vigila/baja-total?token=abc");
     expect(out.html).toContain("Darte de baja de todos los avisos de este correo");
@@ -142,7 +142,7 @@ describe("vigila-alert-email 4B", () => {
     expect(out.text).toContain("Presentación: Nolotil 575 mg cápsulas");
     expect(out.text).toContain("Observación: Sin observación comunicada");
     expect(out.text).toContain("Última comprobación: ");
-    expect(out.text).toContain("Darme de baja: http://localhost:3011/vigila/baja?token=abc");
+    expect(out.text).toContain("Darme de baja en Nartalis-Vigila: http://localhost:3011/vigila/baja?token=abc");
   });
 
   it("baseline_catchup: asunto y texto exacto en HTML y texto", () => {

@@ -116,7 +116,10 @@ export async function POST(request: NextRequest) {
     return json({ ok: false, error: "internal_error", message: "No se ha podido procesar la solicitud ahora mismo." }, 500);
   }
 
-  if (upsert.kind === "active" || upsert.kind === "pending_cooldown") {
+  if (upsert.kind === "active") {
+    return json({ ok: true, status: "already_active", message: "Este medicamento ya est? en tu seguimiento en Nartalis-Vigila." }, 200);
+  }
+  if (upsert.kind === "pending_cooldown") {
     return json(GENERIC_OK, 200);
   }
 

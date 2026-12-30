@@ -304,7 +304,7 @@ export default function VigilaManageAlerts({ token }: { token: string | null }) 
                     Estado: <strong className={styles.presCnStrong}>{s.status === "active" ? "Activo" : "Pendiente de confirmaci?n"}</strong>
                   </div>
                   <div className={styles.docLinks} style={{ marginTop: 8 }}>
-                    <a className={styles.docLink} href={buildVigilaHref({ cn: s.cn, nregistro: s.nregistro })}>Ver en Vigila</a>
+                    <a className={styles.docLink} href={buildVigilaHref({ cn: s.cn, nregistro: s.nregistro })}>Ver en Nartalis-Vigila</a>
                   </div>
                 </div>
                 <button
@@ -314,7 +314,7 @@ export default function VigilaManageAlerts({ token }: { token: string | null }) 
                   disabled={busyId === s.id || busyAll}
                   onClick={() => void onUnsubscribe(s.id)}
                 >
-                  {busyId === s.id ? "Dando de baja..." : "Dar de baja"}
+                  {busyId === s.id ? "Dando de baja..." : "Dar de baja en Nartalis-Vigila"}
                 </button>
               </div>
             ))}
@@ -324,7 +324,7 @@ export default function VigilaManageAlerts({ token }: { token: string | null }) 
         {subs.length > 0 && (
           <div style={{ marginTop: 14 }}>
             <button type="button" className={styles.docLink} disabled={busyAll || !!busyId} onClick={() => void onUnsubscribeAll()}>
-              {busyAll ? "Dando de baja..." : "Dar de baja todos los avisos"}
+              {busyAll ? "Dando de baja..." : "Dar de baja total en Nartalis-Vigila"}
             </button>
           </div>
         )}
