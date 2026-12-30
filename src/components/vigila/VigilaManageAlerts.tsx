@@ -248,14 +248,17 @@ export default function VigilaManageAlerts({ token }: { token: string | null }) 
       });
       const body = await res.json().catch(() => null);
       if (res.ok && body?.ok) {
+        const alreadyActive = body?.status === "already_active";
         setAddStatus("ok");
-        setAddMsg(typeof body.message === "string" ? body.message : "Aviso activado para esta presentación.");
-        setSelectedMed(null);
-        setSelectedCn(null);
-        setConsent(false);
-        setWebsite("");
-        setQuery("");
-        await load();
+        setAddMsg(typeof body.message === "string" ? body.message : "Aviso activado para esta presentaci?n.");
+        if (!alreadyActive) {
+          setSelectedMed(null);
+          setSelectedCn(null);
+          setConsent(false);
+          setWebsite("");
+          setQuery("");
+          await load();
+        }
         return;
       }
       setAddStatus("error");

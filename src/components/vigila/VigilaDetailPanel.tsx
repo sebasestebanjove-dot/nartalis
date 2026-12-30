@@ -48,11 +48,14 @@ export default function VigilaDetailPanel({ med, selectedCn, onSelectPresentatio
       });
       const data = await res.json().catch(() => null);
       if (res.ok && data?.ok) {
+        const alreadyActive = data?.status === "already_active";
         setSubmitStatus("ok");
-        setSubmitMsg(typeof data.message === "string" ? data.message : "Si la solicitud es válida, recibirás un correo para confirmar el aviso.");
-        setEmail("");
-        setConsent(false);
-        setWebsite("");
+        setSubmitMsg(typeof data.message === "string" ? data.message : "Si la solicitud es v?lida, recibir?s un correo para confirmar el aviso.");
+        if (!alreadyActive) {
+          setEmail("");
+          setConsent(false);
+          setWebsite("");
+        }
         return;
       }
       setSubmitStatus("error");
