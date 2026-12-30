@@ -123,5 +123,17 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  return json({ ok: true, status: "unsubscribed", message: "Si el enlace es vǭlido, el aviso quedarǭ dado de baja." }, 200);
+    let manageUrl: string | undefined;
+  if (result.transitioned && result.subscription) {
+    const baseUrl = getVigilaPublicBaseUrl(process.env);
+    if (baseUrl) {
+      try {
+        const manage = await createManageTokenForSubscription(result.subscription.subscriptionId);
+        manageUrl = buildVigilaManageUrl(baseUrl, manage.token);
+      } catch {
+        console.error("vigila_manage_token_create_failed", { context: "unsubscribe_response" });
+      }
+    }
+  }
+  return json({ ok: true, status: "unsubscribed", message: "Si el enlace es v?lido, el aviso quedar? dado de baja.", ...(manageUrl ? { manageUrl } : {}) }, 200);
 }

@@ -4,6 +4,7 @@ import { NextRequest } from "next/server";
 vi.mock("../../../../../lib/vigila-subscription-db", () => ({
   confirmSubscriptionByToken: vi.fn(),
   getSubscriptionForConfirm: vi.fn(),
+  createManageTokenForSubscription: vi.fn(),
 }));
 vi.mock("../../../../../lib/suministro", () => ({
   getProblemsForCns: vi.fn(),
@@ -12,7 +13,7 @@ vi.mock("../../../../../lib/vigila-metrics", () => ({
   incrementVigilaMetric: vi.fn(),
 }));
 
-import { confirmSubscriptionByToken, getSubscriptionForConfirm } from "../../../../../lib/vigila-subscription-db";
+import { confirmSubscriptionByToken, getSubscriptionForConfirm, createManageTokenForSubscription } from "../../../../../lib/vigila-subscription-db";
 import { getProblemsForCns } from "../../../../../lib/suministro";
 import { incrementVigilaMetric } from "../../../../../lib/vigila-metrics";
 import { POST } from "../route";
@@ -22,6 +23,7 @@ const mockedConfirm = vi.mocked(confirmSubscriptionByToken);
 const mockedGetSub = vi.mocked(getSubscriptionForConfirm);
 const mockedSupply = vi.mocked(getProblemsForCns);
 const mockedMetric = vi.mocked(incrementVigilaMetric);
+const mockedManage = vi.mocked(createManageTokenForSubscription);
 
 function req(body: unknown) {
   return new NextRequest("http://localhost/api/vigila/confirm", {
@@ -34,7 +36,12 @@ function req(body: unknown) {
 const token = Buffer.alloc(32, 7).toString("base64url");
 
 describe("POST /api/vigila/confirm", () => {
-  beforeEach(() => { vi.clearAllMocks(); _resetRateLimitForTests(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+    _resetRateLimitForTests();
+    process.env.VIGILA_PUBLIC_BASE_URL = "http://localhost:3011";
+    mockedManage.mockResolvedValue({ token: "manage-token", tokenId: "mt1", expiresAt: new Date("2026-04-01T00:00:00Z") } as never);
+  });
 
   it("rechaza token invalido", async () => {
     const r = await POST(req({ token: "bad" }));
