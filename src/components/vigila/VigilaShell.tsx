@@ -329,7 +329,7 @@ export default function VigilaShell({ initialCn = null, initialNregistro = null 
           </p>
           <div style={{ width: "100%", maxWidth: 760, textAlign: "left" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginBottom: 10, flexWrap: "wrap" }}>
-              <p className={styles.microcopy} style={{ margin: 0 }}>?Ya tienes avisos? Gestiona tus avisos en Nartalis-Vigila.</p>
+              <p className={styles.microcopy} style={{ margin: 0 }}>¿Ya tienes avisos? Gestiona tus avisos en Nartalis-Vigila.</p>
               <button
                 type="button"
                 className={styles.ctaBtn}
@@ -359,7 +359,7 @@ export default function VigilaShell({ initialCn = null, initialNregistro = null 
                     const data = await res.json().catch(() => null);
                     if (res.ok && data?.ok) {
                       setManageStatus("ok");
-                      setManageMsg(typeof data.message === "string" ? data.message : "Si el correo tiene avisos en Nartalis-Vigila, recibir?s un enlace para gestionarlos.");
+                      setManageMsg(typeof data.message === "string" ? data.message : "Si el correo tiene avisos en Nartalis-Vigila, recibirás un enlace para gestionarlos.");
                       setManageEmail("");
                       setManageWebsite("");
                       return;
@@ -371,7 +371,7 @@ export default function VigilaShell({ initialCn = null, initialNregistro = null 
                     setManageMsg("No se ha podido procesar la solicitud ahora mismo.");
                   }
                 }}>
-                  <label className={styles.fieldLabel} htmlFor="vigila-manage-email">Correo electr?nico</label>
+                  <label className={styles.fieldLabel} htmlFor="vigila-manage-email">Correo electrónico</label>
                   <input id="vigila-manage-email" type="email" inputMode="email" autoComplete="email" className={styles.emailInput} value={manageEmail} onChange={(e) => setManageEmail(e.target.value)} placeholder="tu@correo.com" required maxLength={254} />
                   <div className={styles.hpField} aria-hidden="true">
                     <label htmlFor="vigila-manage-website-link">Web</label>

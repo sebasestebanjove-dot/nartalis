@@ -60,7 +60,7 @@ export default function VigilaManageAlerts({ token }: { token: string | null }) 
   }, []);
 
   async function load() {
-    if (!token) { setError("Este enlace no es v?lido o ha caducado."); setLoading(false); return; }
+    if (!token) { setError("Este enlace no es válido o ha caducado."); setLoading(false); return; }
     setLoading(true);
     setError(null);
     try {
@@ -72,7 +72,7 @@ export default function VigilaManageAlerts({ token }: { token: string | null }) 
       });
       const body = await res.json().catch(() => null);
       if (!res.ok || !body?.ok) {
-        setError(typeof body?.message === "string" ? body.message : "Este enlace no es v?lido o ha caducado.");
+        setError(typeof body?.message === "string" ? body.message : "Este enlace no es válido o ha caducado.");
         setData(null);
         return;
       }

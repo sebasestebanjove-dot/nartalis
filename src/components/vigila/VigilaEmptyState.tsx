@@ -30,7 +30,7 @@ export default function VigilaEmptyState({ onOpenManage }: Props) {
 
             <div className="vigila-how-grid" style={{ display: "grid", gridTemplateColumns: "minmax(0,1.5fr) minmax(0,1fr)", gap: 16, alignItems: "stretch" }}>
         <div style={{ ...card, padding: 24 }}>
-          <h3 style={{ margin: "0 0 18px", color: "#064e3b", fontSize: 28, lineHeight: 1.2 }}>?C?mo funciona?</h3>
+          <h3 style={{ margin: "0 0 18px", color: "#064e3b", fontSize: 28, lineHeight: 1.2 }}>¿Cómo funciona?</h3>
           <div style={{ display: "grid", gap: 18 }}>
             <div style={{ display: "flex", gap: 14, alignItems: "flex-start" }}>
               <div style={stepIcon}><Search size={22} /></div>
@@ -38,7 +38,7 @@ export default function VigilaEmptyState({ onOpenManage }: Props) {
             </div>
             <div style={{ display: "flex", gap: 14, alignItems: "flex-start" }}>
               <div style={stepIcon}><ListChecks size={22} /></div>
-              <div><div style={{ color: "#065F46", fontWeight: 800, fontSize: 13, marginBottom: 4 }}>2</div><div style={{ color: "#064e3b", fontWeight: 800, fontSize: 20 }}>Elige la presentaci?n</div><div style={{ color: "#4B5F5D", lineHeight: 1.6 }}>Selecciona la presentaci?n exacta (CN) que usas.</div></div>
+              <div><div style={{ color: "#065F46", fontWeight: 800, fontSize: 13, marginBottom: 4 }}>2</div><div style={{ color: "#064e3b", fontWeight: 800, fontSize: 20 }}>Elige la presentación</div><div style={{ color: "#4B5F5D", lineHeight: 1.6 }}>Selecciona la presentación exacta (CN) que usas.</div></div>
             </div>
             <div style={{ display: "flex", gap: 14, alignItems: "flex-start" }}>
               <div style={stepIcon}><Bell size={22} /></div>
@@ -49,7 +49,7 @@ export default function VigilaEmptyState({ onOpenManage }: Props) {
 
         <aside style={{ ...card, padding: 24, background: "#F7FBFA", display: "flex", flexDirection: "column", justifyContent: "center" }}>
           <div style={{ ...icon, marginBottom: 16 }}><Mail size={22} /></div>
-          <h3 style={{ margin: "0 0 10px", color: "#064e3b", fontSize: 28, lineHeight: 1.2 }}>?Ya tienes avisos?</h3>
+          <h3 style={{ margin: "0 0 10px", color: "#064e3b", fontSize: 28, lineHeight: 1.2 }}>¿Ya tienes avisos?</h3>
           <p style={{ margin: "0 0 18px", color: "#4B5F5D", lineHeight: 1.7, fontSize: 16 }}>
             Gestiona tus avisos en Nartalis-Vigila. Te enviaremos un enlace seguro a tu correo.
           </p>

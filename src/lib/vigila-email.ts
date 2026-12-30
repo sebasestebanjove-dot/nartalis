@@ -474,7 +474,7 @@ export function buildVigilaManageLinkEmail(input: ManageLinkEmailInput): VigilaE
           <a href="${manageUrl}" style="display:inline-block;background:#0F766E;color:#FFFFFF;text-decoration:none;padding:12px 18px;border-radius:10px;font-weight:700;font-size:14px;">Gestionar mis avisos en Nartalis-Vigila</a>
         </td></tr>
         <tr><td style="font-size:13px;line-height:1.7;color:#6B7280;padding-bottom:16px;">
-          Si el bot?n no funciona, copia y pega este enlace en tu navegador:<br>
+          Si el botón no funciona, copia y pega este enlace en tu navegador:<br>
           <a href="${manageUrl}" style="color:#0F766E;word-break:break-all;">${manageUrl}</a>
         </td></tr>
         <tr><td style="font-size:12px;line-height:1.7;color:#6B7280;border-top:1px solid #E5EFED;padding-top:14px;">
