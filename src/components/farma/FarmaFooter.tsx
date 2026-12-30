@@ -48,7 +48,7 @@ export default function FarmaFooter() {
             Esta plataforma es un buscador informativo basado en datos oficiales de la{" "}
             <strong style={{ color: "#A1A1AA", fontWeight: 600 }}>AEMPS</strong> (CIMA)
             y <strong style={{ color: "#A1A1AA", fontWeight: 600 }}>no sustituye</strong> el
-            consejo, diagn��stico o tratamiento mǸdico profesional.
+            consejo, diagnóstico o tratamiento médico profesional.
           </p>
         </div>
 
@@ -56,16 +56,16 @@ export default function FarmaFooter() {
           display: "flex", flexWrap: "wrap", gap: "1.5rem",
           justifyContent: "center", marginBottom: "1rem",
         }}>
-          <Link href="/politica-de-privacidad" style={linkStyle}>Pol��tica de Privacidad</Link>
-          <Link href="/politica-de-cookies" style={linkStyle}>Pol��tica de cookies</Link>
+          <Link href="/politica-de-privacidad" style={linkStyle}>Política de Privacidad</Link>
+          <Link href="/politica-de-cookies" style={linkStyle}>Política de cookies</Link>
           <CookiePreferencesButton style={buttonLinkStyle} />
           <Link href="/privacidad/derechos" style={linkStyle}>Privacidad y derechos</Link>
-          <Link href="/terminos-y-condiciones" style={linkStyle}>TǸrminos y Condiciones</Link>
+          <Link href="/terminos-y-condiciones" style={linkStyle}>Términos y Condiciones</Link>
           <Link href="/aviso-legal" style={linkStyle}>Aviso Legal</Link>
           <Link href="/buscar" style={linkStyle}>Buscar medicamentos</Link>
           <Link href="/medicamentos" style={linkStyle}>Medicamentos</Link>
           <Link href="/principios-activos" style={linkStyle}>Principios activos</Link>
-          <Link href="/atc" style={linkStyle}>Clasificaci��n ATC</Link>
+          <Link href="/atc" style={linkStyle}>Clasificación ATC</Link>
           <Link href="/suministro" style={linkStyle}>Problemas de suministro</Link>
           <Link href="/vigila" style={linkStyle}>Vigila</Link>
           <Link href="/preguntas-frecuentes" style={linkStyle}>Preguntas Frecuentes</Link>
