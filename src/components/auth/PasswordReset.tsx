@@ -26,7 +26,7 @@ export default function PasswordReset({mode,token=''}:{mode:'forgot'|'reset';tok
   <p style={styles.subtitle}>{mode==='forgot'?'Te enviaremos un enlace seguro a tu correo.':'Crea una contraseña nueva para Nartalis-Protege.'}</p>
   <form onSubmit={submit}>
    {mode==='forgot'?<div style={styles.field}><label style={styles.label} htmlFor="reset-email">Correo electrónico</label><input id="reset-email" style={styles.input} type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="tu@correo.com" autoComplete="email" required/></div>:
-   <><div style={styles.field}><label style={styles.label} htmlFor="reset-password">Contraseña nueva</label><input id="reset-password" style={styles.input} type="password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="Mínimo 8 caracteres" autoComplete="new-password" required/></div>
+   <><div style={styles.field}><label style={styles.label} htmlFor="reset-password">Contraseña nueva</label><input id="reset-password" style={styles.input} type="password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="Mínimo 10: mayúscula, minúscula y número" autoComplete="new-password" required/></div>
    <div style={styles.field}><label style={styles.label} htmlFor="reset-password2">Repite la contraseña</label><input id="reset-password2" style={styles.input} type="password" value={password2} onChange={e=>setPassword2(e.target.value)} placeholder="Repite la contraseña" autoComplete="new-password" required/></div></>}
    <button type="submit" style={{...styles.submitBtn,...(loading?styles.submitBtnDisabled:{})}} disabled={loading}>{loading?'Enviando…':mode==='forgot'?'Enviar enlace seguro':'Guardar contraseña nueva'}</button>
   </form>

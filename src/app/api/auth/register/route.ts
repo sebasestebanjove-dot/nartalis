@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { sql } from '@/lib/db'
-import { hashPassword, createNartalisSession } from '@/lib/auth'
+import { hashPassword, createNartalisSession, validatePasswordStrength } from '@/lib/auth'
 
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -24,8 +24,9 @@ export async function POST(req: Request) {
     if (!password) {
       return NextResponse.json({ error: 'Introduce una contraseña' }, { status: 400 })
     }
-    if (password.length < 8) {
-      return NextResponse.json({ error: 'La contraseña debe tener al menos 8 caracteres' }, { status: 400 })
+    const passwordError = validatePasswordStrength(password, email, name)
+    if (passwordError) {
+      return NextResponse.json({ error: passwordError }, { status: 400 })
     }
 
     const existing = await sql`SELECT id FROM nartalis_users WHERE email = ${email}`

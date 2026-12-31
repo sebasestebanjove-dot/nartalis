@@ -180,7 +180,7 @@ export default function AuthFlow({ initialMode = 'register', onSuccess, onBack, 
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          placeholder="Mínimo 8 caracteres"
+          placeholder="Mínimo 10: mayúscula, minúscula y número"
           autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
           disabled={loading}
           required

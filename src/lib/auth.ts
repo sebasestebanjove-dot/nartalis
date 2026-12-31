@@ -84,6 +84,23 @@ export function verifyPassword(password: string, stored: string): boolean {
   return timingSafeEqual(Buffer.from(hash), Buffer.from(key))
 }
 
+
+export function validatePasswordStrength(password: string, email = '', name = ''): string | null {
+  if (password.length < 10) return 'La contraseña debe tener al menos 10 caracteres.'
+  if (!/[a-záéíóúñ]/.test(password)) return 'La contraseña debe incluir una letra minúscula.'
+  if (!/[A-ZÁÉÍÓÚÑ]/.test(password)) return 'La contraseña debe incluir una letra mayúscula.'
+  if (!/[0-9]/.test(password)) return 'La contraseña debe incluir un número.'
+  const lower = password.toLowerCase()
+  const common = ['1234567890','12345678','password','contrasena','contraseña','qwerty','abcdef','nartalis','letmein','admin123']
+  if (common.some(c => lower.includes(c))) return 'Esa contraseña es demasiado común. Elige otra.'
+  if (/^(.)\1+$/.test(password)) return 'Esa contraseña es demasiado sencilla. Elige otra.'
+  const emailPart = email.split('@')[0]?.toLowerCase()
+  if (emailPart && emailPart.length >= 4 && lower.includes(emailPart)) return 'La contraseña no puede contener tu correo.'
+  const namePart = name.trim().toLowerCase()
+  if (namePart.length >= 4 && lower.includes(namePart)) return 'La contraseña no puede contener tu nombre.'
+  return null
+}
+
 function getSecret(): string {
   const secret = process.env.NEXTAUTH_SECRET
   if (!secret) throw new Error('NEXTAUTH_SECRET no configurada')
