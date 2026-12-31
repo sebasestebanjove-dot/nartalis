@@ -9,7 +9,7 @@ import styles from "./home.module.css";
 type Props = { user: PublicSessionUser | null };
 
 export default function NartalisHome({ user }: Props) {
-  const protegeHref = user ? "/espacio" : "/registro";
+  const protegeHref = user ? "/espacio" : "/protege";
 
   return (
     <div className={styles.page}>
@@ -82,3 +82,4 @@ export default function NartalisHome({ user }: Props) {
     </div>
   );
 }
+
