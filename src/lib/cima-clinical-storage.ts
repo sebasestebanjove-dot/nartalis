@@ -76,7 +76,7 @@ export async function insertClinicalSection(
 ): Promise<{ inserted: boolean; updated: boolean; id: string }> {
   const { neon } = await import('@neondatabase/serverless');
   
-  const sql = neon(process.env.DATABASE_URL || 'postgresql://neondb_owner:npg_9SqlNXKDfMJ0@ep-morning-mode-agzvkdet-pooler.c-2.eu-central-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require');
+  const sql = neon(process.env.DATABASE_URL || (() => { throw new Error('DATABASE_URL no configurada'); })());
 
   const extractedAt = new Date(extraction.traceability.extractedAt);
   const qualityClass = extraction.quality.qualityClass;
