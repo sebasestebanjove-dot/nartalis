@@ -36,6 +36,7 @@ export interface NartalisUserRow {
   google_id: string | null
   apple_sub: string | null
   password_hash?: string | null
+  pwd_changed_epoch?: string | number | null
   status: string
   plan: string
   role: string
@@ -67,7 +68,7 @@ export function toPublicUser(user: NartalisUser): PublicSessionUser {
 // Columnas SELECT compartidas por todos los módulos de auth Nartalis
 export const NARTALIS_USER_COLUMNS = `
   id, name, email, avatar_url, primary_provider, google_id, apple_sub,
-  status, plan, role, email_verified, created_at::text, last_login_at::text
+  status, plan, role, email_verified, created_at::text, last_login_at::text, EXTRACT(EPOCH FROM password_changed_at) AS pwd_changed_epoch
 `
 
 export function hashPassword(password: string): string {
@@ -172,6 +173,8 @@ export async function getNartalisSession(): Promise<NartalisUser | null> {
   if (rows.length === 0) return null
   const user = mapNartalisUser(rows[0] as NartalisUserRow)
   if (user.status !== 'ACTIVE') return null
+  const pwdEpoch = Number((rows[0] as NartalisUserRow).pwd_changed_epoch || 0)
+  if (pwdEpoch && Number(payload.iat || 0) < Math.floor(pwdEpoch)) return null
   return user
 }
 

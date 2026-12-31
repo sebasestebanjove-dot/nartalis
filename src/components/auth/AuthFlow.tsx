@@ -190,6 +190,7 @@ export default function AuthFlow({ initialMode = 'register', onSuccess, onBack, 
       {status === 'error' && <p style={styles.error}>{message}</p>}
       {status === 'notice' && <p style={styles.notice}>{message}</p>}
 
+      {mode==='login'&&<div style={styles.forgotRow}><Link href="/recuperar" style={styles.forgotBtn}>¿Has olvidado tu contraseña?</Link></div>}
       <button type="submit" style={{ ...styles.submitBtn, ...(loading ? styles.submitBtnDisabled : {}) }} disabled={loading}>
         {mode === 'register' ? 'Crear mi botiquín gratis' : 'Iniciar sesión'}
       </button>
