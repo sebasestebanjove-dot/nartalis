@@ -86,10 +86,10 @@ export function verifyPassword(password: string, stored: string): boolean {
 
 
 export function validatePasswordStrength(password: string, email = '', name = ''): string | null {
-  if (password.length < 10) return 'La contraseña debe tener al menos 10 caracteres.'
-  if (!/[a-záéíóúñ]/.test(password)) return 'La contraseña debe incluir una letra minúscula.'
-  if (!/[A-ZÁÉÍÓÚÑ]/.test(password)) return 'La contraseña debe incluir una letra mayúscula.'
-  if (!/[0-9]/.test(password)) return 'La contraseña debe incluir un número.'
+  if (password.length < 10) return 'La contraseña debe tener al menos 10 caracteres e incluir mayúscula, minúscula y número.'
+  if (!/[a-záéíóúñ]/.test(password)) return 'La contraseña debe tener al menos 10 caracteres e incluir mayúscula, minúscula y número.'
+  if (!/[A-ZÁÉÍÓÚÑ]/.test(password)) return 'La contraseña debe tener al menos 10 caracteres e incluir mayúscula, minúscula y número.'
+  if (!/[0-9]/.test(password)) return 'La contraseña debe tener al menos 10 caracteres e incluir mayúscula, minúscula y número.'
   const lower = password.toLowerCase()
   const common = ['1234567890','12345678','password','contrasena','contraseña','qwerty','abcdef','nartalis','letmein','admin123']
   if (common.some(c => lower.includes(c))) return 'Esa contraseña es demasiado común. Elige otra.'
