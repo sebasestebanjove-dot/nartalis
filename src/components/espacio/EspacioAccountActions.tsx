@@ -48,8 +48,18 @@ export default function EspacioAccountActions({ email, primaryProvider, onDelete
   const [showDelete, setShowDelete] = useState(false)
   const [exportMsg, setExportMsg] = useState<Msg>(null)
   const [deleteMsg, setDeleteMsg] = useState<Msg>(null)
+  const [passwordLinkMsg, setPasswordLinkMsg] = useState<Msg>(null)
+  const [sendingPasswordLink, setSendingPasswordLink] = useState(false)
 
   const oauthHint = primaryProvider !== 'email'
+
+  async function onCreatePassword() {
+    setPasswordLinkMsg(null); setSendingPasswordLink(true)
+    try {
+      await fetch('/api/auth/forgot-password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, website: '' }) })
+      setPasswordLinkMsg({ kind: 'ok', text: 'Te hemos enviado un enlace seguro para crear tu contraseña de Nartalis. Revisa tu correo.' })
+    } catch { setPasswordLinkMsg({ kind: 'error', text: 'No se pudo enviar el enlace. Inténtalo de nuevo.' }) } finally { setSendingPasswordLink(false) }
+  }
 
   async function onExport(e: React.FormEvent) {
     e.preventDefault()
@@ -127,11 +137,7 @@ export default function EspacioAccountActions({ email, primaryProvider, onDelete
           <p style={{ ...muted, marginTop: 0, marginBottom: 10 }}>
             Descarga un archivo JSON con los datos de tu cuenta de Nartalis, tus medicamentos guardados y tu historial de consultas.
           </p>
-          {oauthHint && (
-            <p style={{ ...muted, marginTop: 0, marginBottom: 10 }}>
-              Si tu cuenta no tiene contraseña de Nartalis, escribe a <a href="mailto:privacidad@nartalis.com" style={{ color: '#0F766E' }}>privacidad@nartalis.com</a>.
-            </p>
-          )}
+          {oauthHint && (<div style={{ marginBottom: 12 }}><p style={{ ...muted, marginTop: 0, marginBottom: 8 }}>Tu cuenta usa Google. Para exportar o eliminar, crea primero una contraseña de Nartalis.</p><button type="button" style={btnSecondary} onClick={onCreatePassword} disabled={sendingPasswordLink}>{sendingPasswordLink ? 'Enviando...' : 'Crear contraseña de Nartalis'}</button>{passwordLinkMsg && <p style={{ ...(passwordLinkMsg.kind === 'error' ? err : ok), marginTop: 8, marginBottom: 0 }}>{passwordLinkMsg.text}</p>}</div>)}
           <label style={label} htmlFor="export-password">Contraseña actual</label>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
             <input id="export-password" type="password" value={exportPassword} onChange={(e) => setExportPassword(e.target.value)} autoComplete="current-password" style={{ ...input, maxWidth: 320 }} required />

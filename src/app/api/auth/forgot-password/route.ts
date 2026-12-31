@@ -10,7 +10,7 @@ export async function POST(req:Request){
  const email=String(body?.email||'').trim().toLowerCase()
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return generic()
  try{
-  const users=await sql`SELECT id,email FROM nartalis_users WHERE lower(email)=${email} AND status='ACTIVE' AND password_hash IS NOT NULL LIMIT 1`
+  const users=await sql`SELECT id,email FROM nartalis_users WHERE lower(email)=${email} AND status='ACTIVE' LIMIT 1`
   if(!users.length)return generic()
   const user=users[0]
   const recent=await sql`SELECT count(*)::int AS n FROM nartalis_password_reset_tokens WHERE user_id=${user.id} AND created_at>NOW()-interval '1 hour'`
