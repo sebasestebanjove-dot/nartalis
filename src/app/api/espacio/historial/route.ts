@@ -63,6 +63,7 @@ export async function POST(req: Request) {
     await sql`
       INSERT INTO nartalis_user_consultas (user_id, nregistro, nombre)
       VALUES (${user.id}, ${nr.nregistro}, ${nm.nombre || nr.nregistro})
+      ON CONFLICT (user_id,nregistro) DO UPDATE SET nombre=EXCLUDED.nombre, consulted_at=NOW()
     `
     await sql`DELETE FROM nartalis_user_consultas WHERE user_id=${user.id} AND id NOT IN (SELECT id FROM nartalis_user_consultas WHERE user_id=${user.id} ORDER BY consulted_at DESC LIMIT 10)`
     return NextResponse.json({ ok: true }, { status: 201 })
