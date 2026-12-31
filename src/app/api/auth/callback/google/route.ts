@@ -16,8 +16,10 @@ export async function GET(req: Request) {
     const { searchParams } = new URL(req.url)
     const code = searchParams.get('code')
     const error = searchParams.get('error')
+    const state = searchParams.get('state') || ''
+    const cookieState = req.headers.get('cookie')?.match(/(?:^|; )nartalis_google_state=([^;]+)/)?.[1] || ''
 
-    if (error || !code) {
+    if (error || !code || !state || state !== decodeURIComponent(cookieState)) {
       return NextResponse.redirect(new URL('/login?auth=error&provider=google', req.url))
     }
 
@@ -52,7 +54,7 @@ export async function GET(req: Request) {
     const googleUser = (await userRes.json()) as GoogleUserInfo
 
     const email = (googleUser.email || '').toLowerCase().trim()
-    if (!email) {
+    if (!email || !googleUser.verified_email) {
       return NextResponse.redirect(new URL('/login?auth=error&provider=google', req.url))
     }
 

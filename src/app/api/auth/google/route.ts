@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { randomBytes } from 'node:crypto'
 
 export async function GET() {
   const clientId = process.env.GOOGLE_CLIENT_ID
@@ -15,6 +16,10 @@ export async function GET() {
   url.searchParams.set('scope', 'email profile')
   url.searchParams.set('access_type', 'online')
   url.searchParams.set('prompt', 'select_account')
+  const state = randomBytes(32).toString('base64url')
+  url.searchParams.set('state', state)
 
-  return NextResponse.redirect(url)
+  const response = NextResponse.redirect(url)
+  response.cookies.set('nartalis_google_state', state, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/api/auth/callback/google', maxAge: 600 })
+  return response
 }
