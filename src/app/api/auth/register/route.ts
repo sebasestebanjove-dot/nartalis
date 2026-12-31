@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { sql } from '@/lib/db'
 import { hashPassword, createNartalisSession, validatePasswordStrength } from '@/lib/auth'
+import { sendEmailVerification } from '@/lib/email-verification'
 
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -46,9 +47,10 @@ export async function POST(req: Request) {
 
     await sql`UPDATE nartalis_users SET last_login_at = NOW() WHERE id = ${user.id}`
 
+    try { await sendEmailVerification(user, new URL(req.url).origin) } catch {}
     await createNartalisSession(user)
 
-    return NextResponse.json({ ok: true })
+    return NextResponse.json({ ok: true, needsVerification: true })
   } catch (err) {
     console.error('nartalis register error:', err)
     return NextResponse.json(

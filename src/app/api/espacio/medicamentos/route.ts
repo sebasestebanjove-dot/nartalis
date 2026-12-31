@@ -78,6 +78,9 @@ export async function POST(req: Request) {
   if (!user) {
     return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
   }
+  if (!user.email_verified) {
+    return NextResponse.json({ error: 'Verifica tu correo para guardar medicamentos en Nartalis-Protege.' }, { status: 403 })
+  }
 
   let body: unknown
   try {

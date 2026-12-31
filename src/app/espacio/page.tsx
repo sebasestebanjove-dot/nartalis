@@ -30,7 +30,7 @@ export default async function EspacioPage({ searchParams }: { searchParams: Espa
 
   return (
     <>
-      <EspacioDashboard name={user.name || 'Mi cuenta'} welcome={welcome} role={user.role} plan={user.plan} email={user.email} primaryProvider={user.primary_provider} hasPassword={user.has_password} medicamentos={medicamentos} consultas={consultas} />
+      <EspacioDashboard name={user.name || 'Mi cuenta'} welcome={welcome} role={user.role} plan={user.plan} email={user.email} primaryProvider={user.primary_provider} hasPassword={user.has_password} emailVerified={user.email_verified} medicamentos={medicamentos} consultas={consultas} />
       <Suspense fallback={null}>
         <EspacioSaveResolver />
         <AuthResultTracker result="success" />

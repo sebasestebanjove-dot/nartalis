@@ -27,6 +27,7 @@ type EspacioDashboardProps = {
   email: string | null
   primaryProvider: 'email' | 'google' | 'apple'
   hasPassword?: boolean
+  emailVerified?: boolean
   medicamentos?: Medicamento[]
   consultas?: Consulta[]
 }
@@ -39,7 +40,7 @@ function formatDate(iso: string) {
   }
 }
 
-export default function EspacioDashboard({ name, welcome: _welcome, role: _role, plan: _plan, email, primaryProvider, hasPassword, medicamentos: initialMeds = [], consultas: initialConsultas = [] }: EspacioDashboardProps) {
+export default function EspacioDashboard({ name, welcome: _welcome, role: _role, plan: _plan, email, primaryProvider, hasPassword, emailVerified, medicamentos: initialMeds = [], consultas: initialConsultas = [] }: EspacioDashboardProps) {
   const router = useRouter()
   const [medicamentos, setMedicamentos] = useState(initialMeds)
   const [consultas, setConsultas] = useState(initialConsultas)
@@ -156,6 +157,7 @@ export default function EspacioDashboard({ name, welcome: _welcome, role: _role,
           <Link href="/buscar" style={{background:'#047857',color:'#fff',borderRadius:999,padding:'13px 20px',fontWeight:800,textDecoration:'none'}}>Buscar medicamentos</Link>
         </div>
 
+        {!emailVerified && <section style={{marginTop:24,background:'#fff7ed',border:'1px solid #fed7aa',borderRadius:22,padding:22}}><strong style={{color:'#9a3412'}}>Verifica tu correo</strong><p style={{color:'#7c2d12',lineHeight:1.5}}>Te hemos enviado un enlace. Hasta verificarlo no podrás guardar medicamentos en Nartalis-Protege.</p><button type="button" onClick={async()=>{await fetch('/api/auth/resend-verification',{method:'POST'});setSearchMsg('Si tu correo aún no está verificado, te hemos enviado un enlace nuevo.')}} style={{border:'none',background:'#9a3412',color:'#fff',borderRadius:999,padding:'11px 16px',fontWeight:800,cursor:'pointer'}}>Reenviar enlace</button></section>}
         <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(220px,1fr))',gap:16,marginTop:28}}><Link href="/buscar" style={{background:'#e7f6ec',border:'1px solid #cde9d6',borderRadius:22,padding:22,color:'#064e3b',textDecoration:'none'}}><strong>Nartalis-Busca</strong><p style={{color:'#527067'}}>Prospectos y fichas oficiales.</p></Link><Link href="/vigila" style={{background:'#e7f6ec',border:'1px solid #cde9d6',borderRadius:22,padding:22,color:'#064e3b',textDecoration:'none'}}><strong>Nartalis-Vigila</strong><p style={{color:'#527067'}}>Avisos de suministro.</p></Link><div style={{background:'#064e3b',borderRadius:22,padding:22,color:'#fff'}}><strong>Nartalis-Protege</strong><p>{medicamentos.length} medicamentos guardados · {favoritos.length} favoritos</p></div></div><section style={{ marginTop: 16, background: '#FFFFFF', border: '1px solid #DCEAE7', borderRadius: 16, padding: 20 }}>
           <h2 style={{ margin: 0, fontSize: 17, color: '#134E4A' }}>Buscar medicamento</h2>
           <p style={{ marginTop: 8, marginBottom: 14, fontSize: 14, color: '#526160' }}>Busca en Nartalis y guarda aquí los medicamentos que quieras tener a mano.</p>
