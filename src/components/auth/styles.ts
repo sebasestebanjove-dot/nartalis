@@ -1,9 +1,9 @@
 import type { CSSProperties } from 'react';
 
-const bg = '#1C1C1E';
-const fg = '#FFFFFF';
-const fgMuted = '#A1A1AA';
-const accent = '#3B82F6';
+const bg = '#ffffff';
+const fg = '#134E4A';
+const fgMuted = '#526160';
+const accent = '#047857';
 
 export const styles: Record<string, CSSProperties> = {
   pageWrap: {
@@ -18,10 +18,10 @@ export const styles: Record<string, CSSProperties> = {
     width: '100%',
     maxWidth: 440,
     background: bg,
-    borderRadius: 20,
+    borderRadius: 28,
     padding: '2rem',
-    border: '1px solid rgba(255,255,255,0.08)',
-    boxShadow: '0 12px 40px rgba(0,0,0,0.35)',
+    border: '1px solid #cde9d6',
+    boxShadow: '0 18px 50px rgba(6,78,59,.12)',
   },
   brand: {
     textAlign: 'center' as const,
@@ -52,9 +52,9 @@ export const styles: Record<string, CSSProperties> = {
     width: '100%',
     minHeight: 48,
     padding: '0.6rem 1rem',
-    borderRadius: 12,
-    background: '#2C2C2E',
-    border: '1px solid #3A3A3C',
+    borderRadius: 999,
+    background: '#e7f6ec',
+    border: '1px solid #b9dfc7',
     color: fg,
     fontSize: 16,
     fontWeight: 600,
@@ -78,7 +78,7 @@ export const styles: Record<string, CSSProperties> = {
   dividerLine: {
     flex: 1,
     height: 1,
-    background: 'rgba(255,255,255,0.08)',
+    background: '#dcefe3',
   },
   field: {
     display: 'flex',
@@ -88,16 +88,16 @@ export const styles: Record<string, CSSProperties> = {
   },
   label: {
     fontSize: 14,
-    color: '#D4D4D8',
+    color: '#134E4A',
     fontWeight: 600,
   },
   input: {
     width: '100%',
     minHeight: 48,
     padding: '0.6rem 0.9rem',
-    borderRadius: 12,
-    border: '2px solid #3A3A3C',
-    background: '#141416',
+    borderRadius: 999,
+    border: '1px solid #b9dfc7',
+    background: '#ffffff',
     color: fg,
     fontSize: 16,
     fontFamily: 'inherit',
@@ -111,9 +111,9 @@ export const styles: Record<string, CSSProperties> = {
     width: '100%',
     minHeight: 48,
     padding: '0.6rem 1rem',
-    borderRadius: 12,
+    borderRadius: 999,
     border: 'none',
-    background: 'linear-gradient(135deg, #6748FD, #947FFF)',
+    background: '#065f46',
     color: '#FFFFFF',
     fontSize: 16,
     fontWeight: 700,
@@ -128,25 +128,25 @@ export const styles: Record<string, CSSProperties> = {
   },
   error: {
     fontSize: 14,
-    color: '#F87171',
+    color: '#b91c1c',
     margin: '0.75rem 0 0',
     lineHeight: 1.4,
   },
   notice: {
     fontSize: 14,
-    color: '#FBBF24',
+    color: '#92400e',
     margin: '0.75rem 0 0',
     lineHeight: 1.4,
   },
   legal: {
     fontSize: 12,
-    color: '#71717A',
+    color: '#526160',
     margin: '1rem 0 0',
     lineHeight: 1.5,
     textAlign: 'center' as const,
   },
   legalLink: {
-    color: '#A1A1AA',
+    color: '#047857',
     textDecoration: 'underline',
   },
   switchRow: {
@@ -196,10 +196,10 @@ export const styles: Record<string, CSSProperties> = {
     width: '100%',
     maxWidth: 480,
     background: bg,
-    borderRadius: 20,
+    borderRadius: 28,
     padding: '2.5rem 2rem',
-    border: '1px solid rgba(255,255,255,0.08)',
-    boxShadow: '0 12px 40px rgba(0,0,0,0.35)',
+    border: '1px solid #cde9d6',
+    boxShadow: '0 18px 50px rgba(6,78,59,.12)',
   },
   spaceIcon: {
     display: 'flex',
@@ -208,8 +208,8 @@ export const styles: Record<string, CSSProperties> = {
     width: 64,
     height: 64,
     borderRadius: '50%',
-    background: 'linear-gradient(135deg, rgba(103,72,253,0.35), rgba(103,72,253,0.12))',
-    border: '1px solid rgba(103,72,253,0.45)',
+    background: '#e7f6ec',
+    border: '1px solid #b9dfc7',
     margin: '0 auto 1.25rem',
   },
   spaceCheck: {
@@ -237,9 +237,9 @@ export const styles: Record<string, CSSProperties> = {
     gap: '0.35rem',
     padding: '0.3rem 0.8rem',
     borderRadius: 999,
-    background: 'rgba(76,175,80,0.15)',
-    border: '1px solid rgba(76,175,80,0.35)',
-    color: '#66BB6A',
+    background: '#e7f6ec',
+    border: '1px solid #b9dfc7',
+    color: '#065f46',
     fontSize: 13,
     fontWeight: 700,
     margin: '1rem 0 1.25rem',
@@ -257,7 +257,7 @@ export const styles: Record<string, CSSProperties> = {
     width: '100%',
     minHeight: 44,
     padding: '0.6rem 1rem',
-    borderRadius: 12,
+    borderRadius: 999,
     border: 'none',
     fontSize: 15,
     fontWeight: 700,
@@ -265,12 +265,12 @@ export const styles: Record<string, CSSProperties> = {
     fontFamily: 'inherit',
   },
   spaceBtnPrimary: {
-    background: 'linear-gradient(135deg, #6748FD, #947FFF)',
+    background: '#065f46',
     color: '#FFFFFF',
   },
   spaceBtnGhost: {
-    background: '#2C2C2E',
+    background: '#e7f6ec',
     color: fg,
-    border: '1px solid #3A3A3C',
+    border: '1px solid #b9dfc7',
   },
 };
