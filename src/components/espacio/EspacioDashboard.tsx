@@ -10,6 +10,7 @@ type Medicamento = {
   nregistro: string
   nombre: string
   is_favorite: boolean
+  in_vigila?: boolean
 }
 
 type Consulta = {
@@ -44,6 +45,7 @@ export default function EspacioDashboard({ name, welcome: _welcome, role: _role,
   const [suggestions, setSuggestions] = useState<Array<{ nombre: string; registro: string }>>([])
   const [searchMsg, setSearchMsg] = useState('')
   const [accountDeleted, setAccountDeleted] = useState(false)
+  const [showAllMeds, setShowAllMeds] = useState(false)
   const [isPending, startTransition] = useTransition()
 
   if (accountDeleted) {
@@ -127,6 +129,8 @@ export default function EspacioDashboard({ name, welcome: _welcome, role: _role,
   }
 
   const favoritos = medicamentos.filter((m) => m.is_favorite)
+  const orderedMeds = [...medicamentos].sort((a,b)=>Number(b.is_favorite)-Number(a.is_favorite))
+  const visibleMeds = showAllMeds ? orderedMeds : orderedMeds.slice(0,6)
 
   return (
     <main style={{ minHeight: '100vh', background: '#FAFAF8', color: '#1F2937', fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif" }}>
@@ -166,47 +170,21 @@ export default function EspacioDashboard({ name, welcome: _welcome, role: _role,
           {searchMsg && <p role="status" aria-live="polite" style={{ marginTop: 12, fontSize: 14, color: '#166534', fontWeight: 700 }}>{searchMsg}</p>}
         </section>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16, marginTop: 16 }}>
-          <section style={{ background: '#FFFFFF', border: '1px solid #DCEAE7', borderRadius: 16, padding: 20 }}>
-            <h2 style={{ margin: 0, fontSize: 17, color: '#134E4A' }}>Mis medicamentos</h2>
-            <p style={{ marginTop: 8, marginBottom: 14, fontSize: 14, color: '#526160' }}>Medicamentos que has guardado en tu espacio.</p>
-            {medicamentos.length === 0 ? (
-              <p style={{ fontSize: 14, color: '#64748B', margin: 0 }}>Todavía no has guardado medicamentos.</p>
-            ) : (
-              <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 10 }}>
-                {medicamentos.map((m) => (
-                  <li key={m.nregistro} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'flex-start', borderTop: '1px solid #EDF4F2', paddingTop: 10 }}>
-                    <div>
-                      <Link href={`/medicamento/${encodeURIComponent(m.nregistro)}`} style={{ color: '#134E4A', fontSize: 14, fontWeight: 600, textDecoration: 'none' }}>{m.nombre}</Link>
-                      <div style={{ fontSize: 12, color: '#64748B', marginTop: 2 }}>N. registro {m.nregistro}</div>
-                    </div>
-                    <button type="button" onClick={() => toggleFavorite(m.nregistro, m.is_favorite)} disabled={isPending} aria-label={m.is_favorite ? `Quitar ${m.nombre} de favoritos` : `Marcar ${m.nombre} como favorito`} style={{ border: '1px solid #CFE0DC', background: m.is_favorite ? '#ECFDF5' : '#fff', color: '#0F766E', borderRadius: 999, padding: '6px 10px', fontSize: 12, cursor: 'pointer', whiteSpace: 'nowrap' }}>
-                      {m.is_favorite ? 'Favorito' : 'Marcar favorito'}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-
-          <section style={{ background: '#FFFFFF', border: '1px solid #DCEAE7', borderRadius: 16, padding: 20 }}>
-            <h2 style={{ margin: 0, fontSize: 17, color: '#134E4A' }}>Favoritos</h2>
-            <p style={{ marginTop: 8, marginBottom: 14, fontSize: 14, color: '#526160' }}>Acceso rápido a los medicamentos que más usas.</p>
-            {favoritos.length === 0 ? (
-              <p style={{ fontSize: 14, color: '#64748B', margin: 0 }}>Marca un medicamento como favorito para verlo aquí.</p>
-            ) : (
-              <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 10 }}>
-                {favoritos.map((m) => (
-                  <li key={m.nregistro} style={{ borderTop: '1px solid #EDF4F2', paddingTop: 10 }}>
-                    <Link href={`/medicamento/${encodeURIComponent(m.nregistro)}`} style={{ color: '#134E4A', fontSize: 14, fontWeight: 600, textDecoration: 'none' }}>{m.nombre}</Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        </div>
-
-        <section style={{ marginTop: 16, background: '#FFFFFF', border: '1px solid #DCEAE7', borderRadius: 16, padding: 20 }}>
+        ﻿<section style={{marginTop:16,background:'#fff',border:'1px solid #DCEAE7',borderRadius:22,padding:22}}>
+<h2 style={{margin:0,fontSize:20,color:'#064e3b'}}>Mis medicamentos</h2>
+<p style={{color:'#527067'}}>Favoritos primero. Estrella amarilla: favorito. Campana azul: en Nartalis-Vigila.</p>
+{medicamentos.length===0?<p style={{color:'#64748B'}}>Todavía no has guardado medicamentos.</p>:<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(240px,1fr))',gap:16}}>
+{visibleMeds.map(m=><article key={m.nregistro} style={{position:'relative',background:'#e7f6ec',border:'1px solid #cde9d6',borderRadius:22,padding:22,minHeight:150}}>
+<button type="button" onClick={()=>toggleFavorite(m.nregistro,m.is_favorite)} disabled={isPending} aria-label="Favorito" style={{position:'absolute',top:14,right:14,border:'none',background:'transparent',fontSize:26,cursor:'pointer',color:m.is_favorite?'#f59e0b':'#9fb8ad'}}>{m.is_favorite?'★':'☆'}</button>
+{m.in_vigila&&<span title="En Nartalis-Vigila" style={{position:'absolute',top:52,right:16,width:30,height:30,borderRadius:'50%',background:'#2563eb',color:'#fff',display:'grid',placeItems:'center'}}>🔔</span>}
+<Link href={'/medicamento/'+encodeURIComponent(m.nregistro)} style={{color:'#064e3b',fontWeight:800,textDecoration:'none',display:'block',paddingRight:42,lineHeight:1.35}}>{m.nombre}</Link>
+<div style={{color:'#527067',fontSize:13,marginTop:12}}>N. registro {m.nregistro}</div>
+{m.in_vigila&&<div style={{color:'#2563eb',fontWeight:750,fontSize:13,marginTop:8}}>En Nartalis-Vigila</div>}
+</article>)}
+</div>}
+{medicamentos.length>6&&<button type="button" onClick={()=>setShowAllMeds(!showAllMeds)} style={{marginTop:18,border:'1px solid #047857',background:'#fff',color:'#047857',borderRadius:999,padding:'11px 18px',fontWeight:800,cursor:'pointer'}}>{showAllMeds?'Ver menos':'Ver todos ('+medicamentos.length+')'}</button>}
+</section>
+<section style={{ marginTop: 16, background: '#FFFFFF', border: '1px solid #DCEAE7', borderRadius: 16, padding: 20 }}>
           <h2 style={{ margin: 0, fontSize: 17, color: '#134E4A' }}>Últimas consultas</h2>
           <p style={{ marginTop: 8, marginBottom: 14, fontSize: 14, color: '#526160' }}>Medicamentos que has consultado recientemente.</p>
           {consultas.length === 0 ? (

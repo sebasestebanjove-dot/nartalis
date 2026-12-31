@@ -25,7 +25,7 @@ export default async function EspacioPage({ searchParams }: { searchParams: Espa
 
   const sp = await searchParams;
   const welcome = sp.welcome === '1';
-  const medicamentos = await sql`SELECT nregistro, nombre, is_favorite FROM nartalis_user_medicamentos WHERE user_id = ${user.id} ORDER BY created_at DESC`;
+  const medicamentos = await sql`SELECT nregistro, nombre, is_favorite, EXISTS(SELECT 1 FROM vigila_subscribers vs JOIN vigila_subscriptions v ON v.subscriber_id=vs.id WHERE vs.email_normalized=lower(${user.email}) AND v.nregistro=nartalis_user_medicamentos.nregistro AND v.status='active') AS in_vigila FROM nartalis_user_medicamentos WHERE user_id = ${user.id} ORDER BY created_at DESC`;
   const consultas = await sql`SELECT nregistro, nombre, consulted_at::text AS consulted_at FROM nartalis_user_consultas WHERE user_id = ${user.id} ORDER BY consulted_at DESC LIMIT 20`;
 
   return (
