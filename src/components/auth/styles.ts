@@ -7,6 +7,7 @@ const accent = '#047857';
 
 export const styles: Record<string, CSSProperties> = {
   pageWrap: {
+    background: 'linear-gradient(180deg,#f3fbf5,#ffffff)',
     minHeight: '100vh',
     display: 'flex',
     flexDirection: 'column',
