@@ -19,7 +19,7 @@ export default function HeaderAuthActions({ className, loginClassName, onLogoutR
   if (!ready || !label) return <Link className={loginClassName} href="/login">Acceder</Link>;
   return (
     <span className={className} style={{ display: "inline-flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-      <span style={{ fontSize: 13, color: "#48635a", maxWidth: 160, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{label}</span>
+      <span style={{ display:"inline-flex",alignItems:"center",gap:7,background:"#dcfce7",border:"1px solid #86efac",color:"#065f46",borderRadius:999,padding:"7px 12px",fontSize:13,fontWeight:800,maxWidth:180,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap" }}><span aria-hidden="true" style={{width:8,height:8,borderRadius:"50%",background:"#10b981",flex:"none"}} />{label}</span>
       <Link href="/espacio" style={{ fontSize: 13, fontWeight: 750, color: "#0f766e", textDecoration: "none" }}>Mi botiquín</Link>
       <button type="button" onClick={logout} style={{ border: "none", background: "transparent", padding: 0, fontSize: 13, fontWeight: 700, color: "#5b7068", cursor: "pointer", textDecoration: "underline" }}>Salir</button>
     </span>
