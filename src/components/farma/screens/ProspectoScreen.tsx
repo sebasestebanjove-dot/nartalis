@@ -15,9 +15,9 @@ export default function ProspectoScreen({nregistro,tipoInicial="prospecto"}:{nre
  const tab=(t:string,label:string)=><button onClick={()=>setTipo(t)} style={{border:0,cursor:"pointer",borderRadius:999,padding:"12px 22px",fontWeight:800,background:tipo===t?"#065f46":"#fff",color:tipo===t?"#fff":"#064e3b"}}>{label}</button>;
  return <section style={{maxWidth:1240,margin:"0 auto",padding:"18px clamp(16px,4vw,48px) 36px",color:"#064e3b",fontFamily:"Inter,system-ui,sans-serif"}}>
   <a href="/buscar" style={{color:"#047857",fontWeight:800,textDecoration:"none"}}>← Busca</a>
-  <h1 style={{fontSize:44,margin:"14px 0 4px",color:"#064e3b"}}>{tipo==="ficha"?"Ficha técnica":"Prospecto"}</h1>
-  <p>{data?.nombre||"Documento oficial AEMPS/CIMA"}</p>
-  <div style={{display:"flex",gap:10,flexWrap:"wrap",margin:"18px 0"}}>{tab("prospecto","Prospecto")}{tab("ficha","Ficha técnica")}</div>
+  <h1 style={{fontSize:44,margin:"18px 0 12px",color:"#064e3b"}}>{tipo==="ficha"?"Ficha técnica":"Prospecto"}</h1>
+  <p style={{margin:"0 0 20px",lineHeight:1.5}}>{data?.nombre||"Documento oficial AEMPS/CIMA"}</p>
+  <div style={{display:"flex",gap:10,flexWrap:"wrap",margin:"0 0 22px"}}>{tab("prospecto","Prospecto")}{tab("ficha","Ficha técnica")}</div>
   <div style={{margin:"0 0 18px"}}><SaveToBotiquinButton nregistro={nregistro} nombre={data?.nombre||"Medicamento"}/></div><div style={{background:"linear-gradient(90deg,#dcfce7,#ccfbf1)",borderRadius:28,padding:24,display:"flex",gap:14,flexWrap:"wrap",alignItems:"center"}}>
    <strong style={{fontSize:26,flex:1}}>Lectura en voz alta</strong>
    <button onClick={speak} style={{border:0,borderRadius:999,padding:"14px 24px",background:"#065f46",color:"#fff",fontWeight:800,cursor:"pointer"}}>Escuchar prospecto</button>
