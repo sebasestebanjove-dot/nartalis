@@ -49,32 +49,6 @@ export default function EspacioDashboard({ name, welcome: _welcome, role: _role,
   const [showAllMeds, setShowAllMeds] = useState(false)
   const [isPending, startTransition] = useTransition()
 
-  if (accountDeleted) {
-    return (
-      <main style={{ minHeight: '100vh', background: 'linear-gradient(180deg,#f7fbf7,#eef7f1)', color: '#1F2937', fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif" }}>
-        <div style={{ maxWidth: 1120, margin: '0 auto', padding: '0 20px 64px' }}>
-          <div style={{ border: '1px solid #DCEAE7', borderRadius: 16, background: '#FFFFFF', padding: 20 }}>
-            <div style={{ display: 'grid', gap: 10 }}>
-              <div style={{ fontSize: 16, fontWeight: 700, color: '#134E4A' }}>Cuenta eliminada</div>
-              <p role="status" aria-live="polite" style={{ margin: 0, fontSize: 14, color: '#166534', lineHeight: 1.5 }}>
-                Tu cuenta de Nartalis se ha eliminado.
-              </p>
-              <p style={{ margin: 0, fontSize: 13, color: '#526160', lineHeight: 1.6 }}>
-                La sesión de este dispositivo se ha cerrado. Los avisos de Nartalis Vigila se gestionan por separado.
-              </p>
-              <div>
-                <Link href="/" style={{ display: 'inline-block', border: '1px solid #0F766E', background: '#0F766E', color: '#fff', borderRadius: 10, padding: '10px 14px', fontSize: 14, fontWeight: 600, textDecoration: 'none' }}>Aceptar</Link>
-              </div>
-            </div>
-          </div>
-          <footer style={{ marginTop: 32, fontSize: 12, color: '#64748B' }}>
-            <p>Nartalis no sustituye la consulta a ningún médico o farmacéutico. La información mostrada procede de fuentes oficiales (CIMA/AEMPS).</p>
-          </footer>
-        </div>
-      </main>
-    )
-  }
-
   useEffect(() => {
     const q = query.trim()
     if (q.length < 2) { setSuggestions([]); return }
@@ -127,6 +101,32 @@ export default function EspacioDashboard({ name, welcome: _welcome, role: _role,
       if (!res.ok) return
       setMedicamentos((prev) => prev.map((m) => m.nregistro === nregistro ? { ...m, is_favorite: !current } : m))
     })
+  }
+
+  if (accountDeleted) {
+    return (
+      <main style={{ minHeight: '100vh', background: 'linear-gradient(180deg,#f7fbf7,#eef7f1)', color: '#1F2937', fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif" }}>
+        <div style={{ maxWidth: 1120, margin: '0 auto', padding: '0 20px 64px' }}>
+          <div style={{ border: '1px solid #DCEAE7', borderRadius: 16, background: '#FFFFFF', padding: 20 }}>
+            <div style={{ display: 'grid', gap: 10 }}>
+              <div style={{ fontSize: 16, fontWeight: 700, color: '#134E4A' }}>Cuenta eliminada</div>
+              <p role="status" aria-live="polite" style={{ margin: 0, fontSize: 14, color: '#166534', lineHeight: 1.5 }}>
+                Tu cuenta de Nartalis se ha eliminado.
+              </p>
+              <p style={{ margin: 0, fontSize: 13, color: '#526160', lineHeight: 1.6 }}>
+                La sesión de este dispositivo se ha cerrado. Los avisos de Nartalis Vigila se gestionan por separado.
+              </p>
+              <div>
+                <Link href="/" style={{ display: 'inline-block', border: '1px solid #0F766E', background: '#0F766E', color: '#fff', borderRadius: 10, padding: '10px 14px', fontSize: 14, fontWeight: 600, textDecoration: 'none' }}>Aceptar</Link>
+              </div>
+            </div>
+          </div>
+          <footer style={{ marginTop: 32, fontSize: 12, color: '#64748B' }}>
+            <p>Nartalis no sustituye la consulta a ningún médico o farmacéutico. La información mostrada procede de fuentes oficiales (CIMA/AEMPS).</p>
+          </footer>
+        </div>
+      </main>
+    )
   }
 
   const removeMed = (m: Medicamento) => {
