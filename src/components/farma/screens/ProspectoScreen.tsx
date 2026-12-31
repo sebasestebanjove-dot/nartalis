@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useMemo,useRef,useState} from "react";
+import SaveToBotiquinButton from "@/components/espacio/SaveToBotiquinButton";
 type S={id:string;title:string;text:string};
 export default function ProspectoScreen({nregistro,tipoInicial="prospecto"}:{nregistro:string;tipoInicial?:string}){
  const [tipo,setTipo]=useState(tipoInicial); const [data,setData]=useState<any>(null); const [error,setError]=useState(""); const [q,setQ]=useState(""); const [rate,setRate]=useState(1); const [speaking,setSpeaking]=useState(false); const [paused,setPaused]=useState(false);
@@ -17,7 +18,7 @@ export default function ProspectoScreen({nregistro,tipoInicial="prospecto"}:{nre
   <h1 style={{fontSize:44,margin:"14px 0 4px",color:"#064e3b"}}>{tipo==="ficha"?"Ficha técnica":"Prospecto"}</h1>
   <p>{data?.nombre||"Documento oficial AEMPS/CIMA"}</p>
   <div style={{display:"flex",gap:10,flexWrap:"wrap",margin:"18px 0"}}>{tab("prospecto","Prospecto")}{tab("ficha","Ficha técnica")}</div>
-  <div style={{background:"linear-gradient(90deg,#dcfce7,#ccfbf1)",borderRadius:28,padding:24,display:"flex",gap:14,flexWrap:"wrap",alignItems:"center"}}>
+  <div style={{margin:"0 0 18px"}}><SaveToBotiquinButton nregistro={nregistro} nombre={data?.nombre||"Medicamento"}/></div><div style={{background:"linear-gradient(90deg,#dcfce7,#ccfbf1)",borderRadius:28,padding:24,display:"flex",gap:14,flexWrap:"wrap",alignItems:"center"}}>
    <strong style={{fontSize:26,flex:1}}>Lectura en voz alta</strong>
    <button onClick={speak} style={{border:0,borderRadius:999,padding:"14px 24px",background:"#065f46",color:"#fff",fontWeight:800,cursor:"pointer"}}>Escuchar prospecto</button>
    <button onClick={pause} style={{borderRadius:999,padding:"12px 18px"}}>{paused?"Continuar":"Pausar"}</button>

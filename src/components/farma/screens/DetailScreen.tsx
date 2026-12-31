@@ -1,6 +1,7 @@
 "use client";
 import {useMemo,useState} from "react";
 import Link from "next/link";
+import SaveToBotiquinButton from "@/components/espacio/SaveToBotiquinButton";
 import {Bell,BriefcaseMedical,ChevronRight,FileText,ShieldCheck,Volume2} from "lucide-react";
 type P={nombre?:string;cn?:string|number;comerc?:boolean;psum?:boolean};
 type M={nombre:string;dosis?:string|null;formaFarmaceutica?:string|null;laboratorio?:string|null;registro?:string|null;prospectoUrl?:string|null;fichaTecnicaUrl?:string|null;psum?:boolean|null;receta?:boolean|null;pactivos?:string|null;presentaciones?:P[]};
@@ -37,7 +38,7 @@ export default function DetailScreen({medicamento:m,onBack,loading}:Props){
     <a href={`/buscar/documento?nregistro=${m.registro}&tipo=prospecto`} style={{...action(),background:"linear-gradient(90deg,#dcfce7,#ccfbf1)"}}><Volume2 size={36}/><span style={{flex:1}}><strong style={{fontSize:28}}>Escuchar prospecto</strong><br/>Audio de la información para pacientes</span></a>
     <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:18}}>
      {cn&&m.registro?<Link href={`/vigila?cn=${encodeURIComponent(cn)}&nregistro=${encodeURIComponent(m.registro)}`} style={action()}><Bell/><span><strong>Vigila este medicamento</strong><br/>Avisos de suministro</span></Link>:<div style={action()}><Bell/><span><strong>Vigila este medicamento</strong><br/>Elige presentación</span></div>}
-     <div style={{...action(),opacity:.65}}><BriefcaseMedical/><span><strong>Añadir a Protege</strong><br/>Próximamente</span></div>
+     <SaveToBotiquinButton nregistro={m.registro} nombre={m.nombre}/>
     </div>
     <p>Información general de la fuente oficial.<br/>Nartalis no sustituye la consulta a ningún médico ni farmacéutico.</p>
    </div>
