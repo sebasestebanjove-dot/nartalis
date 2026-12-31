@@ -38,9 +38,10 @@ function formatDate(iso: string) {
   }
 }
 
-export default function EspacioDashboard({ name, welcome: _welcome, role: _role, plan: _plan, email, primaryProvider, medicamentos: initialMeds = [], consultas = [] }: EspacioDashboardProps) {
+export default function EspacioDashboard({ name, welcome: _welcome, role: _role, plan: _plan, email, primaryProvider, medicamentos: initialMeds = [], consultas: initialConsultas = [] }: EspacioDashboardProps) {
   const router = useRouter()
   const [medicamentos, setMedicamentos] = useState(initialMeds)
+  const [consultas, setConsultas] = useState(initialConsultas)
   const [query, setQuery] = useState('')
   const [suggestions, setSuggestions] = useState<Array<{ nombre: string; registro: string }>>([])
   const [searchMsg, setSearchMsg] = useState('')
@@ -196,7 +197,7 @@ export default function EspacioDashboard({ name, welcome: _welcome, role: _role,
 </section>
 <section style={{ marginTop: 16, background: '#FFFFFF', border: '1px solid #DCEAE7', borderRadius: 16, padding: 20 }}>
           <h2 style={{ margin: 0, fontSize: 17, color: '#134E4A' }}>Últimas consultas</h2>
-          <p style={{ marginTop: 8, marginBottom: 14, fontSize: 14, color: '#526160' }}>Medicamentos que has consultado recientemente.</p>
+          <p style={{ marginTop: 8, marginBottom: 14, fontSize: 14, color: '#526160' }}>Medicamentos que has consultado recientemente.</p>{consultas.length>0&&<button type="button" onClick={async()=>{if(!window.confirm('Borrar tus últimas consultas?'))return;const r=await fetch('/api/espacio/historial',{method:'DELETE'});if(r.ok)setConsultas([])}} style={{marginBottom:14,border:'1px solid #dc2626',background:'#fff',color:'#dc2626',borderRadius:999,padding:'8px 13px',fontWeight:750,cursor:'pointer'}}>Borrar historial</button>}
           {consultas.length === 0 ? (
             <p style={{ fontSize: 14, color: '#64748B', margin: 0 }}>Todavía no hay consultas registradas.</p>
           ) : (
@@ -204,7 +205,7 @@ export default function EspacioDashboard({ name, welcome: _welcome, role: _role,
               {consultas.map((c) => (
                 <li key={`${c.nregistro}-${c.consulted_at}`} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'flex-start', borderTop: '1px solid #EDF4F2', paddingTop: 10, flexWrap: 'wrap' }}>
                   <div>
-                    <Link href={`/medicamento/${encodeURIComponent(c.nregistro)}`} style={{ color: '#134E4A', fontSize: 14, fontWeight: 600, textDecoration: 'none' }}>{c.nombre}</Link>
+                    <Link href={`/buscar/documento?nregistro=${encodeURIComponent(c.nregistro)}&tipo=prospecto`} style={{ color: '#134E4A', fontSize: 14, fontWeight: 600, textDecoration: 'none' }}>{c.nombre}</Link>
                     <div style={{ fontSize: 12, color: '#64748B', marginTop: 2 }}>N. registro {c.nregistro}</div>
                   </div>
                   <div style={{ fontSize: 12, color: '#64748B' }}>{formatDate(c.consulted_at)}</div>

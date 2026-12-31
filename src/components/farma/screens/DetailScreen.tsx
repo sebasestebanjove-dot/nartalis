@@ -1,5 +1,5 @@
 "use client";
-import {useMemo,useState} from "react";
+import {useEffect,useMemo,useState} from "react";
 import Link from "next/link";
 import SaveToBotiquinButton from "@/components/espacio/SaveToBotiquinButton";
 import {Bell,BriefcaseMedical,ChevronRight,FileText,ShieldCheck,Volume2} from "lucide-react";
@@ -7,6 +7,7 @@ type P={nombre?:string;cn?:string|number;comerc?:boolean;psum?:boolean};
 type M={nombre:string;dosis?:string|null;formaFarmaceutica?:string|null;laboratorio?:string|null;registro?:string|null;prospectoUrl?:string|null;fichaTecnicaUrl?:string|null;psum?:boolean|null;receta?:boolean|null;pactivos?:string|null;presentaciones?:P[]};
 type Props={medicamento:M;onBack:()=>void;loading?:boolean;onDAtcDetected?:(b:boolean)=>void;sessionUser?:unknown;isSaved?:boolean;isFavorite?:boolean;onSave?:(m:M)=>void;onToggleFavorite?:(m:M)=>void};
 export default function DetailScreen({medicamento:m,onBack,loading}:Props){
+ useEffect(()=>{if(m.registro)fetch("/api/espacio/historial",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({nregistro:m.registro,nombre:m.nombre})}).catch(()=>{})},[m.registro,m.nombre]);
  const pres=m.presentaciones||[]; const [sel,setSel]=useState(0); const cur=pres[sel];
  const cn=cur?.cn?String(cur.cn):""; const psum=cur?.psum??m.psum;
  const icon=useMemo(()=>((m.formaFarmaceutica||"").toUpperCase().includes("INYECT")?"💉":"💊"),[m.formaFarmaceutica]);

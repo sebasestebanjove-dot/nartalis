@@ -64,9 +64,17 @@ export async function POST(req: Request) {
       INSERT INTO nartalis_user_consultas (user_id, nregistro, nombre)
       VALUES (${user.id}, ${nr.nregistro}, ${nm.nombre || nr.nregistro})
     `
+    await sql`DELETE FROM nartalis_user_consultas WHERE user_id=${user.id} AND id NOT IN (SELECT id FROM nartalis_user_consultas WHERE user_id=${user.id} ORDER BY consulted_at DESC LIMIT 10)`
     return NextResponse.json({ ok: true }, { status: 201 })
   } catch (err) {
     console.error('espacio POST historial error:', err)
     return NextResponse.json({ error: 'No se pudo registrar la consulta' }, { status: 500 })
   }
+}
+
+export async function DELETE() {
+  const user = await requireEspacioUser()
+  if (!user) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
+  await sql`DELETE FROM nartalis_user_consultas WHERE user_id = ${user.id}`
+  return NextResponse.json({ ok: true })
 }
