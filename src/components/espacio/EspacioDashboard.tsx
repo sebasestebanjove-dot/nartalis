@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState, useTransition } from 'react'
 import EspacioAccountActions from './EspacioAccountActions'
+import HeaderAuthActions from '@/components/auth/HeaderAuthActions'
 
 type Medicamento = {
   nregistro: string
@@ -47,8 +48,8 @@ export default function EspacioDashboard({ name, welcome: _welcome, role: _role,
 
   if (accountDeleted) {
     return (
-      <main style={{ minHeight: '100vh', background: '#FAFAF8', color: '#1F2937', fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif" }}>
-        <div style={{ maxWidth: 760, margin: '0 auto', padding: '48px 20px 64px' }}>
+      <main style={{ minHeight: '100vh', background: 'linear-gradient(180deg,#f7fbf7,#eef7f1)', color: '#1F2937', fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif" }}>
+        <div style={{ maxWidth: 1120, margin: '0 auto', padding: '0 20px 64px' }}>
           <div style={{ border: '1px solid #DCEAE7', borderRadius: 16, background: '#FFFFFF', padding: 20 }}>
             <div style={{ display: 'grid', gap: 10 }}>
               <div style={{ fontSize: 16, fontWeight: 700, color: '#134E4A' }}>Cuenta eliminada</div>
@@ -64,7 +65,7 @@ export default function EspacioDashboard({ name, welcome: _welcome, role: _role,
             </div>
           </div>
           <footer style={{ marginTop: 32, fontSize: 12, color: '#64748B' }}>
-            <p>Nartalis no sustituye la consulta con tu médico o farmacéutico. La información mostrada procede de fuentes oficiales (CIMA/AEMPS).</p>
+            <p>Nartalis no sustituye la consulta a ningún médico o farmacéutico. La información mostrada procede de fuentes oficiales (CIMA/AEMPS).</p>
           </footer>
         </div>
       </main>
@@ -130,16 +131,16 @@ export default function EspacioDashboard({ name, welcome: _welcome, role: _role,
   return (
     <main style={{ minHeight: '100vh', background: '#FAFAF8', color: '#1F2937', fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif" }}>
       <div style={{ maxWidth: 760, margin: '0 auto', padding: '48px 20px 64px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, flexWrap: 'wrap' }}>
+        <header style={{minHeight:76,display:'flex',alignItems:'center',justifyContent:'space-between',gap:20,flexWrap:'wrap',borderBottom:'1px solid #dbe9df',marginBottom:42}}><Link href="/" style={{color:'#064e3b',fontSize:28,fontWeight:800,textDecoration:'none'}}>Nartalis</Link><nav style={{display:'flex',alignItems:'center',gap:26,flexWrap:'wrap',fontWeight:650}}><Link href="/" style={{color:'#173f35',textDecoration:'none'}}>Inicio</Link><Link href="/buscar" style={{color:'#173f35',textDecoration:'none'}}>Busca</Link><Link href="/vigila" style={{color:'#173f35',textDecoration:'none'}}>Vigila</Link><Link href="/espacio" style={{color:'#047857',textDecoration:'none',borderBottom:'3px solid #10b981',padding:'26px 0 23px'}}>Protege</Link><Link href="/politica-de-privacidad" style={{color:'#173f35',textDecoration:'none'}}>Privacidad</Link><HeaderAuthActions /></nav></header><div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, flexWrap: 'wrap' }}>
           <div>
             <p style={{ fontSize: 13, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#0F766E', marginBottom: 8 }}>Nartalis</p>
             <h1 style={{ fontSize: 30, lineHeight: 1.2, color: '#134E4A', margin: 0 }}>{'Mi botiqu\u00edn'}</h1>
             <p style={{ marginTop: 10, color: '#526160', fontSize: 15 }}>Hola{name ? `, ${name}` : ''}. Este es tu {'botiqu\u00edn'} personal en Nartalis-Protege.</p>
           </div>
-          <Link href="/buscar" style={{ color: '#0F766E', fontSize: 14, textDecoration: 'underline', textUnderlineOffset: 3 }}>Ir a buscar medicamentos</Link>
+          <Link href="/buscar" style={{background:'#047857',color:'#fff',borderRadius:999,padding:'13px 20px',fontWeight:800,textDecoration:'none'}}>Buscar medicamentos</Link>
         </div>
 
-        <section style={{ marginTop: 28, background: '#FFFFFF', border: '1px solid #DCEAE7', borderRadius: 16, padding: 20 }}>
+        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(220px,1fr))',gap:16,marginTop:28}}><Link href="/buscar" style={{background:'#e7f6ec',border:'1px solid #cde9d6',borderRadius:22,padding:22,color:'#064e3b',textDecoration:'none'}}><strong>Nartalis-Busca</strong><p style={{color:'#527067'}}>Prospectos y fichas oficiales.</p></Link><Link href="/vigila" style={{background:'#e7f6ec',border:'1px solid #cde9d6',borderRadius:22,padding:22,color:'#064e3b',textDecoration:'none'}}><strong>Nartalis-Vigila</strong><p style={{color:'#527067'}}>Avisos de suministro.</p></Link><div style={{background:'#064e3b',borderRadius:22,padding:22,color:'#fff'}}><strong>Nartalis-Protege</strong><p>{medicamentos.length} medicamentos guardados · {favoritos.length} favoritos</p></div></div><section style={{ marginTop: 16, background: '#FFFFFF', border: '1px solid #DCEAE7', borderRadius: 16, padding: 20 }}>
           <h2 style={{ margin: 0, fontSize: 17, color: '#134E4A' }}>Buscar medicamento</h2>
           <p style={{ marginTop: 8, marginBottom: 14, fontSize: 14, color: '#526160' }}>Busca en Nartalis y guarda aquí los medicamentos que quieras tener a mano.</p>
           <form onSubmit={onSearch} style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
@@ -230,7 +231,7 @@ export default function EspacioDashboard({ name, welcome: _welcome, role: _role,
         </section>
 
         <footer style={{ marginTop: 32, fontSize: 12, color: '#64748B' }}>
-          <p>Nartalis no sustituye la consulta con tu médico o farmacéutico. La información mostrada procede de fuentes oficiales (CIMA/AEMPS).</p>
+          <p>Nartalis no sustituye la consulta a ningún médico o farmacéutico. La información mostrada procede de fuentes oficiales (CIMA/AEMPS).</p>
         </footer>
       </div>
     </main>
