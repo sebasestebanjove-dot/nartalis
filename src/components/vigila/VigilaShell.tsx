@@ -98,15 +98,15 @@ export default function VigilaShell({ initialCn = null, initialNregistro = null 
       try {
         const med = await getMedicamentoDetail(nregistro);
         if (!presentationBelongsToNregistro(med.presentaciones || [], cn)) {
-          setError("El enlace no coincide con una presentaciÍ³n concreta. Busca el medicamento y selecciona su CN.");
+          setError("El enlace no coincide con una presentación concreta. Busca el medicamento y selecciona su CN.");
           return;
         }
         setSelectedMed(med);
-        setSelectedCn(cn); // precarga: no cuenta como selecciÍ³n usuario
+        setSelectedCn(cn); // precarga: no cuenta como selección usuario
         setQuery(med.nombre || "");
         setMobileTab("detail");
       } catch {
-        setError("No se pudo cargar la presentaciÍ³n indicada. Puedes buscarla manualmente.");
+        setError("No se pudo cargar la presentación indicada. Puedes buscarla manualmente.");
       } finally {
         setDetailLoading(false);
       }
@@ -372,7 +372,7 @@ export default function VigilaShell({ initialCn = null, initialNregistro = null 
                     setManageMsg("No se ha podido procesar la solicitud ahora mismo.");
                   }
                 }}>
-                  <label className={styles.fieldLabel} htmlFor="vigila-manage-email">Correo electrÍ³nico</label>
+                  <label className={styles.fieldLabel} htmlFor="vigila-manage-email">Correo electrónico</label>
                   <input id="vigila-manage-email" type="email" inputMode="email" autoComplete="email" className={styles.emailInput} value={manageEmail} onChange={(e) => setManageEmail(e.target.value)} placeholder="tu@correo.com" required maxLength={254} />
                   <div className={styles.hpField} aria-hidden="true">
                     <label htmlFor="vigila-manage-website-link">Web</label>
@@ -428,7 +428,7 @@ export default function VigilaShell({ initialCn = null, initialNregistro = null 
         </section>
       </div>
 
-      <p className={b.notice}>Nartalis no sustituye la consulta a ningÍºn médico ni farmacéutico.</p>
+      <p className={b.notice}>Nartalis no sustituye la consulta a ningún médico ni farmacéutico.</p>
 
       {process.env.NEXT_PUBLIC_VIGILA_PREVIEW_ADMIN === "1" && (
         <div style={{ marginTop: 16, textAlign: "center" }}>
