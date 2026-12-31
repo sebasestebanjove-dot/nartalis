@@ -118,13 +118,23 @@ export default function EspacioDashboard({ name, welcome: _welcome, role: _role,
 
   const toggleFavorite = (nregistro: string, current: boolean) => {
     startTransition(async () => {
-      const res = await fetch('/api/espacio/medicamentos', {
+      const res = await fetch('/api/espacio/medicamentos/'+encodeURIComponent(nregistro), {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ nregistro, is_favorite: !current }),
+        body: JSON.stringify({ is_favorite: !current }),
       })
       if (!res.ok) return
       setMedicamentos((prev) => prev.map((m) => m.nregistro === nregistro ? { ...m, is_favorite: !current } : m))
+    })
+  }
+
+  const removeMed = (m: Medicamento) => {
+    if (!window.confirm('Quitar '+m.nombre+' de Mi botiqu\u00edn?')) return
+    startTransition(async () => {
+      const res = await fetch('/api/espacio/medicamentos/'+encodeURIComponent(m.nregistro), { method: 'DELETE' })
+      if (!res.ok) { setSearchMsg('No se pudo quitar el medicamento.'); return }
+      setMedicamentos((prev) => prev.filter((x) => x.nregistro !== m.nregistro))
+      setSearchMsg('Medicamento quitado de Mi botiqu\u00edn.')
     })
   }
 
@@ -162,7 +172,7 @@ export default function EspacioDashboard({ name, welcome: _welcome, role: _role,
               {suggestions.map((item) => (
                 <li key={item.registro} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center', border: '1px solid #DCEAE7', borderRadius: 12, padding: '10px 12px' }}>
                   <span style={{ fontSize: 14, color: '#134E4A', fontWeight: 600 }}>{item.nombre}</span>
-                  <button type="button" onClick={() => saveMed(item)} disabled={isPending} style={{ border: 'none', background: '#0F766E', color: '#fff', borderRadius: 999, padding: '8px 12px', fontSize: 13, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}>Guardar</button>
+                  <span style={{display:'flex',gap:8,flexWrap:'wrap'}}><Link href={'/buscar/documento?nregistro='+encodeURIComponent(item.registro)+'&tipo=prospecto'} style={{border:'1px solid #047857',color:'#047857',borderRadius:999,padding:'8px 12px',fontSize:13,fontWeight:700,textDecoration:'none',whiteSpace:'nowrap'}}>Ver ficha</Link><button type="button" onClick={() => saveMed(item)} disabled={isPending} style={{ border: 'none', background: '#0F766E', color: '#fff', borderRadius: 999, padding: '8px 12px', fontSize: 13, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}>Guardar</button></span>
                 </li>
               ))}
             </ul>
@@ -172,15 +182,15 @@ export default function EspacioDashboard({ name, welcome: _welcome, role: _role,
 
         ﻿<section style={{marginTop:16,background:'#fff',border:'1px solid #DCEAE7',borderRadius:22,padding:22}}>
 <h2 style={{margin:0,fontSize:20,color:'#064e3b'}}>Mis medicamentos</h2>
-<p style={{color:'#527067'}}>Favoritos primero. Estrella amarilla: favorito. Campana azul: en Nartalis-Vigila.</p>
-{medicamentos.length===0?<p style={{color:'#64748B'}}>Todavía no has guardado medicamentos.</p>:<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(240px,1fr))',gap:16}}>
+<p style={{color:'#527067',margin:'10px 0 20px',lineHeight:1.5}}>Favoritos primero. Estrella amarilla: favorito. Campana azul: en Nartalis-Vigila.</p>
+{medicamentos.length===0?<p style={{color:'#64748B'}}>Todavía no has guardado medicamentos.</p>:<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(240px,1fr))',gap:16,marginTop:4}}>
 {visibleMeds.map(m=><article key={m.nregistro} style={{position:'relative',background:'#e7f6ec',border:'1px solid #cde9d6',borderRadius:22,padding:22,minHeight:150}}>
 <button type="button" onClick={()=>toggleFavorite(m.nregistro,m.is_favorite)} disabled={isPending} aria-label="Favorito" style={{position:'absolute',top:14,right:14,border:'none',background:'transparent',fontSize:26,cursor:'pointer',color:m.is_favorite?'#f59e0b':'#9fb8ad'}}>{m.is_favorite?'★':'☆'}</button>
 {m.in_vigila&&<span title="En Nartalis-Vigila" style={{position:'absolute',top:52,right:16,width:30,height:30,borderRadius:'50%',background:'#2563eb',color:'#fff',display:'grid',placeItems:'center'}}>🔔</span>}
-<Link href={'/medicamento/'+encodeURIComponent(m.nregistro)} style={{color:'#064e3b',fontWeight:800,textDecoration:'none',display:'block',paddingRight:42,lineHeight:1.35}}>{m.nombre}</Link>
+<Link href={'/buscar/documento?nregistro='+encodeURIComponent(m.nregistro)+'&tipo=prospecto'} style={{color:'#064e3b',fontWeight:800,textDecoration:'none',display:'block',paddingRight:42,lineHeight:1.35}}>{m.nombre}</Link>
 <div style={{color:'#527067',fontSize:13,marginTop:12}}>N. registro {m.nregistro}</div>
 {m.in_vigila&&<div style={{color:'#2563eb',fontWeight:750,fontSize:13,marginTop:8}}>En Nartalis-Vigila</div>}
-</article>)}
+<button type="button" onClick={()=>removeMed(m)} disabled={isPending} style={{marginTop:16,border:'1px solid #dc2626',background:'#fff',color:'#dc2626',borderRadius:999,padding:'8px 13px',fontWeight:750,cursor:'pointer'}}>Quitar del botiquín</button></article>)}
 </div>}
 {medicamentos.length>6&&<button type="button" onClick={()=>setShowAllMeds(!showAllMeds)} style={{marginTop:18,border:'1px solid #047857',background:'#fff',color:'#047857',borderRadius:999,padding:'11px 18px',fontWeight:800,cursor:'pointer'}}>{showAllMeds?'Ver menos':'Ver todos ('+medicamentos.length+')'}</button>}
 </section>
