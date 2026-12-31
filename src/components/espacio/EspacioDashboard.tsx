@@ -26,6 +26,7 @@ type EspacioDashboardProps = {
   plan?: 'FREE' | 'PREMIUM'
   email: string | null
   primaryProvider: 'email' | 'google' | 'apple'
+  hasPassword?: boolean
   medicamentos?: Medicamento[]
   consultas?: Consulta[]
 }
@@ -38,7 +39,7 @@ function formatDate(iso: string) {
   }
 }
 
-export default function EspacioDashboard({ name, welcome: _welcome, role: _role, plan: _plan, email, primaryProvider, medicamentos: initialMeds = [], consultas: initialConsultas = [] }: EspacioDashboardProps) {
+export default function EspacioDashboard({ name, welcome: _welcome, role: _role, plan: _plan, email, primaryProvider, hasPassword, medicamentos: initialMeds = [], consultas: initialConsultas = [] }: EspacioDashboardProps) {
   const router = useRouter()
   const [medicamentos, setMedicamentos] = useState(initialMeds)
   const [consultas, setConsultas] = useState(initialConsultas)
@@ -216,7 +217,7 @@ export default function EspacioDashboard({ name, welcome: _welcome, role: _role,
         </section>
 
         <section style={{ marginTop: 16 }}>
-          {email && <EspacioAccountActions email={email} primaryProvider={primaryProvider} onDeleted={() => setAccountDeleted(true)} />}
+          {email && <EspacioAccountActions email={email} primaryProvider={primaryProvider} hasPassword={hasPassword} onDeleted={() => setAccountDeleted(true)} />}
         </section>
 
         <footer style={{ marginTop: 32, fontSize: 12, color: '#64748B' }}>

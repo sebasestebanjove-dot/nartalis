@@ -17,6 +17,7 @@ const PREVIEW_ADMIN_USER: NartalisUser = {
   primary_provider: 'email',
   google_id: null,
   apple_sub: null,
+  has_password: false,
   status: 'ACTIVE',
   plan: 'FREE',
   role: 'ADMIN',

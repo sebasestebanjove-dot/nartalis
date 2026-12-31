@@ -18,6 +18,7 @@ export interface NartalisUser {
   primary_provider: NartalisProvider
   google_id: string | null
   apple_sub: string | null
+  has_password: boolean
   status: NartalisStatus
   plan: NartalisPlan
   role: NartalisRole
@@ -36,6 +37,7 @@ export interface NartalisUserRow {
   google_id: string | null
   apple_sub: string | null
   password_hash?: string | null
+  has_password?: boolean
   pwd_changed_epoch?: string | number | null
   status: string
   plan: string
@@ -68,7 +70,7 @@ export function toPublicUser(user: NartalisUser): PublicSessionUser {
 // Columnas SELECT compartidas por todos los módulos de auth Nartalis
 export const NARTALIS_USER_COLUMNS = `
   id, name, email, avatar_url, primary_provider, google_id, apple_sub,
-  status, plan, role, email_verified, created_at::text, last_login_at::text, EXTRACT(EPOCH FROM password_changed_at) AS pwd_changed_epoch
+  status, plan, role, email_verified, created_at::text, last_login_at::text, EXTRACT(EPOCH FROM password_changed_at) AS pwd_changed_epoch, (password_hash IS NOT NULL) AS has_password
 `
 
 export function hashPassword(password: string): string {
@@ -143,6 +145,7 @@ export function mapNartalisUser(u: NartalisUserRow): NartalisUser {
     primary_provider: (u.primary_provider as NartalisProvider) || 'email',
     google_id: u.google_id ?? null,
     apple_sub: u.apple_sub ?? null,
+    has_password: !!u.has_password,
     status: (u.status as NartalisStatus) || 'ACTIVE',
     plan: (u.plan as NartalisPlan) || 'FREE',
     role: (u.role as NartalisRole) || 'USER',

@@ -5,6 +5,7 @@ import { useState } from 'react'
 type Props = {
   email: string
   primaryProvider: 'email' | 'google' | 'apple'
+  hasPassword?: boolean
   onDeleted?: () => void
 }
 
@@ -39,7 +40,7 @@ async function postPrivacy(path: string, body: unknown) {
   return res
 }
 
-export default function EspacioAccountActions({ email, primaryProvider, onDeleted }: Props) {
+export default function EspacioAccountActions({ email, primaryProvider, hasPassword, onDeleted }: Props) {
   const [exportPassword, setExportPassword] = useState('')
   const [deletePassword, setDeletePassword] = useState('')
   const [confirmation, setConfirmation] = useState('')
@@ -51,7 +52,7 @@ export default function EspacioAccountActions({ email, primaryProvider, onDelete
   const [passwordLinkMsg, setPasswordLinkMsg] = useState<Msg>(null)
   const [sendingPasswordLink, setSendingPasswordLink] = useState(false)
 
-  const oauthHint = primaryProvider !== 'email'
+  const oauthHint = !hasPassword
 
   async function onCreatePassword() {
     setPasswordLinkMsg(null); setSendingPasswordLink(true)
