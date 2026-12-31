@@ -33,7 +33,7 @@ export default function PrivacidadDerechosPage() {
         <p style={{ fontSize: "0.9rem", color: "#526160", marginBottom: "2rem" }}>Información práctica sobre cómo contactar y ejercer derechos de privacidad</p>
 
         <P>
-          Esta página explica cómo puedes ejercer tus derechos de protección de datos en relación con Nartalis y cómo pedir la baja de los avisos de Nartalis Vigila.
+          Esta página explica cómo puedes ejercer tus derechos de protección de datos en relación con Nartalis y cómo pedir la baja de los avisos de Nartalis-Vigila.
         </P>
 
         <H2>Canal de contacto</H2>
@@ -44,7 +44,7 @@ export default function PrivacidadDerechosPage() {
           Puedes escribir a <a href="mailto:privacidad@nartalis.com" style={linkStyle}>privacidad@nartalis.com</a> para solicitudes de privacidad o derechos.
         </P>
         <P>
-          Si tu solicitud se refiere a avisos de Nartalis Vigila, te recomendamos escribir desde el correo afectado para poder localizar la suscripción.
+          Si tu solicitud se refiere a avisos de Nartalis-Vigila, te recomendamos escribir desde el correo afectado para poder localizar la suscripción.
         </P>
 
         <H2>Derechos que puedes ejercer</H2>
@@ -68,10 +68,10 @@ export default function PrivacidadDerechosPage() {
           Si tu cuenta se creó con un proveedor externo y no tienes contraseña de Nartalis, escribe a <a href="mailto:privacidad@nartalis.com" style={linkStyle}>privacidad@nartalis.com</a> para ejercer tus derechos.
         </P>
         <P>
-          La cuenta/espacio de Nartalis y los avisos de Nartalis Vigila se gestionan por separado. Eliminar tu cuenta de Nartalis no da de baja automáticamente los avisos de Vigila.
+          La cuenta/espacio de Nartalis y los avisos de Nartalis-Vigila se gestionan por separado. Eliminar tu cuenta de Nartalis no da de baja automáticamente los avisos de Vigila.
         </P>
 
-        <H2>Baja de avisos de Nartalis Vigila</H2>
+        <H2>Baja de avisos de Nartalis-Vigila</H2>
         <P>
           Si solo quieres dejar de recibir avisos, la vía más rápida es usar el enlace de baja incluido en cualquier correo de Vigila.
         </P>

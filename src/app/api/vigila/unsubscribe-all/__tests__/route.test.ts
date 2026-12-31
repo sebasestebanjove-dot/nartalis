@@ -45,7 +45,7 @@ describe("POST /api/vigila/unsubscribe-all", () => {
     delete process.env.VIGILA_EMAIL_SEND_ENABLED;
   });
 
-  it("token vǭlido con transici��n real => baja DB y env��a 1 correo resumen", async () => {
+  it("token válido con transición real => baja DB y envía 1 correo resumen", async () => {
     process.env.VIGILA_EMAIL_SEND_ENABLED = "1";
     unsubscribeAllByTokenMock.mockResolvedValue({
       ok: true, found: true, transitionedCount: 2, subscriberId: "subr-1",
@@ -89,7 +89,7 @@ describe("POST /api/vigila/unsubscribe-all", () => {
     expect(metricCalls.some((c) => c.originCode === "mixto")).toBe(false);
   });
 
-  it("repetici��n / transitionedCount=0 => no env��a correo", async () => {
+  it("repetición / transitionedCount=0 => no envía correo", async () => {
     process.env.VIGILA_EMAIL_SEND_ENABLED = "1";
     unsubscribeAllByTokenMock.mockResolvedValue({ ok: true, found: true, transitionedCount: 0, subscriberId: "subr-1", originCounts: [] });
     const res = await POST(makeReq(generateActionToken()));
@@ -98,14 +98,14 @@ describe("POST /api/vigila/unsubscribe-all", () => {
     expect(mockedMetric).not.toHaveBeenCalled();
   });
 
-  it("token invǭlido => respuesta genǸrica y no DB", async () => {
+  it("token inválido => respuesta genǸrica y no DB", async () => {
     const res = await POST(makeReq("bad"));
     const body = await res.json();
     expect(res.status).toBe(200);
     expect(body).toEqual({
       ok: true,
       status: "unsubscribed_all",
-      message: "Si el enlace es vǭlido, se darǭn de baja todos los avisos de Vigila asociados a ese correo.",
+      message: "Si el enlace es válido, se darán de baja todos los avisos de Nartalis-Vigila asociados a ese correo.",
     });
     expect(unsubscribeAllByTokenMock).not.toHaveBeenCalled();
     expect(sendVigilaEmailMock).not.toHaveBeenCalled();
@@ -118,7 +118,7 @@ describe("POST /api/vigila/unsubscribe-all", () => {
     expect(unsubscribeAllByTokenMock).not.toHaveBeenCalled();
   });
 
-  it("gate apagado => aplica baja DB pero no env��a Resend", async () => {
+  it("gate apagado => aplica baja DB pero no envía Resend", async () => {
     unsubscribeAllByTokenMock.mockResolvedValue({
       ok: true, found: true, transitionedCount: 1, subscriberId: "subr-1",
       emailNormalized: "a@b.com", maxUnsubscribedAt: "2026-01-01T00:00:00.000Z", originCounts: [{ originCode: "farmacia-001", count: 1 }],

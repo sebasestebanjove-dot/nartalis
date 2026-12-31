@@ -116,7 +116,7 @@ export default function EspacioDashboard({ name, welcome: _welcome, role: _role,
                 Tu cuenta de Nartalis se ha eliminado.
               </p>
               <p style={{ margin: 0, fontSize: 13, color: '#526160', lineHeight: 1.6 }}>
-                La sesión de este dispositivo se ha cerrado. Los avisos de Nartalis Vigila se gestionan por separado.
+                La sesión de este dispositivo se ha cerrado. Los avisos de Nartalis-Vigila se gestionan por separado.
               </p>
               <div>
                 <Link href="/" style={{ display: 'inline-block', border: '1px solid #0F766E', background: '#0F766E', color: '#fff', borderRadius: 10, padding: '10px 14px', fontSize: 14, fontWeight: 600, textDecoration: 'none' }}>Aceptar</Link>

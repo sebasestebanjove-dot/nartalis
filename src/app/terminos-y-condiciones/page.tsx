@@ -47,10 +47,10 @@ export default function TerminosPage() {
         <li style={S.li}>Búsqueda de medicamentos por nombre comercial o principio activo.</li>
         <li style={S.li}>Visualización de información, prospectos, fichas técnicas y datos asociados disponibles en CIMA.</li>
         <li style={S.li}>Funcionalidades opcionales de cuenta/espacio personal para guardar medicamentos y consultar historial personal.</li>
-        <li style={S.li}>Nartalis Vigila: avisos por correo sobre cambios de estado oficial de suministro AEMPS/CIMA, cuando el usuario solicita y confirma la suscripción.</li>
+        <li style={S.li}>Nartalis-Vigila: avisos por correo sobre cambios de estado oficial de suministro AEMPS/CIMA, cuando el usuario solicita y confirma la suscripción.</li>
       </ul>
       <p style={S.p}>
-        La cuenta/espacio personal de Nartalis y los avisos de Nartalis Vigila son
+        La cuenta/espacio personal de Nartalis y los avisos de Nartalis-Vigila son
         funcionalidades separadas. La eliminación de la cuenta de Nartalis no da de baja
         automáticamente los avisos de Vigila.
       </p>
@@ -87,7 +87,7 @@ export default function TerminosPage() {
         o eliminar la cuenta) pueden requerir haber iniciado sesión y confirmar la contraseña.
       </p>
       <p style={S.p}>
-        Si usas Nartalis Vigila, recibirás comunicaciones relacionadas con la suscripción
+        Si usas Nartalis-Vigila, recibirás comunicaciones relacionadas con la suscripción
         solicitada (por ejemplo, confirmación, avisos y gestión de baja) a través del
         correo que hayas indicado. Las condiciones legales completas aplicables a cuentas,
         avisos y tratamiento de datos están pendientes de completar y revisión legal.

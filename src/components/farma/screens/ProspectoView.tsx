@@ -343,7 +343,7 @@ export default function ProspectoView({ medicamento, relatedPa, relatedAtc, cano
           );
         })()}
 
-        {/* Guardar en mi espacio */}
+        {/* Guardar en mi botiquín */}
         {!fromVigila && (
           <SaveMedButton
             nregistro={m.registro}

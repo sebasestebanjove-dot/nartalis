@@ -181,7 +181,7 @@ export default function SaveMedButton({
               <BookmarkCheck size={17} /> Guardado ✓
             </span>
             <Link href="/espacio" style={styles.saveLink}>
-              Ver en mi espacio
+              Ver en mi botiquín
             </Link>
           </div>
         ) : (
@@ -194,7 +194,7 @@ export default function SaveMedButton({
               opacity: 0.45, filter: 'grayscale(1)', cursor: 'not-allowed',
             }}
           >
-            <Bookmark size={17} /> {sessionUser ? 'Guardar en mi espacio' : 'Guardar y crear mi espacio gratis'}
+            <Bookmark size={17} /> {sessionUser ? 'Guardar en mi botiquín' : 'Guardar y crear mi botiquín gratis'}
           </button>
         )}
       </div>

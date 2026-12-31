@@ -58,9 +58,9 @@ export default function PersonalSpaceCard({ onCta, onLoginCta, sessionUser = nul
           className="ps-cta"
           onClick={() => track('account_space_click')}
           style={S.cta}
-          aria-label="Ir a mi espacio personal"
+          aria-label="Ir a mi botiquín personal"
         >
-          Ir a mi espacio personal &rarr;
+          Ir a mi botiquín personal &rarr;
         </Link>
       ) : (
         <>

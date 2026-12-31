@@ -246,7 +246,7 @@ export default function FarmaWrapper({ initialSessionUser = null }: FarmaWrapper
         }
       } catch { /* silencioso */ }
       try { sessionStorage.removeItem(PENDING_SAVE_KEY); } catch { /* sin almacenamiento */ }
-      // Refresca la sesión para actualizar el saludo y el acceso a "Mi espacio".
+      // Refresca la sesión para actualizar el saludo y el acceso a "Mi botiquín".
       try {
         const res = await fetch('/api/auth/session');
         if (res.ok) {

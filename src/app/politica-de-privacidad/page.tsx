@@ -70,11 +70,11 @@ export default function PoliticaDePrivacidadPage() {
         exportar o eliminar tu cuenta. Base jurídica: ejecución del servicio solicitado (art. 6.1.b RGPD) y, para seguridad y prevención de abuso, interés legítimo (art. 6.1.f RGPD).
       </p>
       <p style={S.p}>
-        La cuenta/espacio de Nartalis y los avisos de Nartalis Vigila se gestionan por separado:
+        La cuenta/espacio de Nartalis y los avisos de Nartalis-Vigila se gestionan por separado:
         eliminar la cuenta de Nartalis no da de baja automáticamente los avisos de Vigila.
       </p>
 
-      <h3 style={S.h3}>2.2. Nartalis Vigila (avisos de suministro)</h3>
+      <h3 style={S.h3}>2.2. Nartalis-Vigila (avisos de suministro)</h3>
       <p style={S.p}>
         Si solicitas avisos de Vigila, podemos tratar: correo electrónico, CN, número de registro,
         nombre de medicamento/presentación/laboratorio, consentimiento y su versión/texto, estado de la suscripción,

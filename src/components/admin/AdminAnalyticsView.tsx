@@ -789,7 +789,7 @@ function CtaView({ d }: { d: CtaData }) {
       </div>
       <div style={{ ...adminS.card, marginBottom: '1rem' }}>
         <p style={{ fontSize: 13, color: A.muted, margin: 0 }}>
-          Rendimiento del CTA «Mi espacio»: impresiones (cta_view) y clics (cta_click) en nartalis_events.
+          Rendimiento del CTA «Mi botiquín»: impresiones (cta_view) y clics (cta_click) en nartalis_events.
         </p>
       </div>
       <div style={adminS.grid}>

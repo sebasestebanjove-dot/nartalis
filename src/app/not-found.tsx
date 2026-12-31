@@ -6,7 +6,7 @@ export default function NotFound() {
   const quickLinks = [
     { name: 'Inicio', href: '/', icon: <Home size={18} /> },
     { name: 'Medicamentos', href: '/medicamentos', icon: <Pill size={18} /> },
-    { name: 'Mi Espacio', href: '/espacio', icon: <User size={18} /> },
+    { name: 'Nartalis-Protege', href: '/espacio', icon: <User size={18} /> },
     { name: 'Metodología', href: '/metodologia', icon: <ShieldCheck size={18} /> },
   ];
 

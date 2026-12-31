@@ -54,7 +54,7 @@ export default function AvisoLegalPage() {
       </p>
       <p style={S.p}>
         El sitio también puede ofrecer funcionalidades adicionales, como un espacio
-        personal de usuario y avisos de suministro (Nartalis Vigila), sujetas a sus
+        personal de usuario y avisos de suministro (Nartalis-Vigila), sujetas a sus
         condiciones específicas y a la información de privacidad aplicable.
       </p>
 

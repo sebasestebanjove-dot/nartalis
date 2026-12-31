@@ -98,15 +98,15 @@ export default function VigilaShell({ initialCn = null, initialNregistro = null 
       try {
         const med = await getMedicamentoDetail(nregistro);
         if (!presentationBelongsToNregistro(med.presentaciones || [], cn)) {
-          setError("El enlace no coincide con una presentaciÃ³n concreta. Busca el medicamento y selecciona su CN.");
+          setError("El enlace no coincide con una presentaciÍ³n concreta. Busca el medicamento y selecciona su CN.");
           return;
         }
         setSelectedMed(med);
-        setSelectedCn(cn); // precarga: no cuenta como selecciÃ³n usuario
+        setSelectedCn(cn); // precarga: no cuenta como selecciÍ³n usuario
         setQuery(med.nombre || "");
         setMobileTab("detail");
       } catch {
-        setError("No se pudo cargar la presentaciÃ³n indicada. Puedes buscarla manualmente.");
+        setError("No se pudo cargar la presentaciÍ³n indicada. Puedes buscarla manualmente.");
       } finally {
         setDetailLoading(false);
       }
@@ -330,7 +330,7 @@ export default function VigilaShell({ initialCn = null, initialNregistro = null 
           </p>
           <div style={{ width: "100%", maxWidth: 760, textAlign: "left" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginBottom: 10, flexWrap: "wrap" }}>
-              <p className={styles.microcopy} style={{ margin: 0 }}>Â¿Ya tienes avisos? Gestiona tus avisos en Nartalis-Vigila.</p>
+              <p className={styles.microcopy} style={{ margin: 0 }}>¿Ya tienes avisos? Gestiona tus avisos en Nartalis-Vigila.</p>
               <button
                 type="button"
                 className={styles.ctaBtn}
@@ -360,7 +360,7 @@ export default function VigilaShell({ initialCn = null, initialNregistro = null 
                     const data = await res.json().catch(() => null);
                     if (res.ok && data?.ok) {
                       setManageStatus("ok");
-                      setManageMsg(typeof data.message === "string" ? data.message : "Si el correo tiene avisos en Nartalis-Vigila, recibirÃ¡s un enlace para gestionarlos.");
+                      setManageMsg(typeof data.message === "string" ? data.message : "Si el correo tiene avisos en Nartalis-Vigila, recibirás un enlace para gestionarlos.");
                       setManageEmail("");
                       setManageWebsite("");
                       return;
@@ -372,7 +372,7 @@ export default function VigilaShell({ initialCn = null, initialNregistro = null 
                     setManageMsg("No se ha podido procesar la solicitud ahora mismo.");
                   }
                 }}>
-                  <label className={styles.fieldLabel} htmlFor="vigila-manage-email">Correo electrÃ³nico</label>
+                  <label className={styles.fieldLabel} htmlFor="vigila-manage-email">Correo electrÍ³nico</label>
                   <input id="vigila-manage-email" type="email" inputMode="email" autoComplete="email" className={styles.emailInput} value={manageEmail} onChange={(e) => setManageEmail(e.target.value)} placeholder="tu@correo.com" required maxLength={254} />
                   <div className={styles.hpField} aria-hidden="true">
                     <label htmlFor="vigila-manage-website-link">Web</label>
@@ -428,7 +428,7 @@ export default function VigilaShell({ initialCn = null, initialNregistro = null 
         </section>
       </div>
 
-      <p className={b.notice}>Nartalis no sustituye la consulta a ningÃºn mÃ©dico ni farmacÃ©utico.</p>
+      <p className={b.notice}>Nartalis no sustituye la consulta a ningÍºn médico ni farmacéutico.</p>
 
       {process.env.NEXT_PUBLIC_VIGILA_PREVIEW_ADMIN === "1" && (
         <div style={{ marginTop: 16, textAlign: "center" }}>

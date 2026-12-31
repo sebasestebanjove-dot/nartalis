@@ -697,7 +697,7 @@ export const styles: Record<string, CSSProperties> = {
     flex: 1,
   },
 
-  // Guardar en mi espacio
+  // Guardar en mi botiquín
   saveBar: {
     display: 'flex',
     alignItems: 'center',

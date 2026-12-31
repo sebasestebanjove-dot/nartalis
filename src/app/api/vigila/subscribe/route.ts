@@ -199,8 +199,8 @@ export async function POST(request: NextRequest) {
   });
 
   if (!sendResult.ok) {
-    // Mantener pendiente y token de confirmaci��n vǭlido/no consumido. Solo se invalida al reintentar tras cooldown creando token nuevo.
-    return json({ ok: false, error: "send_failed", message: "No se ha podido enviar el correo de confirmaci��n. Inténtalo de nuevo." }, 503);
+    // Mantener pendiente y token de confirmación válido/no consumido. Solo se invalida al reintentar tras cooldown creando token nuevo.
+    return json({ ok: false, error: "send_failed", message: "No se ha podido enviar el correo de confirmación. Inténtalo de nuevo." }, 503);
   }
 
   if (upsert.kind === "pending_created" || upsert.kind === "reactivated_pending") {

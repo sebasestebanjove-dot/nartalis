@@ -19,7 +19,7 @@ const NO_STORE = { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer"
 const GENERIC_OK = {
   ok: true,
   status: "unsubscribed_all",
-  message: "Si el enlace es vǭlido, se darǭn de baja todos los avisos de Vigila asociados a ese correo.",
+  message: "Si el enlace es válido, se darán de baja todos los avisos de Nartalis-Vigila asociados a ese correo.",
 } as const;
 
 function json(body: unknown, status = 200) { return NextResponse.json(body, { status, headers: NO_STORE }); }

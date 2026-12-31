@@ -55,17 +55,17 @@ export async function POST(request: NextRequest) {
 
   const token = await readToken(request);
   if (token === "__MISMATCH__") {
-    return json({ ok: true, status: "unsubscribed", message: "Si el enlace es vǭlido, el aviso quedarǭ dado de baja." }, 200);
+    return json({ ok: true, status: "unsubscribed", message: "Si el enlace es válido, el aviso quedarǭ dado de baja." }, 200);
   }
   if (!isValidTokenFormat(token)) {
-    return json({ ok: true, status: "unsubscribed", message: "Si el enlace es vǭlido, el aviso quedarǭ dado de baja." }, 200);
+    return json({ ok: true, status: "unsubscribed", message: "Si el enlace es válido, el aviso quedarǭ dado de baja." }, 200);
   }
 
   let result: Awaited<ReturnType<typeof unsubscribeByToken>> | null = null;
   try {
     result = await unsubscribeByToken(token);
   } catch {
-    return json({ ok: true, status: "unsubscribed", message: "Si el enlace es vǭlido, el aviso quedarǭ dado de baja." }, 200);
+    return json({ ok: true, status: "unsubscribed", message: "Si el enlace es válido, el aviso quedarǭ dado de baja." }, 200);
   }
 
   if (result.transitioned && result.subscription) {

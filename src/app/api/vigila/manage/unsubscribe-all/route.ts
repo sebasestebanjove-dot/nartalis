@@ -18,7 +18,7 @@ import { incrementVigilaMetric } from "../../../../../lib/vigila-metrics";
 const NO_STORE = { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" };
 function json(body: unknown, status = 200) { return NextResponse.json(body, { status, headers: NO_STORE }); }
 
-const GENERIC_OK = { ok: true, status: "unsubscribed_all", message: "Si el enlace es válido, se darán de baja todos los avisos de Vigila asociados a ese correo." };
+const GENERIC_OK = { ok: true, status: "unsubscribed_all", message: "Si el enlace es válido, se darán de baja todos los avisos de Nartalis-Vigila asociados a ese correo." };
 
 export async function POST(request: NextRequest) {
   const ip = getTrustedClientIp(request.headers);

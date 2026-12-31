@@ -127,7 +127,7 @@ export default function EspacioAccountActions({ email, primaryProvider, hasPassw
       <div style={{ marginBottom: 14 }}>
         <div style={{ fontSize: 16, fontWeight: 700, color: '#134E4A' }}>Cuenta y privacidad</div>
         <p style={{ ...muted, marginTop: 6, marginBottom: 0 }}>
-          Gestiona tus datos de Nartalis. Los avisos de Nartalis Vigila se gestionan por separado en{' '}
+          Gestiona tus datos de Nartalis. Los avisos de Nartalis-Vigila se gestionan por separado en{' '}
           <a href="/privacidad/derechos" style={{ color: '#0F766E', textDecoration: 'underline', textUnderlineOffset: 2 }}>Privacidad y derechos</a>.
         </p>
       </div>
@@ -151,7 +151,7 @@ export default function EspacioAccountActions({ email, primaryProvider, hasPassw
           <div style={{ fontSize: 14, fontWeight: 700, color: '#7A1F17', marginBottom: 4 }}>Eliminar cuenta</div>
           <p style={{ ...muted, marginTop: 0, marginBottom: 10 }}>
             Elimina tu cuenta de Nartalis, tus medicamentos guardados y tu historial de consultas. Esta acción no se puede deshacer.
-            No elimina avisos de Nartalis Vigila ni copias de seguridad técnicas o registros técnicos que puedan existir.
+            No elimina avisos de Nartalis-Vigila ni copias de seguridad técnicas o registros técnicos que puedan existir.
           </p>
           {!showDelete ? (
             <button type="button" style={{ ...btnSecondary, borderColor: '#B42318', color: '#B42318' }} onClick={() => setShowDelete(true)}>Quiero eliminar mi cuenta</button>
